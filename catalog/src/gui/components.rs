@@ -770,8 +770,8 @@ pub const COMPONENTS: &[Component] = &[
         ],
         events: &[],
         actions: &[
-            "AbrirArchivo",
-            "AbrirArchivos",
+            "ElegirArchivo",
+            "ElegirArchivos",
             "GuardarArchivo",
             "ElegirCarpeta",
             "ElegirCarpetas",

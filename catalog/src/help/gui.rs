@@ -386,7 +386,7 @@ pub(super) const ENTRIES: &[Entry] = &[
         "Ventana padre de la sesión o NULO.",
     ]),
     entry(
-        "AbrirArchivo",
+        "ElegirArchivo",
         "Selecciona una ruta local sin leer el archivo. Devuelve Cadena o NULO al \
          cancelar.",
     )
@@ -396,7 +396,7 @@ pub(super) const ENTRIES: &[Entry] = &[
     ])
     .returning(&[Kind::Text, Kind::Null]),
     entry(
-        "AbrirArchivos",
+        "ElegirArchivos",
         "Selecciona rutas locales sin leer archivos. Devuelve un arreglo de cadenas; \
          vacío al cancelar.",
     )

@@ -41,7 +41,7 @@ En el mismo equipo, con la ventana de trabajo:
 ### El programa y la ventana van en hilos distintos
 
 CLRS VM ejecuta el programa en su hilo y guarda los componentes con sus propiedades. El hilo de la ventana los
-dibuja y le manda los eventos. Así un cálculo largo no congela la ventana, y `MostrarAlerta` o `AbrirArchivo`
+dibuja y le manda los eventos. Así un cálculo largo no congela la ventana, y `MostrarAlerta` o `ElegirArchivo`
 sólo detienen al programa. Los eventos se atienden de uno en uno y en orden.
 
 ### Ventanas independientes

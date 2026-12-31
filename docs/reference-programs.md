@@ -41,8 +41,8 @@ Están en [`testkit/cases/`](../testkit/cases/), con un archivo por grupo y un p
 | --- | ---: | --- |
 | `syntax` | 1,400 | Programas con un error de sintaxis |
 | `language` | 1,813 | Sin bibliotecas |
-| `std`, `mem`, `tst`, `gui` | 974, 1,194, 361 y 444 | Los que usan cada biblioteca |
-| `include` | 400 | De varios archivos |
+| `std`, `mem`, `tst`, `gui` | 971, 1,194, 361 y 442 | Los que usan cada biblioteca |
+| `include` | 399 | De varios archivos |
 
 ```json
 {"id":"std/5f0c…","files":{"/p/programa.clrs":"…"},"input":"7\n3\n","tree":"85944171f73967e8","errors":[],"run":{"status":0,"output":"10\n","error":""}}
@@ -58,6 +58,9 @@ mensaje de error que apareció: más de 470 distintos.
 Dos cambiaron con el SDK, en lo que se dice de un campo: ahora puede ser [otra
 estructura](memory-library.md#una-estructura-dentro-de-otra). Lo que eso añade se comprueba aparte, también con programas al azar, en
 [`nested.rs`](../testkit/tests/nested.rs).
+
+Otros 160 usaban funciones que ya no están en la [biblioteca estándar](standard-library.md) o que cambiaron de nombre, como `AnexarTexto` y
+`ElegirArchivo`. Se reescribieron con las que hay, y sus resultados los dio el SDK de antes de ese cambio, que coincidía en todos los casos.
 
 Quedaron fuera los que no terminan, los de más de 6,000 caracteres, los que tienen cientos de niveles, uno dentro de otro, y los que se
 llaman a sí mismos sin fin. Los [límites](bytecode.md#límites) tienen sus propias pruebas.

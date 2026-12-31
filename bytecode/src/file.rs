@@ -701,7 +701,7 @@ mod tests {
         Program {
             texts: vec!["<programa>".into(), "ñ😀".into(), "F".into()],
             files: vec!["main.clrs".into(), "lib/util.clrs".into()],
-            library: vec!["Suma".into()],
+            library: vec!["Piso".into()],
             uses_memory: true,
             members: vec![TextId(1), TextId(2)],
             structures: vec![

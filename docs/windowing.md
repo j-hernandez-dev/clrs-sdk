@@ -20,7 +20,7 @@ CLRS VM y `windowing` comparten un `Shared`: los componentes, y una forma de avi
 
 ## El programa y la ventana van en hilos distintos
 
-Un cálculo largo no congela la ventana, y `ElegirAlerta` o `AbrirArchivo` sólo detienen al programa. Las ventanas de
+Un cálculo largo no congela la ventana, y `ElegirAlerta` o `ElegirArchivo` sólo detienen al programa. Las ventanas de
 todos los programas de un proceso las maneja un mismo hilo, porque el sistema no admite otro.
 
 ## En qué orden se responde

@@ -8,8 +8,8 @@ pub(super) const ENTRIES: &[Entry] = &[
     entry("PesoArchivo", "Obtiene el tamaño de un archivo en bytes."),
     entry("CrearArchivo", "Crea un archivo vacío."),
     entry(
-        "EscribirArchivo",
-        "Agrega contenido al final de un archivo.",
+        "AnexarTexto",
+        "Agrega contenido al final de un archivo. Si no existe, lo crea.",
     ),
     entry("EliminarArchivo", "Elimina un archivo."),
     entry("Absoluto", "Obtiene el valor absoluto de un número."),
@@ -36,10 +36,6 @@ pub(super) const ENTRIES: &[Entry] = &[
     entry("PI", "Obtiene el valor de π."),
     entry("E", "Obtiene el número de Euler."),
     entry("Aleatorio", "Genera un número aleatorio entre dos límites."),
-    entry("Promedio", "Calcula el promedio de un arreglo de números."),
-    entry("Suma", "Calcula la suma de un arreglo de números."),
-    entry("Mediana", "Calcula la mediana de un arreglo de números."),
-    entry("Varianza", "Calcula la varianza de un arreglo de números."),
     entry(
         "Longitud",
         "Obtiene la longitud de una cadena o un arreglo.",

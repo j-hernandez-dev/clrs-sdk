@@ -549,7 +549,7 @@ impl Model {
                     }));
                 }
             }
-            "MostrarAlerta" | "ElegirAlerta" | "AbrirArchivo" | "AbrirArchivos"
+            "MostrarAlerta" | "ElegirAlerta" | "ElegirArchivo" | "ElegirArchivos"
             | "GuardarArchivo" | "ElegirCarpeta" | "ElegirCarpetas" => {
                 return self.open_dialog(index, name, &arguments[0]);
             }

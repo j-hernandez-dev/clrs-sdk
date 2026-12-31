@@ -289,7 +289,7 @@ mod tests {
             ("Longitud", Some(&[Kind::Number][..])),
             ("Reservar", Some(&[Kind::Pointer, Kind::Null])),
             ("ReservarConPropiedad", Some(&[Kind::Pointer])),
-            ("AbrirArchivo", Some(&[Kind::Text, Kind::Null])),
+            ("ElegirArchivo", Some(&[Kind::Text, Kind::Null])),
             ("Obtener", Some(&[])),
             ("Liberar", None),
             ("LanzarError", None),

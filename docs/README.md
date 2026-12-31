@@ -3,6 +3,7 @@
 | Documento | Qué dice |
 | --- | --- |
 | [El lenguaje](language.md) | Las reglas de CLRS y sus errores |
+| [Biblioteca estándar](standard-library.md) | `clrs.lib.std`: arreglos, matemáticas, archivos, cadenas, tipos y errores, con el costo de cada función |
 | [Biblioteca de ventanas](gui-library.md) | Reglas y componentes de `clrs.lib.gui`, con el catálogo de lo que admite cada uno |
 | [Biblioteca de pruebas](testing-library.md) | `clrs.lib.tst`: qué es una prueba, afirmaciones, casos y etiquetas |
 | [Biblioteca de memoria](memory-library.md) | `clrs.lib.mem`: punteros, estructuras, propiedad y préstamos, y cómo funciona por dentro |

@@ -564,7 +564,7 @@ pub(crate) const FUNCTIONS: &[Function] = &[
     )
     .waiting(),
     function(
-        "AbrirArchivo",
+        "ElegirArchivo",
         &[
             parameter("componente", Identifier),
             parameter("ventana", OptionalComponent),
@@ -573,7 +573,7 @@ pub(crate) const FUNCTIONS: &[Function] = &[
     )
     .waiting(),
     function(
-        "AbrirArchivos",
+        "ElegirArchivos",
         &[
             parameter("componente", Identifier),
             parameter("ventana", OptionalComponent),

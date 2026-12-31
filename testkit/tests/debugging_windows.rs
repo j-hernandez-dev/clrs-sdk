@@ -299,7 +299,7 @@ const CLOSING: &str = "AL_CERRAR(id)
     retornar no permitir";
 const CHANGING: &str = "AL_CAMBIO(id, texto)
     copia = texto
-    ruta = AbrirArchivo(\"f\", NULO)
+    ruta = ElegirArchivo(\"f\", NULO)
     escribir copia, ruta";
 const FILES: [&str; 2] = [
     "DialogoArchivo(\"f\")",
@@ -383,7 +383,7 @@ fn what_the_person_does_has_no_caller() {
         &[
             "DialogoArchivo(\"f\")",
             "Conectar(\"v\", \"cerrar\", AL_CERRAR)",
-            "ruta = AbrirArchivo(\"f\", \"v\")",
+            "ruta = ElegirArchivo(\"f\", \"v\")",
         ],
     );
     let control = DebugControl::new(plain(&[3]), false);
@@ -456,19 +456,19 @@ fn the_steps_of_each_answer_are_its_own() {
         person.write("primero");
         assert_eq!(
             person.steps_until(is_dialog),
-            ["entra 2@1", "3@1", "4@1", "espera AbrirArchivo 4@1"]
+            ["entra 2@1", "3@1", "4@1", "espera ElegirArchivo 4@1"]
         );
         person.write("segundo");
         assert_eq!(
             person.steps_until(is_dialog),
-            ["entra 2@2", "3@2", "4@2", "espera AbrirArchivo 4@2"]
+            ["entra 2@2", "3@2", "4@2", "espera ElegirArchivo 4@2"]
         );
 
         // Al terminar una, se vuelve a esperar a la otra.
         person.answer(1, "/segundo.clrs");
         assert_eq!(
             person.steps_until(is_dialog),
-            ["5@2", "sale 5@2", "espera AbrirArchivo 4@1"]
+            ["5@2", "sale 5@2", "espera ElegirArchivo 4@1"]
         );
         person.answer(0, "/primero.clrs");
         assert_eq!(person.steps_until(is_idle), ["5@1", "sale 5@1", "nada 0@0"]);
@@ -485,7 +485,7 @@ fn a_program_that_waits_can_be_paused() {
         &[
             "propia = 3",
             "DialogoArchivo(\"f\")",
-            "ruta = AbrirArchivo(\"f\", \"v\")",
+            "ruta = ElegirArchivo(\"f\", \"v\")",
             "escribir \"NO\"",
         ],
     );
@@ -638,7 +638,7 @@ fn the_program_keeps_its_variables_while_it_answers() {
         "Conectar(\"e\", \"cambio\", AL_CAMBIO)",
         "DialogoArchivo(\"f\")",
         "Mostrar(\"v\")",
-        "ruta = AbrirArchivo(\"f\", \"v\")",
+        "ruta = ElegirArchivo(\"f\", \"v\")",
         "Cerrar(\"v\")",
     ]
     .join("\n");

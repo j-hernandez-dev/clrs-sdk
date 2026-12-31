@@ -20,7 +20,7 @@ pub(crate) const WITH_EFFECTS: [&str; 13] = [
     "ExisteArchivo",
     "PesoArchivo",
     "CrearArchivo",
-    "EscribirArchivo",
+    "AnexarTexto",
     "EliminarArchivo",
     "Aleatorio",
     "Agregar",
@@ -31,13 +31,25 @@ pub(crate) const WITH_EFFECTS: [&str; 13] = [
     "LanzarError",
 ];
 
+/// Qué usar en lugar de una función que no existe, si su nombre es de los que es natural probar.
+pub fn suggest_instead(name: &str) -> Option<&'static str> {
+    Some(match name {
+        "EscribirArchivo" => "Para añadir texto al final de un archivo usa «AnexarTexto».",
+        "AbrirArchivo" => {
+            "Para leer un archivo usa «LeerArchivo», que lo abre y lo cierra. Para que una persona elija uno, «ElegirArchivo»."
+        }
+        "AbrirArchivos" => "Para que una persona elija varios archivos usa «ElegirArchivos».",
+        _ => return None,
+    })
+}
+
 pub(crate) const FUNCTIONS: &[Function] = &[
     function("LeerArchivo", &[any("ruta")], Returns::Text).waiting(),
     function("ExisteArchivo", &[any("ruta")], Returns::Boolean).waiting(),
     function("PesoArchivo", &[any("ruta")], Returns::Number).waiting(),
     function("CrearArchivo", &[any("ruta")], Returns::Nothing).waiting(),
     function(
-        "EscribirArchivo",
+        "AnexarTexto",
         &[any("ruta"), any("contenido")],
         Returns::Nothing,
     )
@@ -68,10 +80,6 @@ pub(crate) const FUNCTIONS: &[Function] = &[
         &[any("minimo"), any("maximo")],
         Returns::Number,
     ),
-    function("Promedio", &[any("arreglo")], Returns::Number),
-    function("Suma", &[any("arreglo")], Returns::Number),
-    function("Mediana", &[any("arreglo")], Returns::Number),
-    function("Varianza", &[any("arreglo")], Returns::Number),
     function("Longitud", &[any("estructura")], Returns::Number),
     function(
         "CaracterEn",
@@ -133,3 +141,24 @@ pub(crate) const FUNCTIONS: &[Function] = &[
     function("ALogico", &[any("valor")], Returns::Boolean),
     function("LanzarError", &[any("mensaje")], Returns::Never),
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::suggest_instead;
+    use crate::find_function;
+
+    #[test]
+    fn what_is_suggested_exists_and_what_is_replaced_does_not() {
+        for name in ["EscribirArchivo", "AbrirArchivo", "AbrirArchivos"] {
+            let hint = suggest_instead(name).expect("tiene una explicación");
+
+            assert!(find_function(name).is_none(), "{name}");
+            for suggested in hint.split('«').skip(1) {
+                let suggested = suggested.split('»').next().expect("se cierra");
+
+                assert!(find_function(suggested).is_some(), "{suggested}");
+            }
+        }
+        assert_eq!(suggest_instead("Sumar"), None);
+    }
+}

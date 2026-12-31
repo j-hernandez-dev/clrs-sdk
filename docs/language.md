@@ -2,7 +2,7 @@
 
 Las reglas de CLRS que hay que conservar al cambiar algo. Las aplica [`clrsc`](development.md#cómo-analiza-un-programa-clrsc), con el
 mismo resultado en la terminal, en los editores y en el depurador. Sus bibliotecas tienen documentos aparte:
-[ventanas](gui-library.md), [pruebas](testing-library.md) y [memoria](memory-library.md).
+[estándar](standard-library.md), [ventanas](gui-library.md), [pruebas](testing-library.md) y [memoria](memory-library.md).
 
 ## Sintaxis
 

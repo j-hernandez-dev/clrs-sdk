@@ -428,7 +428,7 @@ fn a_list_is_sorted_as_in_a_spanish_dictionary() {
 #[test]
 fn a_program_uses_the_files_of_its_folder() {
     let folder = std::env::temp_dir().join(format!("clrs-folder-{}", std::process::id()));
-    let source = "incluir \"clrs.lib.std\"\nEscribirArchivo(\"nota.txt\", \"año \" + 1)\n";
+    let source = "incluir \"clrs.lib.std\"\nAnexarTexto(\"nota.txt\", \"año \" + 1)\n";
     let program = compile("/p/a.clrs", source, &NoFiles, CompileOptions::default()).unwrap();
     let mut console = Recorded {
         input: RefCell::new(Vec::new()),

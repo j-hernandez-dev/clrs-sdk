@@ -105,12 +105,12 @@ pub(crate) const fn native(
 }
 
 /// Las funciones de `clrs.lib.std`, en el orden del catálogo.
-static STANDARD: [Native; 59] = [
+static STANDARD: [Native; 55] = [
     native("LeerArchivo", TEXT, files::read),
     native("ExisteArchivo", TEXT, files::exists),
     native("PesoArchivo", TEXT, files::size),
     native("CrearArchivo", TEXT, files::create),
-    native("EscribirArchivo", TEXT, files::append),
+    native("AnexarTexto", TEXT, files::append),
     native("EliminarArchivo", TEXT, files::delete),
     math!("Absoluto", f64::abs),
     native("Minimo", &[], numbers::minimum).with_quick(|_, arguments| {
@@ -137,10 +137,6 @@ static STANDARD: [Native; 59] = [
     native("PI", &[], |_, _| Ok(Value::Number(std::f64::consts::PI))),
     native("E", &[], |_, _| Ok(Value::Number(std::f64::consts::E))),
     native("Aleatorio", &[], numbers::random),
-    native("Promedio", LIST, numbers::mean),
-    native("Suma", LIST, numbers::sum),
-    native("Mediana", LIST, numbers::median),
-    native("Varianza", LIST, numbers::variance),
     native("Longitud", SEQUENCE, |context, arguments| {
         Ok(length(context.heap, arguments[0].value()))
     })

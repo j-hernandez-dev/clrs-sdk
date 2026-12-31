@@ -121,6 +121,28 @@ fn javascript_names_do_not_exist() {
 }
 
 #[test]
+fn a_natural_name_that_does_not_exist_says_what_to_use() {
+    let source = "incluir \"clrs.lib.std\"\nEscribirArchivo(\"a.txt\", 1)\nescribir AbrirArchivo(\"a.txt\"), AbrirArchivo";
+
+    assert_eq!(
+        messages(&analyze_alone(source)),
+        [
+            "El identificador «EscribirArchivo» no está definido. Para añadir texto al final de un archivo usa «AnexarTexto».",
+            "El identificador «AbrirArchivo» no está definido. Para leer un archivo usa «LeerArchivo», que lo abre y lo \
+             cierra. Para que una persona elija uno, «ElegirArchivo».",
+            "El identificador «AbrirArchivo» no está definido.",
+        ]
+    );
+    // Quien declara una con ese nombre usa la suya.
+    assert!(
+        messages(&analyze_alone(
+            "AbrirArchivo(x)\n    retornar x\n\nescribir AbrirArchivo(1)"
+        ))
+        .is_empty()
+    );
+}
+
+#[test]
 fn a_range_is_only_compared_if_both_ends_are_numbers() {
     let source = "incluir \"clrs.lib.gui\"\nCampoNumerico(\"a\", 5, 1, 1)\nCampoNumerico(\"b\", \"z\", \"a\", 1)";
     let analysis = analyze_alone(source);

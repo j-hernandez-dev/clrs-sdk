@@ -256,12 +256,12 @@ mod tests {
 
         for (line, activity, kind) in [
             (Some(1), 0, StepKind::Statement),
-            (Some(2), 0, StepKind::Dialog("AbrirArchivo")),
+            (Some(2), 0, StepKind::Dialog("ElegirArchivo")),
             (Some(8), 1, StepKind::Enter(call)),
             (Some(9), 1, StepKind::Statement),
             (Some(8), 1, StepKind::Leave(call)),
             // Lo que se espera no es de la parte que acaba de terminar.
-            (Some(2), 0, StepKind::Dialog("AbrirArchivo")),
+            (Some(2), 0, StepKind::Dialog("ElegirArchivo")),
             (Some(3), 0, StepKind::Statement),
             (None, 0, StepKind::Idle),
         ] {
@@ -283,7 +283,7 @@ mod tests {
 
         assert!(
             steps.take().ends_with(
-                r#""steps":[0,[1,"wait",0,"AbrirArchivo"],[2,"enter",1,"Cambiar",4,null],3,[2,"return",1,"Cambiar",4,null],[1,"wait",0,"AbrirArchivo"],[4,"statement",0],[null,"idle",0]],"isTruncated":false}"#
+                r#""steps":[0,[1,"wait",0,"ElegirArchivo"],[2,"enter",1,"Cambiar",4,null],3,[2,"return",1,"Cambiar",4,null],[1,"wait",0,"ElegirArchivo"],[4,"statement",0],[null,"idle",0]],"isTruncated":false}"#
             )
         );
     }

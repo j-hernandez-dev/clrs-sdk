@@ -38,8 +38,8 @@ pub enum FileAction {
 impl FileAction {
     pub(super) fn of(function: &str) -> Option<Self> {
         Some(match function {
-            "AbrirArchivo" => Self::Open,
-            "AbrirArchivos" => Self::OpenSeveral,
+            "ElegirArchivo" => Self::Open,
+            "ElegirArchivos" => Self::OpenSeveral,
             "GuardarArchivo" => Self::Save,
             "ElegirCarpeta" => Self::Folder,
             "ElegirCarpetas" => Self::Folders,

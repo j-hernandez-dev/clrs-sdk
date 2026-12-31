@@ -1621,10 +1621,10 @@ Un lugar que no es una carpeta del equipo, como una cámara, da el error `CLRS_G
 
 ### Acciones
 
-#### `AbrirArchivo`
+#### `ElegirArchivo`
 
 ```clrs
-ruta = AbrirArchivo(
+ruta = ElegirArchivo(
     dialogo,
     ventana
 )
@@ -1642,10 +1642,10 @@ La función **no lee el archivo**; únicamente selecciona una ruta.
 
 ---
 
-#### `AbrirArchivos`
+#### `ElegirArchivos`
 
 ```clrs
-rutas = AbrirArchivos(
+rutas = ElegirArchivos(
     dialogo,
     ventana
 )
@@ -2495,8 +2495,8 @@ Los dos primeros ocurren sólo si cambió su valor, una vez por cambio y con el 
 | `LimpiarFilas` | Tabla |
 | `MostrarAlerta` | DialogoAlerta |
 | `ElegirAlerta` | DialogoAlerta |
-| `AbrirArchivo` | DialogoArchivo |
-| `AbrirArchivos` | DialogoArchivo |
+| `ElegirArchivo` | DialogoArchivo |
+| `ElegirArchivos` | DialogoArchivo |
 | `GuardarArchivo` | DialogoArchivo |
 | `ElegirCarpeta` | DialogoArchivo |
 | `ElegirCarpetas` | DialogoArchivo |
@@ -2842,7 +2842,7 @@ Principal()
         ]
     )
 
-    ruta = AbrirArchivo(
+    ruta = ElegirArchivo(
         "selector",
         "principal"
     )

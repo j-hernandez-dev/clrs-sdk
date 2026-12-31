@@ -757,8 +757,8 @@ fn files_are_chosen() {
 
 Principal()
     DialogoArchivo("f")
-    escribir AbrirArchivo("f", NULO)
-    escribir AbrirArchivos("f", NULO)
+    escribir ElegirArchivo("f", NULO)
+    escribir ElegirArchivos("f", NULO)
     escribir GuardarArchivo("f", NULO)
     escribir ElegirCarpeta("f", NULO)
 "#;
