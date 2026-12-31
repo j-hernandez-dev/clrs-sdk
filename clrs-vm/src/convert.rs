@@ -5,7 +5,7 @@
 
 use std::cmp::Ordering;
 
-use catalogo::{number_text, read_number};
+use catalog::{number_text, read_number};
 
 use crate::heap::Heap;
 use crate::memory::NOT_A_NUMBER;

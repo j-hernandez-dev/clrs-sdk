@@ -3,7 +3,7 @@
 //! Una ruta normalizada es absoluta, separa las carpetas con `/` y no tiene `.` ni `..`. En Windows
 //! empieza por su unidad en mayúscula, como `C:/carpeta/main.clrs`; en Linux, por `/`.
 
-use catalogo::Library;
+use catalog::Library;
 
 /// Qué tiene mal lo que se escribió en `incluir`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

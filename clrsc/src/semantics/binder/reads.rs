@@ -1,8 +1,8 @@
 //! El uso de un nombre. Si todavía no hay ninguno visible, se decide al terminar su región, cuando ya se
 //! conocen todos los que declara.
 
-use catalogo::memory::Type;
-use catalogo::{Library, RECEIVER, memory};
+use catalog::memory::Type;
+use catalog::{Library, RECEIVER, memory};
 
 use super::super::symbols::{Names, ScopeId, ScopeKind, Symbol, SymbolId};
 use super::Binder;

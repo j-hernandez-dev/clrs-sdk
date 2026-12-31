@@ -19,7 +19,7 @@ mod reads;
 
 use std::collections::{HashMap, HashSet};
 
-use catalogo::Accepts;
+use catalog::Accepts;
 
 use super::symbols::{Names, ScopeId, ScopeKind, SymbolId};
 use crate::ast::{
@@ -314,7 +314,7 @@ impl<'a> Binder<'a> {
             ..Read::new(function.location, &function.text, self.scope)
         });
 
-        let needs_type = catalogo::find_function(&function.text)
+        let needs_type = catalog::find_function(&function.text)
             .and_then(|known| known.parameters.first())
             .is_some_and(|parameter| parameter.accepts == Accepts::Type);
 

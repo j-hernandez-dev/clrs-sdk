@@ -1,7 +1,7 @@
 //! Los valores como texto: lo que hace `escribir`.
 
 use bytecode::Program;
-use catalogo::number_text;
+use catalog::number_text;
 
 use crate::heap::Heap;
 use crate::library::native_at;

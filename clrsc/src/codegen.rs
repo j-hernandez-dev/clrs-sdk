@@ -23,9 +23,9 @@ mod testing;
 use std::collections::{HashMap, HashSet};
 
 use bytecode::{FunctionId, LibraryId, Line, MemberId, Note, NoteId, PointKind, TextId, TypeId};
-use catalogo::Library;
-use catalogo::memory::Type;
-use catalogo::testing::ASSERT_ERROR;
+use catalog::Library;
+use catalog::memory::Type;
+use catalog::testing::ASSERT_ERROR;
 
 use crate::ast::Function;
 use crate::errors::{Code, Error};

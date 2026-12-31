@@ -3,8 +3,8 @@
 // Uso:
 //   node scripts/update-notices.mjs [--check]
 //
-// Escribe `base.txt`, lo que lleva cualquier ejecutable, y `ventanas.txt`, lo que añaden los que usan ventanas, en
-// `clrs/avisos`. Hay que repetirlo al cambiar una dependencia o la versión de Rust. Con `--check` no escribe nada: dice si
+// Escribe `base.txt`, lo que lleva cualquier ejecutable, y `gui.txt`, lo que añaden los que usan ventanas, en
+// `clrs/notices`. Hay que repetirlo al cambiar una dependencia o la versión de Rust. Con `--check` no escribe nada: dice si
 // los guardados son los mismos. `CARGO` y `RUSTC` indican otros que los del PATH.
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -16,7 +16,7 @@ import { readApacheLicense, readRustNotices } from "./RustNotices.mjs";
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const SYSTEMS = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu"];
 /** La pieza de la que dependen las ventanas. Lo demás lo usa cualquier ejecutable. */
-const WINDOWS = "ventanas";
+const WINDOWS = "windowing";
 const PROGRAM = "clrs";
 
 /** Letras y otros archivos con licencia propia dentro de una dependencia. */
@@ -51,8 +51,8 @@ const sysroot = execFileSync(process.env.RUSTC ?? "rustc", ["--print", "sysroot"
 const rust = readRustNotices(sysroot);
 const apache = readApacheLicense(sysroot);
 const own = readFileSync(path.join(ROOT, "LICENSE"), "utf8").trim();
-const data = readFileSync(path.join(ROOT, "AVISOS.md"), "utf8");
-const inter = readFileSync(path.join(ROOT, "ventanas/letras/Inter-OFL.txt"), "utf8").trim();
+const data = readFileSync(path.join(ROOT, "NOTICES.md"), "utf8");
+const inter = readFileSync(path.join(ROOT, "windowing/fonts/Inter-OFL.txt"), "utf8").trim();
 const files = {
     "base.txt": [
         "AVISOS DE LICENCIA\n\nEste programa lleva dentro CLRS VM, la máquina virtual de CLRS, y lo que ella usa. Sus licencias piden " +
@@ -61,7 +61,7 @@ const files = {
         ...["fdlibm", "Unicode"].map(name => section(name, null, quoted(data, name))),
         ...group([...rust, ...describe(external(base))])
     ],
-    "ventanas.txt": [
+    "gui.txt": [
         "AVISOS DE LICENCIA DE LAS VENTANAS",
         section("Letra Inter", "OFL-1.1", inter),
         ...group(describe(external(windows).filter(item => !base.has(item.id))))
@@ -70,7 +70,7 @@ const files = {
 let isSame = true;
 
 for (const [name, sections] of Object.entries(files)) {
-    const file = path.join(ROOT, PROGRAM, "avisos", name);
+    const file = path.join(ROOT, PROGRAM, "notices", name);
     const text = `${sections.join(`\n\n${SEPARATOR}\n`)}\n\n`;
 
     if (process.argv.includes("--check")) {
@@ -178,7 +178,7 @@ function section(name, license, text) {
     return `${name}${license === null ? "" : `\nLicencia: ${license}`}\n\n${normalized(text)}`;
 }
 
-/** Lo que dice AVISOS.md de una de sus partes, sin las marcas de Markdown. */
+/** Lo que dice NOTICES.md de una de sus partes, sin las marcas de Markdown. */
 function quoted(document, title) {
     const start = document.indexOf(`## ${title}`);
     const end = document.indexOf("\n## ", start + 1);

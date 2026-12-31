@@ -1,9 +1,9 @@
 //! Leer y escribir en la memoria. Lo corriente se hace antes en `quick`; aquí está la operación entera, y sus errores.
 
 use bytecode::MemberId;
-use catalogo::memory::{Given, Type};
-use catalogo::number_text;
-use catalogo::values::explain_index_kind;
+use catalog::memory::{Given, Type};
+use catalog::number_text;
+use catalog::values::explain_index_kind;
 
 use super::bytes::Loaded;
 use super::errors::{MANUAL_HOLDER, count_elements, explain_stored_loan};

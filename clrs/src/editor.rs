@@ -3,7 +3,7 @@
 //!
 //! - `files` son los documentos abiertos y los archivos del disco, y `uris`, cómo se nombran en los mensajes.
 //! - `server` guarda el estado y decide quién contesta a cada mensaje.
-//! - `answers` pregunta a `servicio-lenguaje` y `shapes` escribe lo que contesta como lo espera un editor.
+//! - `answers` pregunta a `language-service` y `shapes` escribe lo que contesta como lo espera un editor.
 //! - `own` es lo que no está en LSP: el árbol del programa y el catálogo de las bibliotecas.
 
 mod answers;

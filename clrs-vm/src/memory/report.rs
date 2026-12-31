@@ -3,7 +3,7 @@
 use std::collections::{HashMap, HashSet};
 
 use bytecode::Line;
-use catalogo::memory::{RELEASE, WEAKEN};
+use catalog::memory::{RELEASE, WEAKEN};
 
 use super::Memory;
 use super::pointers::Holder;

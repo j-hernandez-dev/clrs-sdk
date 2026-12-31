@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use catalogo::RECEIVER;
+use catalog::RECEIVER;
 
 use crate::ast::{ExpressionKind, Function, Structure};
 use crate::location::{FileId, Location};

@@ -10,9 +10,9 @@ use std::time::{Duration, Instant};
 use std::{io, thread};
 
 use bytecode::{Place, PointId, Program, Test, TextId};
-use catalogo::number_text;
-use catalogo::testing::title_of;
-use catalogo::values::Kind;
+use catalog::number_text;
+use catalog::testing::title_of;
+use catalog::values::Kind;
 
 use super::watch::{Closing, Watch};
 use crate::console::Console;

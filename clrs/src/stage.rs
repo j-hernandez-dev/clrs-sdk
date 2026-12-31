@@ -9,7 +9,7 @@ use std::time::Instant;
 use bytecode::Program;
 use clrs_vm::gui::{Screen, Shared};
 use clrs_vm::{Environment, ErrorKind, Following};
-use ventanas::SystemScreen;
+use windowing::SystemScreen;
 
 use crate::style::{Status, Style};
 use crate::terminal::{Output, Terminal};
@@ -79,7 +79,7 @@ impl Stage {
                 folder,
                 following: following.map(Following::shortened),
                 screen: Some(&screen),
-                today: ventanas::today(),
+                today: windowing::today(),
                 ..Environment::new(&mut terminal)
             },
         );

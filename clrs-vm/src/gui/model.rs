@@ -3,8 +3,8 @@
 use std::collections::{HashMap, VecDeque};
 use std::path::PathBuf;
 
-use catalogo::gui::{self as catalogue, Child, Kind, Moment, Profile, SET_THEME};
-use catalogo::{Accepts, find_function};
+use catalog::gui::{self as catalogue, Child, Kind, Moment, Profile, SET_THEME};
+use catalog::{Accepts, find_function};
 
 use super::choices::Theme;
 use super::component::{Callback, Cell, Component, State, Subscription};

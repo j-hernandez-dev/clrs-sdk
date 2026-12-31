@@ -1,6 +1,6 @@
 //! Un puntero como lo enseñan las pruebas: a qué apunta, o por qué ya no lleva a ningún sitio.
 
-use catalogo::memory::{COMPARE, RESIZE};
+use catalog::memory::{COMPARE, RESIZE};
 
 use super::Memory;
 use super::loans::End;

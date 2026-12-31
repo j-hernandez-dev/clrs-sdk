@@ -9,7 +9,7 @@
 //! - `exported` es lo que hace un ejecutable al abrirlo.
 //! - `system` es lo que hay que pedir a cada sistema.
 //!
-//! Los ejecutables de los que parte son `clrs-consola` y `clrs-ventanas`, que están en `bin/`.
+//! Los ejecutables de los que parte son `clrs-console` y `clrs-gui`, que están en `bin/`.
 
 pub mod debugger;
 pub mod disk;

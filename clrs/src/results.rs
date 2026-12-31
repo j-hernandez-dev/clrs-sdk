@@ -6,7 +6,7 @@ use std::thread;
 use std::time::Duration;
 
 use bytecode::{Place, Program};
-use catalogo::testing::title_of;
+use catalog::testing::title_of;
 use clrs_vm::{TestCase, TestResult, TestRun, TestStatus};
 
 use crate::style::Style;
@@ -123,7 +123,7 @@ impl<'p> Results<'p> {
         } else if run.is_cancelled {
             self.style.cancellation(&format!("Cancelado: {summary}"))
         } else if self.statuses.is_empty() {
-            self.style.warning(catalogo::testing::NO_TESTS)
+            self.style.warning(catalog::testing::NO_TESTS)
         } else if is_correct {
             self.style.success(&summary)
         } else {

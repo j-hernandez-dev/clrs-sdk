@@ -1,4 +1,4 @@
-//! `clrs lsp`, con un editor de mentira al otro lado. Lo que contesta sobre un programa se compara en `pruebas`; aquí, cómo se
+//! `clrs lsp`, con un editor de mentira al otro lado. Lo que contesta sobre un programa se compara en `testkit`; aquí, cómo se
 //! habla con él.
 
 mod support;

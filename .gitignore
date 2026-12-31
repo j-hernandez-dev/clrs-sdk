@@ -3,8 +3,8 @@
 /dist/
 
 # Lo que dejan las pruebas de GitHub
-/entrega/
-/extraido/
+/delivery/
+/extracted/
 
 # Variables locales, credenciales y certificados
 .env

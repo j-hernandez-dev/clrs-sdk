@@ -1,7 +1,7 @@
 //! Lo que hacen las operaciones y las posiciones cuando no es lo corriente, que ya está en el ciclo principal.
 
 use bytecode::TextId;
-use catalogo::values::{explain_index_kind, explain_not_indexable, explain_number_index, is_index};
+use catalog::values::{explain_index_kind, explain_not_indexable, explain_number_index, is_index};
 
 use super::memory::row_name;
 use super::{DAMAGED, Machine, whole};

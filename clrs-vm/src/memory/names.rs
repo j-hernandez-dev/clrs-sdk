@@ -2,7 +2,7 @@
 
 use std::fmt::{self, Display, Write};
 
-use catalogo::number_text;
+use catalog::number_text;
 
 use crate::value::Packed;
 

@@ -3,8 +3,8 @@
 use std::collections::HashSet;
 
 use bytecode::Program;
-use catalogo::values::Kind;
-use catalogo::{number_text, without_accents};
+use catalog::values::Kind;
+use catalog::{number_text, without_accents};
 
 use crate::convert::is_equal;
 use crate::heap::Heap;
@@ -305,6 +305,6 @@ fn describe_path(path: &[usize]) -> Option<String> {
 
 fn without_spaces(text: &Units) -> Vec<u16> {
     text.iter()
-        .filter(|&unit| !char::from_u32(u32::from(unit)).is_some_and(catalogo::is_space))
+        .filter(|&unit| !char::from_u32(u32::from(unit)).is_some_and(catalog::is_space))
         .collect()
 }

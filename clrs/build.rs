@@ -3,14 +3,14 @@
 use std::path::PathBuf;
 use std::{env, fs};
 
-include!("../ventanas/enlace.rs");
-include!("recursos.rs");
+include!("../windowing/linking.rs");
+include!("resources.rs");
 
 fn main() {
     delay_graphics();
-    println!("cargo:rerun-if-changed=recursos.rs");
-    println!("cargo:rerun-if-changed=icono/clrs.ico");
-    println!("cargo:rerun-if-changed=icono/clrs.manifest");
+    println!("cargo:rerun-if-changed=resources.rs");
+    println!("cargo:rerun-if-changed=icon/clrs.ico");
+    println!("cargo:rerun-if-changed=icon/clrs.manifest");
     if env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
         let read = |path: &str| fs::read(path).expect("está el archivo");
         let write = |name: &str, content: Vec<u8>| {
@@ -21,10 +21,10 @@ fn main() {
         };
         let look = write(
             "clrs.res",
-            icon_and_manifest(&read("icono/clrs.ico"), &read("icono/clrs.manifest")),
+            icon_and_manifest(&read("icon/clrs.ico"), &read("icon/clrs.manifest")),
         );
         let about = write(
-            "acerca.res",
+            "about.res",
             description("CLRS SDK", env!("CARGO_PKG_VERSION")),
         );
 

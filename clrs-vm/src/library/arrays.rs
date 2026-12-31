@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use catalogo::values::MAXIMUM_INDEX;
+use catalog::values::MAXIMUM_INDEX;
 
 use super::order;
 use super::{Answer, Context, TOO_LONG, list, position, text};

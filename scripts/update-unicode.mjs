@@ -16,7 +16,7 @@ const collation = buildCollation();
 const accents = buildAccents();
 const tables = [
     { name: "Orden alfabético", file: "clrs-vm/src/collation.bin", count: collation.characters.length, bytes: encodeCollation(collation) },
-    { name: "Acentos", file: "catalogo/src/accents.bin", count: accents.length, bytes: encodeAccents(accents) }
+    { name: "Acentos", file: "catalog/src/accents.bin", count: accents.length, bytes: encodeAccents(accents) }
 ];
 
 for (const { name, file, count, bytes } of tables) {

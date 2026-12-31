@@ -10,11 +10,11 @@ publish.workspace = true
 
 [dependencies]
 bytecode.workspace = true
-catalogo.workspace = true
+catalog.workspace = true
 clrs-vm.workspace = true
 clrsc.workspace = true
-servicio-lenguaje.workspace = true
-ventanas.workspace = true
+language-service.workspace = true
+windowing.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_System_Console"] }

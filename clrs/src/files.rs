@@ -62,7 +62,7 @@ impl Source {
 
     /// Si es un archivo de pruebas.
     pub fn is_test(&self) -> bool {
-        catalogo::testing::is_test_file(&self.name())
+        catalog::testing::is_test_file(&self.name())
     }
 
     /// El programa, listo para ejecutarse. Uno ya compilado se lee tal cual.

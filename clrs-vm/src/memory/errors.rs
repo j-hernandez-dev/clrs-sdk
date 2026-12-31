@@ -3,11 +3,11 @@
 //! Lo que empieza por `require` comprueba algo antes de quejarse. Lo que empieza por `explain` sólo da el texto.
 
 use bytecode::Line;
-use catalogo::memory::{
+use catalog::memory::{
     CLONE, COPY, END_LOAN, IS_ALIVE, LEND_MUTABLE, RESERVE_ZEROED, RESIZE, TRANSFER,
 };
-use catalogo::values::Kind;
-use catalogo::{grouped_text, number_text};
+use catalog::values::Kind;
+use catalog::{grouped_text, number_text};
 
 use super::loans::{End, LoanRef};
 use super::names::Name;

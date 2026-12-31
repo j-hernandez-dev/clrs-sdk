@@ -3,7 +3,7 @@
 //! Cada función cambia el componente con las mismas reglas que el programa y avisa de lo que ocurrió. Uno deshabilitado, o dentro
 //! de otro que lo está, no hace nada.
 
-use catalogo::gui::{Kind, Profile};
+use catalog::gui::{Kind, Profile};
 
 use super::choices::{SelectionMode, Side};
 use super::component::Callback;

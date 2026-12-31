@@ -3,7 +3,7 @@
 //! Son expresiones de CLRS que no cambian nada del programa. Qué variables hay sólo se sabe donde se detiene.
 
 use bytecode::{Comparison, Expression, HitCondition, Operator, Segment, Watch};
-use catalogo::is_pure;
+use catalog::is_pure;
 
 use crate::ast::{self, BinaryOperator, ExpressionKind, StatementKind};
 use crate::read_file;

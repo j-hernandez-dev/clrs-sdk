@@ -2,7 +2,7 @@
 
 use std::cmp::Ordering;
 
-use catalogo::memory::{COMPARE, COPY, FILL, FIND, MOVE, Type};
+use catalog::memory::{COMPARE, COPY, FILL, FIND, MOVE, Type};
 
 use super::access::Item;
 use super::errors::{choose_how, count_elements, describe_count};
@@ -98,7 +98,7 @@ impl Memory {
         if pointer.index as f64 + whole > length as f64 {
             return Err(format!(
                 "«{name}» llegaría al elemento {} de un bloque que tiene {}.",
-                catalogo::number_text(pointer.index as f64 + whole - 1.0),
+                catalog::number_text(pointer.index as f64 + whole - 1.0),
                 count_elements(length)
             ));
         }

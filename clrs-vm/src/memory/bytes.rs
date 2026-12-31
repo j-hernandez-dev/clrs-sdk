@@ -8,7 +8,7 @@
 //!
 //! Aquí no se comprueba si una dirección es de un bloque: ya se hizo.
 
-use catalogo::memory::Type;
+use catalog::memory::Type;
 
 use super::pointers::Link;
 
@@ -396,7 +396,7 @@ fn pieces(address: u32, size: u32) -> impl Iterator<Item = (usize, u32, u32)> {
 
 #[cfg(test)]
 mod tests {
-    use catalogo::memory::Type;
+    use catalog::memory::Type;
 
     use super::{Bytes, Loaded, SEGMENT};
     use crate::memory::pointers::Link;

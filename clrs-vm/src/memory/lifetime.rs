@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use bytecode::Line;
-use catalogo::memory::{END_LOAN, RELEASE, RESIZE};
+use catalog::memory::{END_LOAN, RELEASE, RESIZE};
 
 use super::blocks::{Origin, RECORD_SIZE};
 use super::errors::describe_count;

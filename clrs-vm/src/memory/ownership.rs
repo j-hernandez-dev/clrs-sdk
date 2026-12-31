@@ -1,11 +1,11 @@
 //! La propiedad de los bloques: pasarla, prestar, compartir y copiar.
 
 use bytecode::{Line, MemberId};
-use catalogo::memory::{
+use catalog::memory::{
     CLONE, COPY, COUNT_OWNERS, END_LOAN, IS_ALIVE, LEND, LEND_MUTABLE, RELEASE, RESERVE_SHARED,
     SHARE, Type, WEAKEN,
 };
-use catalogo::values::Kind;
+use catalog::values::Kind;
 
 use super::access::{Item, element_label};
 use super::errors::{FULL_BLOCK, choose_how};

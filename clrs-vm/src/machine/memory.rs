@@ -4,7 +4,7 @@ use bytecode::{
     Instruction, Line, MemberId, Note, NoteId, Operand, Program, Register, TextId, Variable,
     VariablePlace,
 };
-use catalogo::memory::OFFSET;
+use catalog::memory::OFFSET;
 
 use super::{DAMAGED, Machine, Registers, far_index, row};
 use crate::memory::{Destination, Name};

@@ -543,7 +543,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "catalogo"
+name = "catalog"
 version = "4.0.0-beta.1"
 
 [[package]]
@@ -593,12 +593,12 @@ name = "clrs"
 version = "4.0.0-beta.1"
 dependencies = [
  "bytecode",
- "catalogo",
+ "catalog",
  "clrs-vm",
  "clrsc",
+ "language-service",
  "libc",
- "servicio-lenguaje",
- "ventanas",
+ "windowing",
  "windows",
 ]
 
@@ -607,7 +607,7 @@ name = "clrs-vm"
 version = "4.0.0-beta.1"
 dependencies = [
  "bytecode",
- "catalogo",
+ "catalog",
 ]
 
 [[package]]
@@ -615,7 +615,7 @@ name = "clrsc"
 version = "4.0.0-beta.1"
 dependencies = [
  "bytecode",
- "catalogo",
+ "catalog",
 ]
 
 [[package]]
@@ -1576,7 +1576,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "instalador"
+name = "installer"
 version = "4.0.0-beta.1"
 dependencies = [
  "windows",
@@ -1686,6 +1686,14 @@ dependencies = [
  "euclid",
  "polycool",
  "smallvec",
+]
+
+[[package]]
+name = "language-service"
+version = "4.0.0-beta.1"
+dependencies = [
+ "catalog",
+ "clrsc",
 ]
 
 [[package]]
@@ -2569,18 +2577,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3d595e54a326bc53c1c197b32d295e14b169e3cfeaa8dc82b529f947fba6bcf5"
 
 [[package]]
-name = "pruebas"
-version = "4.0.0-beta.1"
-dependencies = [
- "bytecode",
- "catalogo",
- "clrs",
- "clrs-vm",
- "clrsc",
- "ventanas",
-]
-
-[[package]]
 name = "pxfm"
 version = "0.2.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2836,14 +2832,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.12",
-]
-
-[[package]]
-name = "servicio-lenguaje"
-version = "4.0.0-beta.1"
-dependencies = [
- "catalogo",
- "clrsc",
 ]
 
 [[package]]
@@ -3107,6 +3095,18 @@ dependencies = [
  "once_cell",
  "rustix 1.1.7",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "testkit"
+version = "4.0.0-beta.1"
+dependencies = [
+ "bytecode",
+ "catalog",
+ "clrs",
+ "clrs-vm",
+ "clrsc",
+ "windowing",
 ]
 
 [[package]]
@@ -3422,30 +3422,6 @@ dependencies = [
  "hashbrown 0.17.2",
  "png",
  "vello_common",
-]
-
-[[package]]
-name = "ventanas"
-version = "4.0.0-beta.1"
-dependencies = [
- "clrs-vm",
- "egui",
- "egui-wgpu",
- "egui-winit",
- "egui_glow",
- "egui_system_font_provider",
- "epaint_default_fonts",
- "glow",
- "glutin",
- "glutin-winit",
- "image",
- "libc",
- "pollster",
- "resvg",
- "wgpu",
- "windows",
- "winit",
- "zbus",
 ]
 
 [[package]]
@@ -3818,6 +3794,30 @@ dependencies = [
  "raw-window-handle",
  "static_assertions",
  "web-sys",
+]
+
+[[package]]
+name = "windowing"
+version = "4.0.0-beta.1"
+dependencies = [
+ "clrs-vm",
+ "egui",
+ "egui-wgpu",
+ "egui-winit",
+ "egui_glow",
+ "egui_system_font_provider",
+ "epaint_default_fonts",
+ "glow",
+ "glutin",
+ "glutin-winit",
+ "image",
+ "libc",
+ "pollster",
+ "resvg",
+ "wgpu",
+ "windows",
+ "winit",
+ "zbus",
 ]
 
 [[package]]

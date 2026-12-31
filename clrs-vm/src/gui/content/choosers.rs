@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeSet, HashMap};
 
-use catalogo::Accepts;
+use catalog::Accepts;
 
 use crate::gui::datum::{Admitted, AsDatum, Datum, chosen_index, index_datum};
 use crate::gui::{Problem, Written};

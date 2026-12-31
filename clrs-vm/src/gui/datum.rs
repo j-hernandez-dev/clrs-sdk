@@ -2,7 +2,7 @@
 //!
 //! No son los valores de la máquina, que viven en su almacén y en su hilo: son copias que puede leer quien dibuja.
 
-pub use catalogo::Constant as Datum;
+pub use catalog::Constant as Datum;
 
 use super::Problem;
 use super::choices::Choice;

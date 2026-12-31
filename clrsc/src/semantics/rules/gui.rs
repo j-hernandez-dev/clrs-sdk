@@ -3,8 +3,8 @@
 
 use std::collections::HashSet;
 
-use catalogo::gui::{CONNECT, Event, METER, Moment, SET_THEME, events_named};
-use catalogo::{Accepts, Constant, Library, find_function};
+use catalog::gui::{CONNECT, Event, METER, Moment, SET_THEME, events_named};
+use catalog::{Accepts, Constant, Library, find_function};
 
 use super::is_function;
 use crate::ast::{Expression, ExpressionKind, Function};
@@ -66,7 +66,7 @@ pub(crate) fn check(names: &Names<'_>, usages: &Usages<'_>, errors: &mut Vec<Err
 }
 
 fn check_arguments(
-    function: &catalogo::Function,
+    function: &catalog::Function,
     arguments: &[Expression],
     place: Location,
     errors: &mut Vec<Error>,

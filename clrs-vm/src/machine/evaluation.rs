@@ -5,7 +5,7 @@
 use std::cmp::Ordering;
 
 use bytecode::{Count, Expression, Operator, Segment};
-use catalogo::is_pure;
+use catalog::is_pure;
 
 use super::following::Bindings;
 use super::{Machine, library_problem, modulo};

@@ -4,7 +4,7 @@
 
 use std::cmp::Ordering;
 
-use catalogo::memory::{
+use catalog::memory::{
     ADDRESS, ALIGNMENT, OFFSET, RELEASE, RESERVE, RESERVE_ALIGNED, RESERVE_OWNED, RESERVE_SHARED,
     RESERVE_ZEROED, RESIZE, SIZE, TRANSFER, Type,
 };
@@ -67,19 +67,19 @@ pub(super) const FUNCTIONS: [Native; 27] = [
             "«{OFFSET}» necesita una estructura y uno de sus campos, como en «{OFFSET}(Nodo.clave)»."
         ))
     }),
-    native(catalogo::memory::COPY, &[], |context, arguments| {
+    native(catalog::memory::COPY, &[], |context, arguments| {
         copy(context, arguments, false)
     }),
-    native(catalogo::memory::MOVE, &[], |context, arguments| {
+    native(catalog::memory::MOVE, &[], |context, arguments| {
         copy(context, arguments, true)
     }),
-    native(catalogo::memory::FILL, &[], |context, arguments| {
+    native(catalog::memory::FILL, &[], |context, arguments| {
         context
             .heap
             .fill_zone(arguments[0].value(), arguments[1], arguments[2])?;
         Ok(Value::Null)
     }),
-    native(catalogo::memory::COMPARE, &[], |context, arguments| {
+    native(catalog::memory::COMPARE, &[], |context, arguments| {
         let order = context.heap.memory.compare_zones(
             arguments[0].value(),
             arguments[1].value(),
@@ -92,7 +92,7 @@ pub(super) const FUNCTIONS: [Native; 27] = [
             Ordering::Greater => 1.0,
         }))
     }),
-    native(catalogo::memory::FIND, &[], |context, arguments| {
+    native(catalog::memory::FIND, &[], |context, arguments| {
         let found = context
             .heap
             .find_in_zone(arguments[0].value(), arguments[1], arguments[2])?;
@@ -108,18 +108,18 @@ pub(super) const FUNCTIONS: [Native; 27] = [
              como en «{TRANSFER}(datos)»."
         ))
     }),
-    native(catalogo::memory::CLONE, &[], |context, arguments| {
+    native(catalog::memory::CLONE, &[], |context, arguments| {
         context.with_block(arguments, |context, value| {
             context.heap.memory.clone_block(value, context.line)
         })
     }),
-    native(catalogo::memory::LEND, &[], |context, arguments| {
+    native(catalog::memory::LEND, &[], |context, arguments| {
         lend(context, arguments, false)
     }),
-    native(catalogo::memory::LEND_MUTABLE, &[], |context, arguments| {
+    native(catalog::memory::LEND_MUTABLE, &[], |context, arguments| {
         lend(context, arguments, true)
     }),
-    native(catalogo::memory::END_LOAN, &[], |context, arguments| {
+    native(catalog::memory::END_LOAN, &[], |context, arguments| {
         context
             .heap
             .memory
@@ -129,30 +129,30 @@ pub(super) const FUNCTIONS: [Native; 27] = [
     native(RESERVE_SHARED, &[], |context, arguments| {
         reserve(context, arguments, RESERVE_SHARED, Kind::Shared)
     }),
-    native(catalogo::memory::SHARE, &[], |context, arguments| {
+    native(catalog::memory::SHARE, &[], |context, arguments| {
         context.with_block(arguments, |context, value| context.heap.memory.share(value))
     }),
-    native(catalogo::memory::COUNT_OWNERS, &[], |context, arguments| {
+    native(catalog::memory::COUNT_OWNERS, &[], |context, arguments| {
         let owners = context.heap.memory.count_owners(arguments[0].value())?;
 
         Ok(Value::Number(f64::from(owners)))
     }),
-    native(catalogo::memory::WEAKEN, &[], |context, arguments| {
+    native(catalog::memory::WEAKEN, &[], |context, arguments| {
         context.with_block(arguments, |context, value| {
             context.heap.memory.weaken(value)
         })
     }),
-    native(catalogo::memory::IS_ALIVE, &[], |context, arguments| {
+    native(catalog::memory::IS_ALIVE, &[], |context, arguments| {
         context
             .heap
             .memory
             .is_valid(arguments[0].value())
             .map(Value::Boolean)
     }),
-    native(catalogo::memory::IN_USE, &[], |context, _| {
+    native(catalog::memory::IN_USE, &[], |context, _| {
         Ok(Value::Number(f64::from(context.heap.memory.in_use())))
     }),
-    native(catalogo::memory::PEAK, &[], |context, _| {
+    native(catalog::memory::PEAK, &[], |context, _| {
         Ok(Value::Number(f64::from(context.heap.memory.peak())))
     }),
 ];
@@ -291,9 +291,9 @@ fn lend(context: &mut Context<'_, '_>, arguments: &[Packed], is_mutable: bool) -
     }
 
     let name = if is_mutable {
-        catalogo::memory::LEND_MUTABLE
+        catalog::memory::LEND_MUTABLE
     } else {
-        catalogo::memory::LEND
+        catalog::memory::LEND
     };
     let pointer = context.heap.memory.require_pointer(value, name)?;
 
@@ -302,7 +302,7 @@ fn lend(context: &mut Context<'_, '_>, arguments: &[Packed], is_mutable: bool) -
 
 #[cfg(test)]
 mod tests {
-    use catalogo::Library;
+    use catalog::Library;
 
     use super::{FUNCTIONS, is_power_of_two};
 

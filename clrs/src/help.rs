@@ -8,8 +8,8 @@ Para ver las órdenes: clrs --ayuda";
 
 /// Los avisos de licencia de lo que lleva dentro.
 pub const NOTICES: [&str; 2] = [
-    include_str!("../avisos/base.txt"),
-    include_str!("../avisos/ventanas.txt"),
+    include_str!("../notices/base.txt"),
+    include_str!("../notices/gui.txt"),
 ];
 
 const ORDERS: &str = "Uso: clrs <archivo>

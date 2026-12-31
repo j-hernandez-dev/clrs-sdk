@@ -1,8 +1,8 @@
 //! Los usos de `*`, de `Direccion`, de `Transferir`, de los préstamos y de los bloques compartidos que fallarían
 //! siempre.
 
-use catalogo::Library;
-use catalogo::memory::{self, ADDRESS, RESERVE_SHARED, TRANSFER};
+use catalog::Library;
+use catalog::memory::{self, ADDRESS, RESERVE_SHARED, TRANSFER};
 
 use super::{is_function, missing_memory};
 use crate::ast::{BinaryOperator, Expression, ExpressionKind, Name};

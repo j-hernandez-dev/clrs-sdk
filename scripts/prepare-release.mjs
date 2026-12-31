@@ -1,10 +1,10 @@
 // Prepara lo que acompaña a los paquetes de una versión de CLRS SDK: sus sumas, el texto de la publicación y, si se pide, la página de descarga.
 //
 // Uso:
-//   node scripts/prepare-release.mjs <carpeta con los paquetes> [--output dist/descarga] [--tag v4.0.0-beta.1] [--page plantilla.html]
+//   node scripts/prepare-release.mjs <carpeta con los paquetes> [--output dist/release] [--tag v4.0.0-beta.1] [--page template.html]
 //
 // En la carpeta tienen que estar los dos paquetes que crea `package-sdk.mjs`, con sus `.sha256`. Ahí deja `SHA256SUMS`, y en la de salida,
-// `publicacion.md`. Con `--page` rellena además esa plantilla, que no está en el repositorio. Con `--tag` comprueba además que la etiqueta sea la de esta versión.
+// `notes.md`. Con `--page` rellena además esa plantilla, que no está en el repositorio. Con `--tag` comprueba además que la etiqueta sea la de esta versión.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,7 +17,7 @@ const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const { values: options, positionals: [folder] } = parseArgs({
     allowPositionals: true,
     options: {
-        output: { type: "string", default: path.join(ROOT, "dist/descarga") }, tag: { type: "string" }, page: { type: "string" }
+        output: { type: "string", default: path.join(ROOT, "dist/release") }, tag: { type: "string" }, page: { type: "string" }
     }
 });
 
@@ -38,8 +38,8 @@ const data = describeRelease(version, folder, new Date());
 mkdirSync(options.output, { recursive: true });
 if (options.page != null) {
     writeFileSync(path.join(options.output, "index.html"), fill(readFileSync(options.page, "utf8"), data));
-    writeFileSync(path.join(options.output, "clrs.png"), largestPicture(readFileSync(path.join(ROOT, "clrs/icono/clrs.ico"))));
+    writeFileSync(path.join(options.output, "clrs.png"), largestPicture(readFileSync(path.join(ROOT, "clrs/icon/clrs.ico"))));
 }
-writeFileSync(path.join(options.output, "publicacion.md"), fill(readFileSync(path.join(ROOT, "descarga/publicacion.md"), "utf8"), data));
-writeFileSync(path.join(folder, "SHA256SUMS"), Object.keys(PACKAGES).map(system => describeSum(data[`${system}.suma`], data[`${system}.nombre`])).join(""));
+writeFileSync(path.join(options.output, "notes.md"), fill(readFileSync(path.join(ROOT, "release/notes.md"), "utf8"), data));
+writeFileSync(path.join(folder, "SHA256SUMS"), Object.keys(PACKAGES).map(system => describeSum(data[`${system}.sum`], data[`${system}.name`])).join(""));
 console.log(`CLRS SDK ${version}: ${options.output}`);

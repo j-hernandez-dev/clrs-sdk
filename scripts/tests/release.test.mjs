@@ -15,7 +15,7 @@ const read = name => readFileSync(path.join(ROOT, name), "utf8");
 const VERSION = /^version = "(.+)"$/mu.exec(read("Cargo.toml"))[1];
 
 function createPackages(t) {
-    const folder = mkdtempSync(path.join(os.tmpdir(), "clrs-descarga-"));
+    const folder = mkdtempSync(path.join(os.tmpdir(), "clrs-release-"));
 
     t.after(() => rmSync(folder, { recursive: true, force: true }));
     for (const [system, nameOf] of Object.entries(PACKAGES)) {
@@ -31,15 +31,15 @@ function createPackages(t) {
 test("la publicación lleva los datos de cada paquete, y nada sin rellenar", t => {
     const folder = createPackages(t);
     const data = describeRelease(VERSION, folder, new Date(2027, 0, 9));
-    const notes = fill(read("descarga/publicacion.md"), data);
+    const notes = fill(read("release/notes.md"), data);
 
     assert.doesNotMatch(notes, /\{\{|undefined/u);
     for (const nameOf of Object.values(PACKAGES)) {
         assert.ok(notes.includes(nameOf(VERSION)) && notes.includes(sumOf(path.join(folder, nameOf(VERSION)))));
     }
     assert.ok(notes.includes("2,0 MB"));
-    assert.equal(data.fecha, "9 de enero de 2027");
-    assert.ok(data["windows.enlace"].endsWith(`/releases/download/${tagOf(VERSION)}/${PACKAGES.windows(VERSION)}`));
+    assert.equal(data.date, "9 de enero de 2027");
+    assert.ok(data["windows.link"].endsWith(`/releases/download/${tagOf(VERSION)}/${PACKAGES.windows(VERSION)}`));
 });
 
 test("un paquete que no es el que se creó no se publica", t => {
@@ -58,13 +58,13 @@ test("las sumas se leen como las escriben sha256sum y este guion", () => {
 });
 
 test("el icono de la página es el dibujo más grande del de los programas", () => {
-    const picture = largestPicture(readFileSync(path.join(ROOT, "clrs/icono/clrs.ico")));
+    const picture = largestPicture(readFileSync(path.join(ROOT, "clrs/icon/clrs.ico")));
 
     assert.deepEqual([picture.readUInt32BE(16), picture.subarray(1, 4).toString("latin1")], [256, "PNG"]);
 });
 
 test("los dos guiones de Linux instalan y quitan lo mismo", () => {
-    const listOf = name => /^archivos="(.+)"$/mu.exec(read(`instalador/linux/${name}.sh`))[1];
+    const listOf = name => /^files="(.+)"$/mu.exec(read(`installer/linux/${name}.sh`))[1];
 
-    assert.equal(listOf("instalar"), listOf("desinstalar"));
+    assert.equal(listOf("install"), listOf("uninstall"));
 });

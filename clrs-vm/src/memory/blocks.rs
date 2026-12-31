@@ -10,7 +10,7 @@
 use std::collections::HashMap;
 
 use bytecode::Line;
-use catalogo::memory::Type;
+use catalog::memory::Type;
 
 use super::loans::LoanRef;
 use super::pointers::{Ending, Holder};
@@ -463,7 +463,7 @@ pub(super) const RECORD_SIZE: usize = size_of::<Record>();
 
 #[cfg(test)]
 mod tests {
-    use catalogo::memory::Type;
+    use catalog::memory::Type;
 
     use super::{Blocks, Origin, PAGE};
     use crate::memory::pointers::{Cause, Ending};

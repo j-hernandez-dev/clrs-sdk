@@ -1,6 +1,6 @@
 //! Explica lo que no se reconoce al separar los símbolos.
 
-use catalogo::memory;
+use catalog::memory;
 
 pub(crate) const UNCLOSED_COMMENT: &str =
     "Comentario de bloque sin cerrar: falta «*/» después de «/*».";

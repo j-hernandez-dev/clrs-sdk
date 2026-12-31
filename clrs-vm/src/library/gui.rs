@@ -3,8 +3,8 @@
 use std::sync::{Arc, LazyLock};
 
 use bytecode::{Place, Program};
-use catalogo::gui::CONNECT;
-use catalogo::{Accepts, Library, find_function};
+use catalog::gui::CONNECT;
+use catalog::{Accepts, Library, find_function};
 
 use super::{Answer, Context, Native, native};
 use crate::gui::{

@@ -2,7 +2,7 @@
 
 use std::fmt::{self, Debug};
 
-use catalogo::values::Kind;
+use catalog::values::Kind;
 
 /// Un valor. Los textos, los arreglos y las funciones creadas al ejecutar están en el almacén: aquí sólo va su número,
 /// así que copiar un valor no cuesta nada.

@@ -2,7 +2,7 @@
 
 use std::fs;
 
-use servicio_lenguaje::{
+use language_service::{
     FolderEntry, FormatOptions, Position, caller_at, color_names, correct, definitions, explain,
     explain_call, format, include_links, incoming_calls, outgoing_calls, outline, parameter_hints,
     prepare_renaming, references, rename, suggest, suggest_paths, suggest_tags,
@@ -19,7 +19,7 @@ use crate::json::{Value, list};
 pub struct Abilities {
     /// Sabe pasar de un argumento a otro al escribir una llamada.
     pub snippets: bool,
-    /// Sabe enseñar una explicación: ver `docs/editores.md`.
+    /// Sabe enseñar una explicación: ver `docs/editors.md`.
     pub explanations: bool,
     /// Quiere saber cuándo cambia un programa por uno de los archivos que incluye.
     pub program_changes: bool,

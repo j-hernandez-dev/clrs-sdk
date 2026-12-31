@@ -5,7 +5,7 @@
 
 mod structures;
 
-use catalogo::{Library, memory, number_text};
+use catalog::{Library, memory, number_text};
 
 use crate::errors::{Code, Detail, Error};
 use crate::location::{FileId, Location};

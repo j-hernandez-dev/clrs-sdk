@@ -4,8 +4,8 @@
 //! variables, que es lo que haría cada una al acabar, y libera lo que nadie llegó a guardar.
 
 use bytecode::{Held, Register, Span};
-use catalogo::testing::ASSERT_ERROR;
-use catalogo::values::explain_argument_count;
+use catalog::testing::ASSERT_ERROR;
+use catalog::values::explain_argument_count;
 
 use super::memory::owner_value;
 use super::{Loaded, Machine, Position, WINDOW, far_index, main_base, native_at};

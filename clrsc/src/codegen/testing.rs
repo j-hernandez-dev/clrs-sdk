@@ -10,8 +10,8 @@ use std::collections::{HashMap, HashSet};
 use bytecode::{
     Constant, Instruction, Label, Operand, Place, Point, PointId, PointKind, Register, Test, TextId,
 };
-use catalogo::Library;
-use catalogo::testing::{ASSERT_ERROR, cases_of, is_cases, is_test, is_test_file};
+use catalog::Library;
+use catalog::testing::{ASSERT_ERROR, cases_of, is_cases, is_test, is_test_file};
 
 use super::builder::place_of;
 use super::expressions::Row;

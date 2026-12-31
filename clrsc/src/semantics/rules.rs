@@ -7,7 +7,7 @@ pub(super) mod indexing;
 pub(super) mod pointers;
 pub(super) mod types;
 
-use catalogo::Library;
+use catalog::Library;
 
 use super::symbols::Names;
 use crate::ast::Name;

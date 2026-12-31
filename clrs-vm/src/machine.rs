@@ -16,8 +16,8 @@ use bytecode::{
     Capture, Constant, Count, Function, Instruction, Line, Operand, Place, PointId, Program,
     Register, Slot, TextId,
 };
-use catalogo::values::explain_argument_count;
-use catalogo::{find_function, is_space, number_text, read_number};
+use catalog::values::explain_argument_count;
+use catalog::{find_function, is_space, number_text, read_number};
 
 use crate::array::Array;
 use crate::console::Console;

@@ -31,7 +31,7 @@ Mayor  (2 parámetros)
 `r0` y `r1` son los parámetros, `r2` es `mayor`, `r3` es `i` y `r4` guarda resultados intermedios. El primer dato de
 casi todas las instrucciones es donde dejan su resultado.
 
-Así se ve el de cualquier programa, con el [comando `clrs`](comando.md):
+Así se ve el de cualquier programa, con el [comando `clrs`](command.md):
 
 ```text
 clrs bytecode programa.clrs
@@ -53,7 +53,7 @@ clrs bytecode programa.clrs
 - **Las funciones de biblioteca se llaman con `llamar_biblioteca`.** No usan registros propios: reciben los argumentos y
   dan un valor.
 - **Un programa con ventanas lleva `atender`** después de cada llamada que puede provocar un evento: ahí se
-  [responde a lo pendiente](ventanas.md#en-qué-orden-se-responde). Cada función dice además si puede tener que esperar a una
+  [responde a lo pendiente](windowing.md#en-qué-orden-se-responde). Cada función dice además si puede tener que esperar a una
   persona.
 - **Un método se busca al llamarlo**, con `llamar_metodo`: cuál es depende de la estructura a la que apunte el primer
   registro.
@@ -163,10 +163,10 @@ compilar el programa.
 | `heap.rs`, `text.rs`, `array.rs` | El almacén: los textos, los arreglos y lo que recuerdan las funciones |
 | `convert.rs`, `power.rs` | Qué hace una operación con cada clase de valor |
 | `show.rs` | Cómo se escribe un valor |
-| `library.rs` | Las funciones de las bibliotecas. [Cómo se ejecutan](desarrollo.md#cómo-ejecuta-clrs-vm-las-bibliotecas) |
-| `following.rs`, `machine/following.rs`, `machine/evaluation.rs` | [Seguir un programa](desarrollo.md#seguir-un-programa): sus pasos, sus paradas y las condiciones |
-| `testing.rs`, `machine/guards.rs` | [Las pruebas](desarrollo.md#las-pruebas) de `clrs.lib.tst`, y cómo se atrapa un error |
-| `memory.rs` | [La memoria](desarrollo.md#la-memoria) de `clrs.lib.mem` |
+| `library.rs` | Las funciones de las bibliotecas. [Cómo se ejecutan](development.md#cómo-ejecuta-clrs-vm-las-bibliotecas) |
+| `following.rs`, `machine/following.rs`, `machine/evaluation.rs` | [Seguir un programa](development.md#seguir-un-programa): sus pasos, sus paradas y las condiciones |
+| `testing.rs`, `machine/guards.rs` | [Las pruebas](development.md#las-pruebas) de `clrs.lib.tst`, y cómo se atrapa un error |
+| `memory.rs` | [La memoria](development.md#la-memoria) de `clrs.lib.mem` |
 | `math.rs`, `collation.rs` | Los cálculos matemáticos y el orden alfabético |
 | `console.rs` | Por dónde lee y escribe un programa. Quien usa la máquina decide si es la terminal u otra cosa |
 

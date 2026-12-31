@@ -10,7 +10,7 @@ publish.workspace = true
 
 [dependencies]
 bytecode.workspace = true
-catalogo.workspace = true
+catalog.workspace = true
 
 [lints]
 workspace = true

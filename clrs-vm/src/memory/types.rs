@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use bytecode::{MemberId, Program};
-use catalogo::memory::{Layout, Type};
+use catalog::memory::{Layout, Type};
 
 use super::names::list_names;
 

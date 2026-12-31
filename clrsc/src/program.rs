@@ -14,7 +14,7 @@ mod messages;
 use std::collections::{BTreeMap, HashMap};
 use std::io;
 
-use catalogo::Library;
+use catalog::Library;
 
 use crate::ast::{File, Include, Name, Statement, Structure};
 use crate::errors::Error;

@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use catalogo::{Library, RECEIVER};
+use catalog::{Library, RECEIVER};
 
 use crate::ast::{Function, Structure};
 use crate::errors::DeclaredKind;
@@ -192,10 +192,10 @@ impl<'a> Names<'a> {
     }
 
     fn add_library(&mut self, library: Library) {
-        let types = catalogo::memory::Type::ALL
+        let types = catalog::memory::Type::ALL
             .into_iter()
             .filter(|_| library == Library::Memory)
-            .map(catalogo::memory::Type::name);
+            .map(catalog::memory::Type::name);
 
         for name in library
             .functions()

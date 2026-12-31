@@ -12,7 +12,7 @@ mod watch;
 
 use std::collections::VecDeque;
 
-use catalogo::testing::{GET_OUTPUT, SET_INPUT};
+use catalog::testing::{GET_OUTPUT, SET_INPUT};
 
 use crate::error::{ErrorKind, Limit};
 use crate::heap::Heap;

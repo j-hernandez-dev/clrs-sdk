@@ -4,7 +4,7 @@
 //! es la del último carácter. Las dos cuentan unidades de UTF-16.
 
 use clrsc::{FileId, Location};
-use servicio_lenguaje::{
+use language_service::{
     CallHelp, Caller, ColorKind, ColorTrait, ColoredName, Correction, Document, Edit, Explanation,
     OutlineItem, OutlineKind, ParameterHint, Position, Problem, Severity, Suggestion,
     SuggestionKind, TagSuggestion, Text,
@@ -415,7 +415,7 @@ impl Shaper<'_> {
     }
 
     /// `end`: `from`, si es quien llama, o `to`.
-    pub fn calls(&self, calls: &servicio_lenguaje::Calls<'_>, end: &str) -> String {
+    pub fn calls(&self, calls: &language_service::Calls<'_>, end: &str) -> String {
         Object::new()
             .field(end, self.caller(calls.other))
             .list(

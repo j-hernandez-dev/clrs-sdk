@@ -2,14 +2,14 @@
 resolver = "3"
 members = [
     "bytecode",
-    "catalogo",
+    "catalog",
     "clrs",
     "clrs-vm",
     "clrsc",
-    "instalador",
-    "pruebas",
-    "servicio-lenguaje",
-    "ventanas",
+    "installer",
+    "testkit",
+    "language-service",
+    "windowing",
 ]
 
 [workspace.package]
@@ -22,12 +22,12 @@ publish = false
 
 [workspace.dependencies]
 bytecode = { path = "bytecode" }
-catalogo = { path = "catalogo" }
+catalog = { path = "catalog" }
 clrs = { path = "clrs" }
 clrs-vm = { path = "clrs-vm" }
 clrsc = { path = "clrsc" }
-servicio-lenguaje = { path = "servicio-lenguaje" }
-ventanas = { path = "ventanas" }
+language-service = { path = "language-service" }
+windowing = { path = "windowing" }
 
 [workspace.lints.rust]
 # Si una pieza lo necesita, lo permite en el lugar exacto y explica por qué es seguro.
@@ -52,13 +52,13 @@ opt-level = 1
 opt-level = 1
 [profile.dev.package.clrsc]
 opt-level = 1
-[profile.dev.package.pruebas]
+[profile.dev.package.testkit]
 opt-level = 1
-[profile.dev.package.servicio-lenguaje]
+[profile.dev.package.language-service]
 opt-level = 1
 
 # Lo mismo para dibujar ventanas en una imagen.
-[profile.dev.package.ventanas]
+[profile.dev.package.windowing]
 opt-level = 1
 [profile.dev.package.egui]
 opt-level = 1

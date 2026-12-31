@@ -101,7 +101,7 @@ fn only_a_program_with_windows_carries_them() {
     // Su letra. El tamaño no sirve: sin optimizar, en Linux llevan además sus datos de depuración.
     let font = std::fs::read(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../ventanas/letras/Inter.ttf"
+        "/../windowing/fonts/Inter.ttf"
     ))
     .expect("está la letra");
     let piece = &font[font.len() / 2..][..256];
@@ -121,8 +121,8 @@ fn only_a_program_with_windows_carries_them() {
 #[test]
 fn a_base_alone_explains_itself() {
     for base in [
-        env!("CARGO_BIN_EXE_clrs-consola"),
-        env!("CARGO_BIN_EXE_clrs-ventanas"),
+        env!("CARGO_BIN_EXE_clrs-console"),
+        env!("CARGO_BIN_EXE_clrs-gui"),
     ] {
         let output = run(&mut Command::new(base), "");
 
@@ -244,8 +244,8 @@ mod in_windows {
 
         for (path, is_networked) in [
             (env!("CARGO_BIN_EXE_clrs"), true),
-            (env!("CARGO_BIN_EXE_clrs-consola"), false),
-            (env!("CARGO_BIN_EXE_clrs-ventanas"), false),
+            (env!("CARGO_BIN_EXE_clrs-console"), false),
+            (env!("CARGO_BIN_EXE_clrs-gui"), false),
         ] {
             let libraries = Executable(std::fs::read(path).unwrap()).libraries();
 

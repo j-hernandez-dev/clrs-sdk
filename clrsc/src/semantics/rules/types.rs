@@ -1,7 +1,7 @@
 //! Un tipo, como `Entero32` o una estructura, no es un valor: sólo se escribe donde una función lo pide, y ahí
 //! no vale otra cosa.
 
-use catalogo::{Accepts, find_function, memory};
+use catalog::{Accepts, find_function, memory};
 
 use super::{is_function, variable_for};
 use crate::ast::{Expression, ExpressionKind, Name};

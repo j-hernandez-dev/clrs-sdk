@@ -2,12 +2,12 @@
 
 use std::collections::VecDeque;
 
-use catalogo::number_text;
-use catalogo::testing::{
+use catalog::number_text;
+use catalog::testing::{
     ASSERT_CLOSE, ASSERT_CONTAINS, ASSERT_EQUAL, ASSERT_FALSE, ASSERT_NOT_EQUAL, ASSERT_TRUE,
     FAIL_TEST, GET_OUTPUT, SET_INPUT, SKIP_TEST,
 };
-use catalogo::values::Kind;
+use catalog::values::Kind;
 
 use super::values::Values;
 use crate::error::ErrorKind;

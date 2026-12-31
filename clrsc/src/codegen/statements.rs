@@ -1,7 +1,7 @@
 //! Las instrucciones y sus bloques.
 
 use bytecode::{Constant, Instruction, Label, Operand, OwnersId, PointId, PointKind, Register};
-use catalogo::ENTRY_FUNCTION;
+use catalog::ENTRY_FUNCTION;
 
 use super::builder::Home;
 use super::expressions::{Purpose, Row, comparison_jump};

@@ -6,9 +6,9 @@
 use std::collections::{HashMap, HashSet};
 use std::ops::{BitOr, BitOrAssign};
 
-use catalogo::memory::{self, Type};
-use catalogo::values::{Kind, describe_kinds};
-use catalogo::{Library, Returns, find_function, standard};
+use catalog::memory::{self, Type};
+use catalog::values::{Kind, describe_kinds};
+use catalog::{Library, Returns, find_function, standard};
 
 use super::symbols::{Names, SymbolId};
 use super::usages::{Parent, Usage, Usages, Value};

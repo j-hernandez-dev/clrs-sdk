@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 
 use bytecode::Program;
-use catalogo::grouped_text;
+use catalog::grouped_text;
 
 use super::access::Item;
 use super::pointers::Pointer;

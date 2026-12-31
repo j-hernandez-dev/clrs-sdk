@@ -5,7 +5,7 @@
 //! bloque con propiedad, y sólo en ésas usa lo que hay aquí.
 
 use bytecode::Line;
-use catalogo::memory::{CLONE, LEND, LEND_MUTABLE, SHARE, TRANSFER, WEAKEN};
+use catalog::memory::{CLONE, LEND, LEND_MUTABLE, SHARE, TRANSFER, WEAKEN};
 
 use super::errors::{MANUAL_HOLDER, explain_stored_loan};
 use super::loans::LoanRef;

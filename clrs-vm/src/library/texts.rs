@@ -1,6 +1,6 @@
 //! Las funciones que trabajan con cadenas. Una posición es una unidad de UTF-16.
 
-use catalogo::{is_space, read_number};
+use catalog::{is_space, read_number};
 
 use super::{Answer, Context, TOO_LONG, position, text};
 use crate::heap::Heap;

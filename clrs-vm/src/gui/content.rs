@@ -12,7 +12,7 @@ mod texts;
 mod tree;
 mod windows;
 
-use catalogo::gui::Kind;
+use catalog::gui::Kind;
 
 pub use buttons::{Button, Check, Link, Switch};
 pub use choosers::{Calendar, ColorPicker, ComboBox, DropDown, TimePicker};

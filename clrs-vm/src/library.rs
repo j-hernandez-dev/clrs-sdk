@@ -15,7 +15,7 @@ pub(crate) mod texts;
 use std::path::PathBuf;
 
 use bytecode::{Line, Program};
-use catalogo::values::{Kind, explain_argument_kind};
+use catalog::values::{Kind, explain_argument_kind};
 
 use crate::convert::{TOO_LONG, add, plain_text, to_number};
 use crate::heap::Heap;
@@ -399,7 +399,7 @@ fn position(number: f64, length: usize) -> usize {
 
 #[cfg(test)]
 mod tests {
-    use catalogo::Library;
+    use catalog::Library;
 
     use super::{STANDARD, position};
 

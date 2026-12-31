@@ -133,7 +133,7 @@ choices! {
 
 #[cfg(test)]
 mod tests {
-    use catalogo::gui;
+    use catalog::gui;
 
     use super::*;
 

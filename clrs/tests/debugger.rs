@@ -1,6 +1,6 @@
 //! `clrs dap`, con un editor de mentira al otro lado: los ensayos del depurador de la 3.0.0.
 //!
-//! Los de programas con ventanas están en `pruebas/tests/debugging_windows.rs`, porque aquí se abrirían de verdad.
+//! Los de programas con ventanas están en `testkit/tests/debugging_windows.rs`, porque aquí se abrirían de verdad.
 
 mod support;
 

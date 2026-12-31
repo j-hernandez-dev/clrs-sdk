@@ -1,8 +1,8 @@
 //! Los usos de `nombre[índice]` que fallarían siempre: algo que nunca es un arreglo, o un índice que nunca es
 //! válido.
 
-use catalogo::number_text;
-use catalogo::values::{
+use catalog::number_text;
+use catalog::values::{
     Kind, explain_index_kind, explain_not_indexable, explain_number_index, is_index,
 };
 

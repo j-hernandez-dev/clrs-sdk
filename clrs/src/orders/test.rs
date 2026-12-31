@@ -5,7 +5,7 @@ use std::process::ExitCode;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use catalogo::testing::is_test_file;
+use catalog::testing::is_test_file;
 use clrs::faults::{Purpose, show_problem};
 use clrs::files::{self, Source};
 use clrs::results::Results;
@@ -58,7 +58,7 @@ pub fn run_file(source: &Source) -> ExitCode {
     let settings = TestSettings {
         cancelled: Some(&cancelled),
         screen: Some(&Unseen),
-        today: ventanas::today(),
+        today: windowing::today(),
         ..TestSettings::default()
     };
     let mut results = Results::in_terminal(&source.name(), &program);

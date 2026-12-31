@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use bytecode::{Instruction, Program};
-use catalogo::Library;
+use catalog::Library;
 use clrs::faults::{Purpose, show_problem};
 use clrs::package::{attach, show_console};
 use clrs::style::Style;
@@ -73,7 +73,7 @@ fn build(program: &Program) -> Result<Vec<u8>, String> {
     let has_windows = uses_windows(program);
     let name = format!(
         "clrs-{}{EXE_SUFFIX}",
-        if has_windows { "ventanas" } else { "consola" }
+        if has_windows { "gui" } else { "console" }
     );
     let mut bytes = std::env::current_exe()
         .map(|own| own.with_file_name(&name))

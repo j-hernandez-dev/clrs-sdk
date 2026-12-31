@@ -1,6 +1,6 @@
 //! Lo que puede fallar al declarar una estructura, dentro de ella o en su nombre.
 
-use catalogo::memory::{self, Type};
+use catalog::memory::{self, Type};
 
 use super::{Explainer, Explanation, may_have_structures};
 use crate::parser::Rule;

@@ -1,9 +1,9 @@
 //! Las llamadas a funciones del programa, a las de las bibliotecas y a métodos.
 
 use bytecode::{Count, Instruction, Register};
-use catalogo::memory::{ADDRESS, OFFSET, TRANSFER};
-use catalogo::standard::{APPEND, INSERT};
-use catalogo::{Library, find_function};
+use catalog::memory::{ADDRESS, OFFSET, TRANSFER};
+use catalog::standard::{APPEND, INSERT};
+use catalog::{Library, find_function};
 
 use super::builder::Held;
 use super::expressions::{Purpose, Row};

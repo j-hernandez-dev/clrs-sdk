@@ -1,7 +1,7 @@
 //! Los errores que se encuentran en un programa antes de ejecutarlo.
 
-use catalogo::Library;
-use catalogo::values::Kind as ValueKind;
+use catalog::Library;
+use catalog::values::Kind as ValueKind;
 
 use crate::location::{FileId, Location};
 use crate::paths::PathProblem;

@@ -11,36 +11,36 @@ use std::path::{Component, Path, PathBuf};
 /// Cada pieza y las que puede usar.
 const PIECES: &[(&str, &[&str])] = &[
     ("bytecode", &[]),
-    ("catalogo", &[]),
-    ("clrsc", &["bytecode", "catalogo"]),
-    ("clrs-vm", &["bytecode", "catalogo"]),
-    ("servicio-lenguaje", &["catalogo", "clrsc"]),
+    ("catalog", &[]),
+    ("clrsc", &["bytecode", "catalog"]),
+    ("clrs-vm", &["bytecode", "catalog"]),
+    ("language-service", &["catalog", "clrsc"]),
     // Dibuja los componentes que guarda CLRS VM. Es la única que usa bibliotecas de fuera.
-    ("ventanas", &["clrs-vm"]),
+    ("windowing", &["clrs-vm"]),
     (
         "clrs",
         &[
             "bytecode",
-            "catalogo",
+            "catalog",
             "clrs-vm",
             "clrsc",
-            "servicio-lenguaje",
-            "ventanas",
+            "language-service",
+            "windowing",
         ],
     ),
     // Copia los programas ya compilados: no usa ninguna pieza.
-    ("instalador", &[]),
+    ("installer", &[]),
     // Compara lo que hacen las demás con la 3.0.0. Ninguna la usa: no llega a quien instala el SDK.
     (
-        "pruebas",
+        "testkit",
         &[
             "bytecode",
-            "catalogo",
+            "catalog",
             "clrs",
             "clrs-vm",
             "clrsc",
-            "servicio-lenguaje",
-            "ventanas",
+            "language-service",
+            "windowing",
         ],
     ),
 ];
@@ -50,28 +50,28 @@ const PIECES: &[(&str, &[&str])] = &[
 const EXTERNAL: &[(&str, &str, &str)] = &[
     ("clrs", "libc", "MIT o Apache-2.0"),
     ("clrs", "windows", "MIT o Apache-2.0"),
-    ("instalador", "windows", "MIT o Apache-2.0"),
-    ("ventanas", "egui", "MIT o Apache-2.0"),
-    ("ventanas", "egui-wgpu", "MIT o Apache-2.0"),
-    ("ventanas", "egui-winit", "MIT o Apache-2.0"),
-    ("ventanas", "egui_glow", "MIT o Apache-2.0"),
-    ("ventanas", "egui_system_font_provider", "MIT o Apache-2.0"),
+    ("installer", "windows", "MIT o Apache-2.0"),
+    ("windowing", "egui", "MIT o Apache-2.0"),
+    ("windowing", "egui-wgpu", "MIT o Apache-2.0"),
+    ("windowing", "egui-winit", "MIT o Apache-2.0"),
+    ("windowing", "egui_glow", "MIT o Apache-2.0"),
+    ("windowing", "egui_system_font_provider", "MIT o Apache-2.0"),
     (
-        "ventanas",
+        "windowing",
         "epaint_default_fonts",
         "MIT o Apache-2.0; la letra Hack, MIT",
     ),
-    ("ventanas", "glow", "MIT, Apache-2.0 o Zlib"),
-    ("ventanas", "glutin", "Apache-2.0"),
-    ("ventanas", "glutin-winit", "MIT"),
-    ("ventanas", "image", "MIT o Apache-2.0"),
-    ("ventanas", "libc", "MIT o Apache-2.0"),
-    ("ventanas", "pollster", "MIT o Apache-2.0"),
-    ("ventanas", "resvg", "MIT o Apache-2.0"),
-    ("ventanas", "wgpu", "MIT o Apache-2.0"),
-    ("ventanas", "windows", "MIT o Apache-2.0"),
-    ("ventanas", "winit", "Apache-2.0"),
-    ("ventanas", "zbus", "MIT"),
+    ("windowing", "glow", "MIT, Apache-2.0 o Zlib"),
+    ("windowing", "glutin", "Apache-2.0"),
+    ("windowing", "glutin-winit", "MIT"),
+    ("windowing", "image", "MIT o Apache-2.0"),
+    ("windowing", "libc", "MIT o Apache-2.0"),
+    ("windowing", "pollster", "MIT o Apache-2.0"),
+    ("windowing", "resvg", "MIT o Apache-2.0"),
+    ("windowing", "wgpu", "MIT o Apache-2.0"),
+    ("windowing", "windows", "MIT o Apache-2.0"),
+    ("windowing", "winit", "Apache-2.0"),
+    ("windowing", "zbus", "MIT"),
 ];
 
 fn sdk() -> PathBuf {
@@ -235,9 +235,9 @@ fn the_check_finds_each_kind_of_violation() {
     assert_eq!(
         violations(
             "bytecode",
-            "[dependencies.catalogo]\npath = \"../catalogo\"\n"
+            "[dependencies.catalog]\npath = \"../catalog\"\n"
         ),
-        ["bytecode no puede usar catalogo"]
+        ["bytecode no puede usar catalog"]
     );
     assert_eq!(
         violations("otra", ""),
@@ -257,7 +257,7 @@ fn the_check_finds_each_kind_of_violation() {
         &source,
         "../../../clrs-kit-esp/package.json"
     ));
-    assert!(!leaves_the_sdk(&source, "../../pruebas/hola.clrs"));
+    assert!(!leaves_the_sdk(&source, "../../testkit/hola.clrs"));
     assert_eq!(
         upward_paths("include_str!(\"../a.txt\"); \"b\"").collect::<Vec<_>>(),
         ["../a.txt"]

@@ -26,8 +26,8 @@ export const tagOf = version => `v${version}`;
 export function describeRelease(version, folder, date) {
     const tag = tagOf(version);
     const data = {
-        version, etiqueta: tag, repositorio: REPOSITORY, publicaciones: `${REPOSITORY}/releases`,
-        fecha: `${date.getDate()} de ${MONTHS[date.getMonth()]} de ${date.getFullYear()}`
+        version, tag, repository: REPOSITORY, releases: `${REPOSITORY}/releases`,
+        date: `${date.getDate()} de ${MONTHS[date.getMonth()]} de ${date.getFullYear()}`
     };
 
     for (const [system, nameOf] of Object.entries(PACKAGES)) {
@@ -40,9 +40,9 @@ export function describeRelease(version, folder, date) {
             throw new Error(`${name} no es el archivo que se creó: su suma es otra.`);
         }
         Object.assign(data, {
-            [`${system}.nombre`]: name, [`${system}.carpeta`]: name.replace(/\.(?:exe|tar\.gz)$/u, ""), [`${system}.suma`]: sum,
-            [`${system}.enlace`]: `${REPOSITORY}/releases/download/${tag}/${name}`,
-            [`${system}.tamaño`]: `${(statSync(file).size / 2 ** 20).toFixed(1).replace(".", ",")} MB`
+            [`${system}.name`]: name, [`${system}.folder`]: name.replace(/\.(?:exe|tar\.gz)$/u, ""), [`${system}.sum`]: sum,
+            [`${system}.link`]: `${REPOSITORY}/releases/download/${tag}/${name}`,
+            [`${system}.size`]: `${(statSync(file).size / 2 ** 20).toFixed(1).replace(".", ",")} MB`
         });
     }
 

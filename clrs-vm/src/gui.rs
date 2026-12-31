@@ -34,9 +34,9 @@ pub use person::{Key, Pointer, Press};
 pub use problem::Problem;
 pub use session::{Screen, Shared};
 
-pub use catalogo::gui::Kind;
+pub use catalog::gui::Kind;
 /// Un número como lo muestra `escribir`.
-pub use catalogo::number_text;
+pub use catalog::number_text;
 
 /// Lo que da cambiar algo de un componente.
 pub(crate) type Written = Result<(), Problem>;

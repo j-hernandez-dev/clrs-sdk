@@ -4,8 +4,8 @@
 //! operación entera, que sabe qué hacer y cómo explicarlo.
 
 use bytecode::{Line, MemberId};
-use catalogo::memory::Type;
-use catalogo::values::is_index;
+use catalog::memory::Type;
+use catalog::values::is_index;
 
 use super::Memory;
 use super::blocks::{Origin, Record};

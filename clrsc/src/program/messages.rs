@@ -1,6 +1,6 @@
 //! Por qué no se puede incluir un archivo.
 
-use catalogo::Library;
+use catalog::Library;
 
 use crate::ast::Name;
 use crate::errors::{Code, Data, Error, Related};

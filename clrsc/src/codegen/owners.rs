@@ -7,8 +7,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use catalogo::Library;
-use catalogo::memory::{
+use catalog::Library;
+use catalog::memory::{
     CLONE, END_LOAN, LEND, LEND_MUTABLE, RESERVE_OWNED, RESERVE_SHARED, RESIZE, SHARE, TRANSFER,
     WEAKEN,
 };

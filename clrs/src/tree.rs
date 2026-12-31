@@ -7,7 +7,7 @@
 
 use std::fmt::Write;
 
-use catalogo::{Library, RECEIVER, number_text};
+use catalog::{Library, RECEIVER, number_text};
 use clrsc::ast::{
     BinaryOperator, Block, Expression, ExpressionKind, File, For, Function, Include, Name,
     Parameter, Statement, StatementKind, Structure,

@@ -2,9 +2,9 @@
 
 use std::collections::HashSet;
 
-use catalogo::memory::{self, Type};
-use catalogo::values::Kind as ValueKind;
-use catalogo::{Library, RECEIVER, number_text};
+use catalog::memory::{self, Type};
+use catalog::values::Kind as ValueKind;
+use catalog::{Library, RECEIVER, number_text};
 
 use super::super::symbols::{Method, Names, SymbolId};
 use super::{Binder, VariableDeclaration};

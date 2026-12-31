@@ -5,7 +5,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
-const documents = ["README.md", "AVISOS.md", ...readdirSync(path.join(ROOT, "docs")).map(name => `docs/${name}`)];
+const documents = ["README.md", "NOTICES.md", ...readdirSync(path.join(ROOT, "docs")).map(name => `docs/${name}`)];
 
 /** El texto sin sus ejemplos de código, que pueden llevar almohadillas y corchetes. */
 const read = file => readFileSync(file, "utf8").replace(/^```[^]*?^```/gmu, "");

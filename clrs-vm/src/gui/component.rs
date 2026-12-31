@@ -1,6 +1,6 @@
 //! Un componente: lo que tienen todos y lo propio de cada uno.
 
-use catalogo::gui::{self as catalogue, Kind};
+use catalog::gui::{self as catalogue, Kind};
 
 use super::choices::{Align, Cursor};
 use super::content::Content;

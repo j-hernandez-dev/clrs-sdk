@@ -3,9 +3,9 @@
 
 use std::collections::HashMap;
 
-use catalogo::Library;
-use catalogo::memory::{self, OFFSET};
-use catalogo::standard::LENGTH;
+use catalog::Library;
+use catalog::memory::{self, OFFSET};
+use catalog::standard::LENGTH;
 
 use super::calls::explain_method_arguments;
 use super::{is_function, missing_memory, variable_for, with_similar};

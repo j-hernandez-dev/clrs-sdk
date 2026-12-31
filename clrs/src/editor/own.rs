@@ -1,11 +1,11 @@
 //! Lo que no está en LSP: el árbol de un programa, sus errores, y otras cosas que usan los diagramas, los requisitos, los informes y el
 //! panel de pruebas de la extensión.
 
-use catalogo::memory::Type;
-use catalogo::{Accepts, Cost, Library, help_for};
+use catalog::memory::Type;
+use catalog::{Accepts, Cost, Library, help_for};
 use clrsc::ast::File;
 use clrsc::{FileId, Program, read_file, read_fragment};
-use servicio_lenguaje::{
+use language_service::{
     Document, Problem, Text, WordKind, color_words, find_tests, functions_by_line,
 };
 
@@ -227,7 +227,7 @@ fn catalog() -> String {
         .end()
 }
 
-fn function(function: &catalogo::Function) -> String {
+fn function(function: &catalog::Function) -> String {
     let help = help_for(function.name);
     let parameters = function
         .parameters

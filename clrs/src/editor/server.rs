@@ -11,7 +11,7 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use servicio_lenguaje::{Document, Text};
+use language_service::{Document, Text};
 
 use super::answers::{Abilities, answer, problems};
 use super::files::{Files, key};

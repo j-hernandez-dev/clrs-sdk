@@ -1,7 +1,7 @@
 //! Cada llamada da un argumento por parámetro. Las de una variable que contiene una función se comprueban al
 //! ejecutar.
 
-use catalogo::{ENTRY_FUNCTION, find_function, testing};
+use catalog::{ENTRY_FUNCTION, find_function, testing};
 
 use super::is_function;
 use crate::ast::{Expression, ExpressionKind, Function, Name};

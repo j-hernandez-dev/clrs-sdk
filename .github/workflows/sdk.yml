@@ -66,7 +66,7 @@ jobs:
       - name: Ventanas de verdad
         if: ${{ !cancelled() && steps.rust.outcome == 'success' && runner.os == 'Windows' }}
         timeout-minutes: 10
-        run: cargo test --locked --package pruebas --package clrs --test system --test exported --test debugger -- --ignored --nocapture
+        run: cargo test --locked --package testkit --package clrs --test system --test exported --test debugger -- --ignored --nocapture
 
       - name: Escritorios virtuales
         id: desktop
@@ -81,7 +81,7 @@ jobs:
         run: |
           xvfb-run --auto-servernum --server-args="-screen 0 1280x900x24" dbus-run-session -- bash -c '
             openbox & sleep 1
-            cargo test --locked --package pruebas --package clrs --test system --test exported --test debugger -- --ignored --nocapture
+            cargo test --locked --package testkit --package clrs --test system --test exported --test debugger -- --ignored --nocapture
           '
 
       # GNOME no dibuja la barra de título: así se prueba también la de CLRS.
@@ -90,12 +90,12 @@ jobs:
         timeout-minutes: 10
         env:
           XDG_CURRENT_DESKTOP: GNOME
-          WAYLAND_DISPLAY: prueba
+          WAYLAND_DISPLAY: trial
         run: |
           export XDG_RUNTIME_DIR="$(mktemp -d)"
-          weston --backend=headless-backend.so --width=1280 --height=900 --socket=prueba > weston.txt 2>&1 &
+          weston --backend=headless-backend.so --width=1280 --height=900 --socket=trial > weston.txt 2>&1 &
           sleep 3
-          dbus-run-session -- cargo test --locked --package pruebas --package clrs --test system --test exported --test debugger -- --ignored --nocapture \
+          dbus-run-session -- cargo test --locked --package testkit --package clrs --test system --test exported --test debugger -- --ignored --nocapture \
             || { cat weston.txt; exit 1; }
 
       # Compila clrs como se publica.
@@ -109,7 +109,7 @@ jobs:
         if: ${{ !cancelled() && steps.release.outcome == 'success' && runner.os == 'Windows' }}
         timeout-minutes: 5
         shell: pwsh
-        run: ./instalador/tests/windows.ps1 (Get-Item dist/*.exe).FullName
+        run: ./installer/tests/windows.ps1 (Get-Item dist/*.exe).FullName
 
       # Recién instalados, y sin ser administrador. En uno anterior a Ubuntu 22.04 no funciona, y tiene que decirlo.
       - name: Instalarlo, usarlo y quitarlo en Linux
@@ -117,20 +117,20 @@ jobs:
         if: ${{ !cancelled() && steps.release.outcome == 'success' && runner.os == 'Linux' }}
         timeout-minutes: 10
         run: |
-          mkdir extraido
-          tar xf dist/*.tar.gz -C extraido
-          sh instalador/tests/limpio.sh "$(echo "$PWD"/extraido/*)"
-          limpio() {
-            docker run --rm --user 1000:1000 -v "$PWD/extraido:/paquete:ro" -v "$PWD/instalador/tests:/ensayo:ro" "$1" \
-              sh -c 'sh /ensayo/limpio.sh /paquete/*'
+          mkdir extracted
+          tar xf dist/*.tar.gz -C extracted
+          sh installer/tests/clean-system.sh "$(echo "$PWD"/extracted/*)"
+          clean() {
+            docker run --rm --user 1000:1000 -v "$PWD/extracted:/package:ro" -v "$PWD/installer/tests:/trial:ro" "$1" \
+              sh -c 'sh /trial/clean-system.sh /package/*'
           }
-          for sistema in ubuntu:22.04 debian:12-slim fedora:latest; do
-            echo "== $sistema"
-            limpio "$sistema"
+          for system in ubuntu:22.04 debian:12-slim fedora:latest; do
+            echo "== $system"
+            clean "$system"
           done
-          ! limpio ubuntu:20.04 2> antiguo.txt
-          cat antiguo.txt
-          grep -q "Necesita Ubuntu 22.04" antiguo.txt
+          ! clean ubuntu:20.04 2> outdated.txt
+          cat outdated.txt
+          grep -q "Necesita Ubuntu 22.04" outdated.txt
 
       # Son los mismos que se publican, si es una versión.
       - uses: actions/upload-artifact@v7
@@ -145,21 +145,21 @@ jobs:
         if: ${{ !cancelled() && steps.release.outcome == 'success' }}
         shell: bash
         run: |
-          mkdir entrega
-          printf 'x = 0\nleer x\nescribir "Doble:", x * 2\n' > consola.clrs
-          printf 'incluir "clrs.lib.gui"\nVentana("v", "Hola")\nMostrar("v")\n' > ventanas.clrs
-          for programa in consola ventanas; do
-            target/release/clrs exportar $programa.clrs --salida entrega/$programa
+          mkdir delivery
+          printf 'x = 0\nleer x\nescribir "Doble:", x * 2\n' > console.clrs
+          printf 'incluir "clrs.lib.gui"\nVentana("v", "Hola")\nMostrar("v")\n' > gui.clrs
+          for program in console gui; do
+            target/release/clrs exportar $program.clrs --salida delivery/$program
           done
-          ls -l entrega
+          ls -l delivery
 
       # Un sistema recién instalado, sin Rust, sin Node.js y sin escritorio.
       - name: Ejecutarlos en un Linux limpio
         if: ${{ !cancelled() && steps.export.outcome == 'success' && runner.os == 'Linux' }}
         run: |
-          limpio() { docker run --rm -i -v "$PWD/entrega:/entrega:ro" debian:12-slim "$@"; }
-          test "$(echo 21 | limpio /entrega/consola)" = "> Doble: 42"
-          limpio /entrega/ventanas --licencias | grep -q "Letra Inter"
+          clean() { docker run --rm -i -v "$PWD/delivery:/delivery:ro" debian:12-slim "$@"; }
+          test "$(echo 21 | clean /delivery/console)" = "> Doble: 42"
+          clean /delivery/gui --licencias | grep -q "Letra Inter"
 
       # No siempre está en marcha al empezar.
       - name: Arrancar Docker en Windows
@@ -167,7 +167,7 @@ jobs:
         shell: pwsh
         run: |
           Start-Service docker
-          foreach ($intento in 1..30) {
+          foreach ($attempt in 1..30) {
             docker version *> $null
             if ($LASTEXITCODE -eq 0) { exit 0 }
             Start-Sleep -Seconds 2
@@ -179,9 +179,9 @@ jobs:
         shell: bash
         run: |
           export MSYS_NO_PATHCONV=1
-          salida="$(echo 21 | docker run --rm -i -v "$(cygpath -w "$PWD/entrega"):C:\entrega" \
-            mcr.microsoft.com/windows/nanoserver:ltsc2025 'C:\entrega\consola.exe')"
-          test "$salida" = "> Doble: 42"
+          output="$(echo 21 | docker run --rm -i -v "$(cygpath -w "$PWD/delivery"):C:\delivery" \
+            mcr.microsoft.com/windows/nanoserver:ltsc2025 'C:\delivery\console.exe')"
+          test "$output" = "> Doble: 42"
 
   # La publicación queda en borrador: la revisa y la publica quien mantiene el proyecto.
   publish:
@@ -214,7 +214,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          case "$GITHUB_REF_NAME" in *-*) previa=--prerelease ;; *) previa= ;; esac
-          gh release create "$GITHUB_REF_NAME" --draft $previa --verify-tag \
-            --title "CLRS SDK ${GITHUB_REF_NAME#v}" --notes-file dist/descarga/publicacion.md \
+          case "$GITHUB_REF_NAME" in *-*) preview=--prerelease ;; *) preview= ;; esac
+          gh release create "$GITHUB_REF_NAME" --draft $preview --verify-tag \
+            --title "CLRS SDK ${GITHUB_REF_NAME#v}" --notes-file dist/release/notes.md \
             dist/*.exe dist/*.tar.gz dist/SHA256SUMS
