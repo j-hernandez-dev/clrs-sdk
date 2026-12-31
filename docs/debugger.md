@@ -10,8 +10,6 @@ clrs dap
 
 ## Qué ofrece
 
-Lo mismo que el [depurador de la 3.0.0](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/tooling/debugger.md):
-
 - **Puntos de interrupción**, con una condición, en cuáles de las veces cuentan o con un mensaje en lugar de detenerse. Se pueden
   cambiar con el programa en marcha. Uno puesto donde no hay ninguna instrucción pasa a la siguiente.
 - **Avanzar**: entrar en una función, pasar por encima, salir de ella, seguir, pausar y terminar.
@@ -92,8 +90,7 @@ Sólo el editor puede abrir una terminal, y el programa tiene que ejecutarse den
 terminal y espera a que el segundo se conecte a él, por la red del propio equipo y con una clave que sólo conocen ellos. Desde
 entonces sólo pasa los mensajes de un lado a otro: quien depura es siempre el proceso que ejecuta el programa.
 
-La 3.0.0 usaba dos archivos, uno para las órdenes y otro para lo que ocurría, y los miraba cada pocos milisegundos. Ahora un
-programa detenido espera sin gastar nada, y las órdenes le llegan en el momento.
+Un programa detenido espera sin gastar nada, y las órdenes le llegan en el momento.
 
 | Archivo de `clrs/src/debugger` | Qué hace |
 | --- | --- |
@@ -114,9 +111,9 @@ Detener el programa, calcular las condiciones y saber qué variables se ven es c
 
 ## Comprobarlo
 
-[`debugger.rs`](../clrs/tests/debugger.rs) repite los ensayos del depurador de la 3.0.0 con un editor simulado, que abre
+[`debugger.rs`](../clrs/tests/debugger.rs) hace los ensayos del depurador con un editor simulado, que abre
 la terminal o no sabe hacerlo. Los de programas con ventanas están en
 [`debugging_windows.rs`](../testkit/tests/debugging_windows.rs), con una persona simulada.
 
-Su conversación se comparó además con la del adaptador de la 3.0.0. Las diferencias, todas a propósito, están en
+Las paradas de muchos otros programas, con todo lo que se ve en ellas, están en los
 [programas de referencia](reference-programs.md#el-depurador).

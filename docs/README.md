@@ -2,6 +2,10 @@
 
 | Documento | Qué dice |
 | --- | --- |
+| [El lenguaje](language.md) | Las reglas de CLRS y sus errores |
+| [Biblioteca de ventanas](gui-library.md) | Reglas y componentes de `clrs.lib.gui`, con el catálogo de lo que admite cada uno |
+| [Biblioteca de pruebas](testing-library.md) | `clrs.lib.tst`: qué es una prueba, afirmaciones, casos y etiquetas |
+| [Biblioteca de memoria](memory-library.md) | `clrs.lib.mem`: punteros, estructuras, propiedad y préstamos, y cómo funciona por dentro |
 | [Desarrollo](development.md) | Piezas, límites entre ellas, compilación, pruebas y convenciones |
 | [El comando `clrs`](command.md) | Órdenes, lo que se ve en la terminal y cómo se exporta un ejecutable |
 | [CLRS en un editor](editors.md) | Qué ofrece `clrs lsp`, cómo se le habla y cómo está hecho |
@@ -10,13 +14,7 @@
 | [Bytecode y CLRS VM](bytecode.md) | Instrucciones, valores, límites y rapidez |
 | [Ventanas](windowing.md) | Cómo se abren, se dibujan y se prueban las de `clrs.lib.gui` |
 | [Apariencia](gui-appearance.md) | Temas, medidas y estados de los componentes |
-| [Componentes nuevos](new-components.md) | Los cuatro que añade la 4.0.0 |
-| [Programas de referencia](reference-programs.md) | Cómo se sabe que el SDK hace lo mismo que la 3.0.0 |
+| [Programas de referencia](reference-programs.md) | Cómo se comprueba que cada cambio conserva lo que hacen los programas |
 | [Ensayo de ventanas](windowing-trial.md) | Por qué se eligió egui |
 
-En el repositorio de la extensión están el
-[plan de la 4.0.0](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/plan-4.0.md), que es de los dos, y las reglas del
-[lenguaje](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/language/frontend.md) y de sus bibliotecas de
-[ventanas](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/gui/README.md),
-[memoria](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/memory/library-3.0.md) y
-[pruebas](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/testing/library-3.0.md).
+El [plan de la 4.0.0](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/plan-4.0.md), que es del SDK y de la extensión, está en el repositorio de esta.

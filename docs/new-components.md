@@ -1,12 +1,8 @@
-# Componentes nuevos de `clrs.lib.gui` en la 4.0.0
+# Selector de color, botón de menú, barra de estado y medidor
 
-**Estado:** programados en el SDK. Son el bloque 12 del [plan](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/plan-4.0.md#8-bloques). Con ellos, los 44 componentes de la
-3.0.0 pasan a ser **48**. Falta [lo que harán otros bloques](#5-qué-más-hay-que-hacer).
-
-Con los [temas](gui-appearance.md#3-temas), son las únicas excepciones al
-[lenguaje congelado](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/plan-4.0.md#3-reglas-del-trabajo). Siguen las
-[reglas de la API](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/gui/library-3.0.md#1-reglas-de-la-api) actual: un estado es una propiedad, un aviso es un
-evento y el constructor tiene un número fijo de argumentos.
+El diseño de cuatro componentes de [`clrs.lib.gui`](gui-library.md): qué hacen, sus propiedades, sus eventos y cómo se ven. Los demás
+están en [funciones y componentes](gui-api.md). Siguen las mismas [reglas](gui-library.md#1-reglas-de-la-api): un estado es una propiedad,
+un aviso es un evento y el constructor tiene un número fijo de argumentos.
 
 | Componente | Para qué sirve | Elemento de la norma |
 | --- | --- | --- |
@@ -142,10 +138,3 @@ Establecer("procesador", "valor", 90)
 ```
 
 Con 40 el nivel es `normal`; con 70, `atencion`; con 90, `critico`.
-
-## 5. Qué más hay que hacer
-
-El README, en el bloque 22.
-
-Un programa de la 3.0 no tiene que cambiar nada. Si incluye `clrs.lib.gui` y tiene una función con uno de estos cuatro
-nombres, la suya sigue teniendo preferencia, como con cualquier otra función de una biblioteca.

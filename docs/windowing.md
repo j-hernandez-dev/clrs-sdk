@@ -1,7 +1,7 @@
 # Las ventanas del SDK
 
 Cómo ejecuta y muestra el SDK los programas con `clrs.lib.gui`. Qué hace cada función está en el
-[catálogo de la API](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/gui/api-catalog.md), y cómo se ve cada cosa, en [apariencia](gui-appearance.md).
+[catálogo de funciones](gui-api.md), y cómo se ve cada cosa, en [apariencia](gui-appearance.md).
 
 ## Quién hace qué
 
@@ -25,8 +25,6 @@ todos los programas de un proceso las maneja un mismo hilo, porque el sistema no
 
 ## En qué orden se responde
 
-El orden es el de la 3.0.0, y se comparó con ella y con GTK:
-
 - **Una respuesta empieza cuando termina la anterior**, o mientras ésa espera a una persona con un diálogo o con `leer`.
 - **Lo que provoca el programa se atiende enseguida.** Después de cada llamada que puede provocar algo, clrsc pone la
   instrucción `atender`: si hay algo pendiente, lo que se ejecutaba queda a medias, con sus registros guardados, y sigue
@@ -42,7 +40,7 @@ egui dibuja, pero no reparte el espacio ni decide el aspecto:
 
 | Archivo de `windowing/src` | Qué hace |
 | --- | --- |
-| `layout.rs` | El lugar de cada componente, con las reglas de GTK: mínimo, natural, expandir y alinear |
+| `layout.rs` | El lugar de cada componente, según cuatro medidas: mínimo, natural, expandir y alinear |
 | `theme.rs`, `icons.rs` | Los colores, las medidas, la letra y los iconos |
 | `view.rs` y su carpeta | El dibujo y el uso de cada componente. Da una lista de cosas que hacer, y no cambia nada |
 | `pane.rs` | Lo que hay dentro de una ventana: dibuja, hace lo que pidió la persona y despierta al programa |
@@ -89,8 +87,8 @@ ver
 
 | Prueba de `testkit/tests` | Qué comprueba |
 | --- | --- |
-| `components.rs` | 24,000 operaciones y 158 programas dan lo mismo que con GTK |
-| `additions.rs` | Los [cuatro componentes nuevos](new-components.md) hacen lo que dice su diseño: la 3.0.0 no los tiene |
+| `components.rs` | 24,000 operaciones y 158 programas dan los resultados [guardados](reference-programs.md) |
+| `additions.rs` | `SelectorColor`, `BotonMenu`, `BarraEstado` y `Medidor` hacen lo que dice [su diseño](new-components.md) |
 | `windows.rs` | Una persona usa cada componente con el ratón y el teclado, y programas completos, como un formulario o un curso con pestañas. El inventario tiene los 48 |
 | `pictures.rs` | Los componentes se ven como en sus imágenes de referencia, en claro y en oscuro |
 | `system.rs` | Las ventanas se abren de verdad. Sólo se ejecuta en GitHub, o al pedirlo con `--ignored` |

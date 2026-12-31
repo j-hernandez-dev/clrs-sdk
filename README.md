@@ -54,13 +54,12 @@ En un editor:
 | `clrs.lib.tst` | Escribir pruebas |
 | `clrs.lib.mem` | Punteros, estructuras y memoria |
 
-El lenguaje y sus bibliotecas se explican en el
-[README de la extensión](https://github.com/j-hernandez-dev/clrs-kit-esp#readme).
+Las reglas del lenguaje y de cada biblioteca están en [la documentación](docs/README.md).
 
 ## Desarrollarlo
 
-Está hecho en Rust. [Desarrollo del SDK](docs/development.md) explica sus piezas, cómo se compila y cómo se prueba, y
-[la documentación](docs/README.md) reúne lo demás. Los cambios de cada versión están en el [historial](CHANGELOG.md).
+Está hecho en Rust. [Desarrollo del SDK](docs/development.md) explica sus piezas, cómo se compila y cómo se prueba.
+Los cambios de cada versión están en el [historial](CHANGELOG.md).
 
 ## Licencia
 

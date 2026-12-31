@@ -1,11 +1,7 @@
-# Apariencia de `clrs.lib.gui` en la 4.0.0
+# Apariencia de `clrs.lib.gui`
 
-**Estado:** estilo aprobado con una maqueta y programado para los 48 componentes. Cómo se dibuja está en
+El diseño es uno solo para los 48 [componentes](gui-library.md), igual en Windows y en Linux. Cómo se dibuja está en
 [las ventanas del SDK](windowing.md).
-
-El diseño es uno solo para los 48 componentes, igual en Windows y en Linux: los 44 de la
-[biblioteca 3.0](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/gui/library-3.0.md), que se escriben igual, y los
-[cuatro nuevos](new-components.md).
 
 ## 1. Qué es del sistema y qué es nuestro
 
@@ -42,9 +38,6 @@ Hay un solo diseño, con dos juegos de colores. `EstablecerTema(nombre)` elige u
 | `"oscuro"` | Siempre los oscuros |
 
 `ObtenerTema()` da uno de esos tres nombres. Más adelante puede haber otros juegos de colores, que se elegirían igual.
-
-En la 3.0.0, `EstablecerTema` elegía un tema de GTK, y el modo claro u oscuro tenía sus propias funciones,
-`EstablecerModoTema` y `ObtenerModoTema`. En la 4.0 desaparecen: basta con quitar `Modo` del nombre.
 
 | Color | Dónde se usa | Claro | Oscuro |
 | --- | --- | --- | --- |
@@ -115,7 +108,7 @@ seminegrita, una rama del árbol su flecha y un `Medidor` un icono cuando pide a
 
 ## 6. Iconos
 
-La propiedad `icono` admite los nombres comunes que ya usa la 3.0.0, con `-symbolic` al final o sin él. Los dibujos son del
+La propiedad `icono` admite los nombres comunes de los iconos de un escritorio, con `-symbolic` al final o sin él. Los dibujos son del
 banco propio, así que se ven igual en los dos sistemas y siguen el color del tema. Con un nombre que no está, el
 programa avisa en la terminal y se ve una figura neutra.
 

@@ -14,7 +14,7 @@ El SDK es un proyecto de Rust. No necesita Node.js ni nada de
 | `language-service` | [Ayudas del editor](editors.md#cómo-está-hecho), sin protocolos | `clrsc`, `catalog` |
 | `clrs` | [Comando](command.md) para la terminal, servidores de [ayuda](editors.md) y de [depuración](debugger.md) para los editores, y bases de los ejecutables que exporta | Todas menos `testkit` |
 | `installer` | [Instala y quita el SDK](distribution.md) en Windows y en Linux | Nada |
-| `testkit` | Compara el SDK con la 3.0.0 en miles de [programas de referencia](reference-programs.md) | Todas |
+| `testkit` | Comprueba el SDK con miles de [programas de referencia](reference-programs.md) | Todas |
 | `catalog` | Funciones y tipos de las bibliotecas, sus ayudas, y cómo se nombran y se escriben los valores | Nada |
 
 [`boundaries.rs`](../clrs/tests/boundaries.rs) comprueba esta tabla. También falla si una pieza usa un
@@ -48,8 +48,7 @@ compilado en un Linux reciente puede no abrir en uno anterior.
 
 `analyze`, en [`lib.rs`](../clrsc/src/lib.rs), recibe un archivo y da el programa y sus errores: lo lee, lo
 une con los que incluye y busca lo que fallaría siempre. También da un `Index`, que dice a qué se refiere cada nombre: es lo que
-usan los editores para navegar. Analiza 1000 líneas en unos 3.5 ms; la 3.0.0, en unos 45, y
-90 la primera vez.
+usan los editores para navegar. Analiza 1000 líneas en unos 3.5 ms.
 
 ### Lectura
 
@@ -65,11 +64,10 @@ Va por pasos y se detiene en el primero que falla.
 
 - **Gramática.** Está escrita a mano, sin generadores. Un error dice qué símbolo falló, qué cabía en su lugar y en
   qué regla; `syntax_messages` busca con eso los errores más comunes y, si no es ninguno, resume lo que se
-  esperaba. Algunas decisiones miran hasta tres símbolos antes de empezar: así el error señala el mismo lugar que
-  en la 3.0.0.
-- **Árbol.** Es más simple que el de la 3.0.0, que guardaba un `para` como tres operaciones.
-  [`tree.rs`](../clrs/src/tree.rs), en `clrs`, lo escribe con la forma de entonces, que es la que reciben los
-  diagramas y la que se compara.
+  esperaba. Algunas decisiones miran hasta tres símbolos antes de empezar: así el error señala el lugar
+  que se espera.
+- **Árbol.** Es más simple que el que reciben los editores, donde un `para` son tres operaciones.
+  [`tree.rs`](../clrs/src/tree.rs), en `clrs`, lo escribe con esa forma, que es la que usan los diagramas.
 - **Niveles.** Un programa admite 5000, uno dentro de otro; también cuentan las operaciones seguidas, como
   `a + b + c`. Al pasar el límite da un error claro. Quien usa clrsc envuelve su trabajo en `with_deep_stack`,
   porque la pila normal de un programa no alcanza para tantos.
@@ -133,7 +131,7 @@ entrada de esa tabla: su nombre, de qué clase debe ser su primer dato y el cód
 camino corto, que da el resultado sin preparar nada cuando los datos son los normales.
 
 - **Matemáticas.** Cada sistema puede dar otra última cifra en `Seno` o `LogaritmoN`. [`math.rs`](../clrs-vm/src/math.rs)
-  tiene los mismos cálculos que la 3.0.0, así que el resultado es igual en todos los equipos, hasta la última cifra.
+  tiene sus propios cálculos, así que el resultado es igual en todos los equipos, hasta la última cifra.
 - **Orden alfabético.** `Ordenar` usa siempre el del español, aunque el equipo esté en otro idioma. Los datos están en
   `collation.bin`, que se crea con `node scripts/update-unicode.mjs`. Sólo hay que repetirlo para cambiar a
   otra versión de Unicode.
@@ -146,7 +144,7 @@ dentro cada programa, en sus [avisos](command.md#los-avisos).
 
 ### La memoria
 
-Cómo se comporta está en el [diseño de la biblioteca](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/memory/library-3.0.md). En la máquina virtual,
+Cómo se comporta está en [la biblioteca de memoria](memory-library.md). En la máquina virtual,
 [`memory/`](../clrs-vm/src/memory/) es un asignador de memoria de verdad, que comprueba cada acceso:
 
 | Archivo | Qué hace |
@@ -172,7 +170,7 @@ Cómo se comporta está en el [diseño de la biblioteca](https://github.com/j-he
 
 ### Las pruebas
 
-Cómo se escriben está en el [diseño de la biblioteca](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/testing/library-3.0.md). En la máquina virtual están en
+Cómo se escriben está en [la biblioteca de pruebas](testing-library.md). En la máquina virtual están en
 [`testing/`](../clrs-vm/src/testing/):
 
 | Archivo | Qué hace |
@@ -182,7 +180,7 @@ Cómo se escriben está en el [diseño de la biblioteca](https://github.com/j-he
 | `session.rs`, `watch.rs` | Ejecuta las pruebas de un archivo, y el tiempo de cada paso |
 
 - **Cada caso empieza de cero.** `run_tests` ejecuta otra vez el código de fuera de las funciones, pide los datos y llama a la
-  prueba. Todo ocurre en el mismo proceso: la 3.0.0 abría Node.js, y otra vez después de cada prueba que no terminaba.
+  prueba. Todo ocurre en el mismo proceso, también después de una que no terminaba.
 - **El tiempo lo mira otro hilo.** Al agotarse cambia un aviso, que el programa consulta en cada función y en cada vuelta de un
   ciclo. Cancelar las pruebas es cambiar otro.
 - **Un error sabe qué es.** `ErrorKind` distingue un error del programa, una afirmación que no se cumple, una prueba omitida y

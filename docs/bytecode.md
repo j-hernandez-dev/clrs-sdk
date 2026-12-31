@@ -1,7 +1,7 @@
 # El bytecode de CLRS y su máquina virtual
 
-El bytecode es el código intermedio que genera clrsc y ejecuta CLRS VM. Qué es y qué no es está en el
-[plan](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/plan-4.0.md#5-el-bytecode-de-clrs); aquí se explica cómo es por dentro.
+El bytecode es el código intermedio que genera clrsc y ejecuta CLRS VM. Aquí se explica cómo es por
+dentro; por qué se eligió, en el [plan](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/plan-4.0.md#5-el-bytecode-de-clrs).
 
 ## Un ejemplo
 
@@ -180,48 +180,45 @@ compilar el programa.
 
 ## Límites
 
-| Qué | Límite | En la 3.0.0 |
-| --- | --- | --- |
-| Llamadas a medias | 100,000 | Unas 5,000, según la pila de Node.js |
-| `AfirmarError` dentro de otro | 10,000 | Unos 1,600 |
-| Pasos que se anotan | 100,000, y 10,000 de cada prueba | Los mismos |
-| Memoria | 4 GB | La que admitiera Node.js, que se cerraba sin explicarlo |
-| Memoria de `clrs.lib.mem` | 1 GB | El mismo |
-| Longitud de una cadena | 536,870,888 | La misma |
-| Posición de un arreglo | 4,294,967,294 | La misma |
-| Parámetros de una función | 100 | 65,535 |
-| Índices seguidos, como `A[i][j]` | 100 | Sin límite |
-| Campos y métodos de todas las estructuras | 65,000 | Sin límite |
+| Qué | Límite |
+| --- | --- |
+| Llamadas a medias | 100,000 |
+| `AfirmarError` dentro de otro | 10,000 |
+| Pasos que se anotan | 100,000, y 10,000 de cada prueba |
+| Memoria | 4 GB |
+| Memoria de `clrs.lib.mem` | 1 GB |
+| Longitud de una cadena | 536,870,888 |
+| Posición de un arreglo | 4,294,967,294 |
+| Parámetros de una función | 100 |
+| Índices seguidos, como `A[i][j]` | 100 |
+| Campos y métodos de todas las estructuras | 65,000 |
 
 Al pasar uno, el programa se detiene con un error que lo explica. Los tres últimos se avisan antes de ejecutar.
 
 ## Rapidez
 
-Tiempo total frente a la 3.0.0, que Node.js convierte a código de máquina mientras corre. Medido en Windows; el arranque
-está incluido:
+Tiempo total, medido en Windows, con el arranque incluido:
 
-| Programa | 3.0.0 | SDK |
-| --- | ---: | ---: |
-| `escribir "hola"` | 64 ms | 12 ms |
-| Un ciclo de 30 millones de vueltas | 313 ms | 291 ms |
-| Fibonacci recursivo de 32 | 158 ms | 136 ms |
-| Ordenación por inserción de 3000 números | 117 ms | 131 ms |
-| Ordenación rápida de 300,000 números | 262 ms | 289 ms |
-| Producto de matrices de 220 × 220 | 456 ms | 280 ms |
-| Criba de 3 millones | 246 ms | 163 ms |
-| 300,000 uniones de textos | 83 ms | 26 ms |
-| 2 millones de nodos de lista | 127 ms | 189 ms |
-| Conjetura de Collatz hasta 300,000 | 541 ms | 1,254 ms |
-| Crear, ordenar y resumir un arreglo de un millón de números | 488 ms | 155 ms |
-| Ordenar, unir, cambiar y separar 200,000 cadenas | 734 ms | 574 ms |
-| 30 millones de llamadas a `Longitud` | 374 ms | 425 ms |
-| 20 millones de llamadas a `Piso`, `RaizCuadrada`, `Seno` y `Maximo` | 191 ms | 285 ms |
-| Árbol de búsqueda de 200,000 nodos, con memoria manual | 1,189 ms | 1,107 ms |
-| Lista de un millón de nodos, con memoria manual | 527 ms | 386 ms |
-| La misma lista, con propiedad y préstamos | 975 ms | 1,010 ms |
-| Cola por la que pasa un millón de nodos | 477 ms | 319 ms |
-| Un millón de registros de tres campos | 391 ms | 292 ms |
+| Programa | Tiempo |
+| --- | ---: |
+| `escribir "hola"` | 12 ms |
+| Un ciclo de 30 millones de vueltas | 291 ms |
+| Fibonacci recursivo de 32 | 136 ms |
+| Ordenación por inserción de 3000 números | 131 ms |
+| Ordenación rápida de 300,000 números | 289 ms |
+| Producto de matrices de 220 × 220 | 280 ms |
+| Criba de 3 millones | 163 ms |
+| 300,000 uniones de textos | 26 ms |
+| 2 millones de nodos de lista | 189 ms |
+| Conjetura de Collatz hasta 300,000 | 1,254 ms |
+| Crear, ordenar y resumir un arreglo de un millón de números | 155 ms |
+| Ordenar, unir, cambiar y separar 200,000 cadenas | 574 ms |
+| 30 millones de llamadas a `Longitud` | 425 ms |
+| 20 millones de llamadas a `Piso`, `RaizCuadrada`, `Seno` y `Maximo` | 285 ms |
+| Árbol de búsqueda de 200,000 nodos, con memoria manual | 1,107 ms |
+| Lista de un millón de nodos, con memoria manual | 386 ms |
+| La misma lista, con propiedad y préstamos | 1,010 ms |
+| Cola por la que pasa un millón de nodos | 319 ms |
+| Un millón de registros de tres campos | 292 ms |
 
-La memoria baja de tres a diez veces: la criba usa 38 MB en lugar de 191, y Collatz, 5 en lugar de 45. En los programas de
-`clrs.lib.mem` baja menos, porque la 3.0.0 ya la guardaba compacta: el árbol usa 20 MB en lugar de 63 y la lista, 56 en lugar
-de 93.
+Memoria: la criba ocupa 38 MB; Collatz, 5; el árbol, 20, y la lista de un millón de nodos, 56.

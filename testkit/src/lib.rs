@@ -1,6 +1,6 @@
 //! Compara el SDK con CLRS 3.0.0.
 //!
-//! `casos/` guarda programas y lo que hizo con ellos la 3.0.0: el árbol, los errores y el resultado
+//! `cases/` guarda programas y lo que hizo con ellos la 3.0.0: el árbol, los errores y el resultado
 //! de ejecutarlos. El formato se explica en `docs/reference-programs.md`.
 
 use std::borrow::Cow;

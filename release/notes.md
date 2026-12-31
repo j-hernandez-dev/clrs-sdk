@@ -1,6 +1,6 @@
-**CLRS SDK** es el compilador y la máquina virtual de CLRS: ejecuta, prueba, compila y exporta programas desde la terminal, sin Node.js ni GTK.
+**CLRS SDK** es el compilador y la máquina virtual de CLRS: ejecuta, prueba, compila y exporta programas desde la terminal, sin instalar nada más.
 
-Es una versión beta. La extensión de VS Code publicada, CLRS Kit 3.0, no la necesita ni la usa todavía.
+Es una versión beta. La extensión de VS Code que la usa, CLRS Kit 4.0, todavía no está publicada.
 
 | Sistema | Archivo | Tamaño |
 | --- | --- | ---: |

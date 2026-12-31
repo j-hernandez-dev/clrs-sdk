@@ -32,9 +32,8 @@ clrs programa.clrs
 
 ## Lo que se ve al ejecutar
 
-Es lo mismo que en la 3.0.0, letra por letra: el encabezado, los errores, el resumen de las pruebas y el estado al final.
-[`terminal.txt`](../clrs/tests/terminal.txt) tiene 22 casos con lo que escribía ella, y además se compararon más de 2,000
-de los [programas de referencia](reference-programs.md).
+Un encabezado, lo que escribe el programa, sus errores o el resumen de sus pruebas, y el estado al final.
+[`terminal.txt`](../clrs/tests/terminal.txt) tiene 22 casos con todo lo que debe verse, letra por letra.
 
 - Los errores van a la salida de errores; lo demás, a la normal.
 - Hay colores si es una terminal. La variable `NO_COLOR` los quita.

@@ -1,11 +1,11 @@
 # Ensayo de ventanas con egui
 
-**Estado:** terminado, en Windows y en Linux. Es el bloque 3 del [plan](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/plan-4.0.md#8-bloques).
+Se hizo antes de programar las [ventanas](windowing.md), para elegir con qué dibujarlas.
 
-**Conclusión: egui sirve.** Lo difícil funciona en los dos sistemas, el aspecto es el
-[aprobado](gui-appearance.md) y las ventanas son más rápidas y ligeras que con GTK. No hace falta probar Iced.
+**Conclusión: egui sirve.** Lo difícil funciona en Windows y en Linux, el aspecto es el
+[que se quería](gui-appearance.md) y las ventanas son más rápidas y ligeras que con GTK.
 
-El ensayo fue un programa aparte, con egui 0.38.1, que no forma parte del SDK. Tenía una ventana de trabajo y
+Fue un programa aparte, con egui 0.38.1, que no forma parte del SDK. Tenía una ventana de trabajo y
 un formulario con lo más complicado de la biblioteca, y un segundo hilo que hacía de programa CLRS.
 
 ## 1. Qué se comprobó
@@ -18,7 +18,7 @@ un formulario con lo más complicado de la biblioteca, y un segundo hilo que hac
 | Reparto del espacio | Las cajas y cuadrículas siguen las reglas de GTK con un [cálculo propio](#reparto-del-espacio) |
 | Lector de pantalla | Windows recibe cada control con su nombre, su estado y su nivel; sólo falla la [segunda ventana de eframe](#ventanas-independientes) |
 | Alerta que espera una respuesta | El programa se detiene en su línea y la ventana sigue viva |
-| Un cálculo largo | La ventana sigue respondiendo. En la 3.0.0 deja de contestar hasta que termina |
+| Un cálculo largo | La ventana sigue respondiendo |
 | Un Windows sin tarjeta gráfica | Abre con wgpu, no con OpenGL: hay que [llevar los dos](#opengl-con-wgpu-de-reserva) |
 | Licencias | Las 187 dependencias en Windows son permisivas |
 
@@ -29,27 +29,27 @@ NVDA. No se escuchó con ninguno de los dos.
 
 En el mismo equipo, con la ventana de trabajo:
 
-| | GTK, en la 3.0.0 | egui con OpenGL | egui con wgpu |
+| | GTK | egui con OpenGL | egui con wgpu |
 | --- | ---: | ---: | ---: |
 | Hasta ver la ventana | 1,400 a 2,600 ms | 240 a 360 ms | 430 a 580 ms |
 | Memoria | 205 MB | 49 MB | 305 MB |
 | Procesador en reposo | | 0 % | Casi 0 % |
 | Tamaño | 109 MB | 7.8 MB | 13.5 MB |
 
-## 3. Decisiones para el bloque 11
+## 3. Decisiones
 
 ### El programa y la ventana van en hilos distintos
 
 CLRS VM ejecuta el programa en su hilo y guarda los componentes con sus propiedades. El hilo de la ventana los
 dibuja y le manda los eventos. Así un cálculo largo no congela la ventana, y `MostrarAlerta` o `AbrirArchivo`
-sólo detienen al programa. Los eventos se atienden de uno en uno y en orden, como en la 3.0.0.
+sólo detienen al programa. Los eventos se atienden de uno en uno y en orden.
 
 ### Ventanas independientes
 
 eframe, la parte de egui que abre ventanas, supone una principal y otras que dependen de ella, y a esas otras
 no las expone al lector de pantalla. En CLRS puede haber varias `Ventana` y cerrar cualquiera.
 
-CLRS VM manejará sus ventanas directamente, con las piezas que ya usa eframe. Cada una tiene su propio
+CLRS VM maneja sus ventanas directamente, con las piezas que ya usa eframe. Cada una tiene su propio
 contexto. Con eso, en el ensayo la segunda ventana se leyó completa y recibió el foco.
 
 ### Reparto del espacio
@@ -68,14 +68,14 @@ El cálculo no depende de egui y se prueba sin abrir ventanas. El tamaño mínim
 OpenGL es más ligero que wgpu en todo, pero no siempre está: en un Windows de GitHub, sin tarjeta gráfica, la
 ventana no abrió («egui_glow requires opengl 2.0+»). Con wgpu sí, en 670 ms y con el mismo aspecto.
 
-CLRS VM probará primero OpenGL y, si no puede, usará wgpu. Llevar los dos suma unos 6 MB. Así abre también en
+CLRS VM prueba primero OpenGL y, si no puede, usa wgpu. Llevar los dos suma unos 6 MB. Así abre también en
 máquinas virtuales y escritorios remotos.
 
 ### Letra
 
-La de fábrica de egui, Ubuntu, tiene una licencia propia. No se incluye: irá la nuestra, con licencia OFL.
+La de fábrica de egui, Ubuntu, tiene una licencia propia. No se incluye: va la nuestra, con licencia OFL.
 
-## 4. Qué hay que resolver al programarla
+## 4. Qué había que resolver al programarlas
 
 | Detalle | Qué se hace |
 | --- | --- |
@@ -101,7 +101,7 @@ Se probó en Ubuntu 22.04, en GitHub, con una pantalla virtual y sin tarjeta gr�
 | Compatibilidad | Lo compilado ahí pide glibc 2.35: Ubuntu 22.04, Debian 12 o posteriores |
 | Lo que hay que instalar | Nada más que lo que trae un escritorio: el programa sólo enlaza con la biblioteca de C |
 
-Quedan estos detalles para el bloque 11, que se probarán en Linux en cada envío:
+También dejó a la vista estos detalles:
 
 - **Al cerrar la segunda ventana, el ensayo se detuvo.** Soltaba la ventana antes que su superficie de dibujo.
   En Windows no pasa nada; en X11 es un error. Hay que soltarlas en el otro orden.
@@ -109,4 +109,4 @@ Quedan estos detalles para el bloque 11, que se probarán en Linux en cada enví
   Se le pone al crearla.
 - **No llegó si una rama del árbol está abierta.** En Windows sí.
 - **La barra de título en Wayland** no se pudo ver, porque la pantalla virtual no permitió capturarla. Donde el
-  escritorio no la dibuja, como en GNOME, la pondrá [CLRS con su tema](gui-appearance.md#1-qué-es-del-sistema-y-qué-es-nuestro).
+  escritorio no la dibuja, como en GNOME, la pone [CLRS con su tema](gui-appearance.md#1-qué-es-del-sistema-y-qué-es-nuestro).

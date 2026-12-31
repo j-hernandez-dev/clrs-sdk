@@ -10,8 +10,6 @@ clrs lsp
 
 ## Qué ofrece
 
-Lo mismo que el editor de la 3.0.0:
-
 | Ayuda | En LSP |
 | --- | --- |
 | Errores y avisos, también de memoria, de pruebas y de lo que no se usa | `publishDiagnostics` |
@@ -65,7 +63,7 @@ Peticiones propias, por la misma conexión:
   `null` si no está guardado, su nombre desde el principal, qué archivos y bibliotecas ve, y su árbol, o `null` si no se puede leer.
 - **El árbol de un archivo incluido no se envía dos veces.** Cada uno lleva una marca (`mark`), que cambia con su texto. Las que se
   envían en `known` vuelven sin árbol.
-- **El árbol** tiene la forma del de la 3.0.0, que es la que usan los diagramas y la complejidad. Las líneas y las columnas empiezan
+- **El árbol** tiene la forma que usan los diagramas y la complejidad. Las líneas y las columnas empiezan
   en 1.
 
 Si se pide, llega un aviso, `clrs/programChanged`, con el `uri` de un documento cuando cambia uno de los archivos que incluye, en el
@@ -82,17 +80,14 @@ En un archivo de 1,000 líneas, desde que se cambia una letra hasta que llega la
 | Sugerencias, colores y esquema | 6 ms |
 | El árbol del programa, ya leído por JavaScript | 10 ms |
 
-La meta era menos de 50. El árbol preocupaba porque ocupa unas 30 veces más que su programa. Recibirlo y saber a qué se refiere
-cada nombre, que es lo que necesitan los diagramas y la complejidad, tarda lo mismo o menos que en la 3.0.0:
+La meta era menos de 50. El árbol preocupaba porque ocupa unas 30 veces más que su programa. Esto es lo que se tarda en
+recibirlo y en saber a qué se refiere cada nombre, que es lo que necesitan los diagramas y la complejidad:
 
-| Programa | 3.0.0 | SDK |
-| --- | ---: | ---: |
-| 1,000 líneas | 21 ms | 20 ms |
-| 5,000 líneas | 127 ms | 97 ms |
-| 100 líneas que incluyen cinco archivos de 1,000 | 22 ms | 47 ms |
-
-En el último, la 3.0.0 sólo volvía a leer el archivo que se escribe. De los 47 ms, 22 son en el proceso de `clrs`, así que VS Code no
-espera más que antes.
+| Programa | Tiempo |
+| --- | ---: |
+| 1,000 líneas | 20 ms |
+| 5,000 líneas | 97 ms |
+| 100 líneas que incluyen cinco archivos de 1,000 | 47 ms, de los que 22 son en el proceso de `clrs` |
 
 ## Cómo está hecho
 
@@ -118,6 +113,5 @@ Todo parte de un `Document`: un texto analizado con los archivos que incluye. De
 
 ## Comprobarlo
 
-[`editor.rs`](../testkit/tests/editor.rs) hace las más de 10,000 preguntas guardadas de la 3.0.0, sobre 330 programas, y
-exige las mismas respuestas. Las diferencias, todas a propósito, están en
-[programas de referencia](reference-programs.md#el-editor).
+[`editor.rs`](../testkit/tests/editor.rs) hace más de 10,000 preguntas sobre 330 programas, y exige las respuestas
+guardadas: [programas de referencia](reference-programs.md#el-editor).
