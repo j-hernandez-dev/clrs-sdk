@@ -2,12 +2,13 @@
 //!
 //! Lo que se usa como puntero se lee sin comprobar nada: si no sirve, lo explica la propia instrucción.
 
-use bytecode::{Instruction, NoteId, Operand, Register};
+use bytecode::{Instruction, MemberId, NoteId, Operand, Register};
 
 use super::expressions::{First, Purpose, Row};
 use super::{Generated, Generator, MAXIMUM_PARTS, too_large};
 use crate::ast::{Expression, ExpressionKind, Name};
 use crate::location::Location;
+use crate::semantics::symbols::Names;
 
 /// Los índices de `nombre[índice]…` o de `nodo.campo[índice]…`. Nada, si es otra cosa.
 fn indexes_of(place: &Expression) -> &[Expression] {
@@ -26,9 +27,10 @@ fn name_of(place: &Expression) -> String {
     }
 }
 
-/// La variable en cuya posición, o en cuyo campo, se guarda algo. Nada, si hay algo más entre medias.
-pub(super) fn holder_of(place: &Expression) -> Option<Location> {
-    let holder = match &place.kind {
+/// La variable en cuya posición, o en cuyo campo, se guarda algo. Nada, si hay algo más entre medias, salvo estructuras que van
+/// dentro de otras: están en el mismo bloque.
+pub(super) fn holder_of(names: &Names<'_>, place: &Expression) -> Option<Location> {
+    let mut holder = match &place.kind {
         ExpressionKind::Index { name, indexes } => {
             return (indexes.len() == 1).then_some(name.location);
         }
@@ -39,12 +41,50 @@ pub(super) fn holder_of(place: &Expression) -> Option<Location> {
         _ => return None,
     };
 
+    while let ExpressionKind::Field {
+        object,
+        field,
+        indexes,
+    } = &holder.kind
+        && indexes.is_empty()
+        && names.inner_structures(&field.text).is_some()
+    {
+        holder = object;
+    }
     matches!(holder.kind, ExpressionKind::Variable(_)).then_some(holder.location)
 }
 
+/// Si es un campo, sin índices detrás.
+fn is_plain_field(value: &Expression) -> bool {
+    matches!(
+        &value.without_groups().kind,
+        ExpressionKind::Field { indexes, .. } if indexes.is_empty()
+    )
+}
+
 impl Generator<'_> {
-    /// Lo que se usa como puntero.
+    /// Lo que se usa como puntero, sin guardarlo. De un campo que es otra estructura, vale un puntero a ella aunque el bloque
+    /// tenga propiedad.
     pub(super) fn pointer(
+        &mut self,
+        value: &Expression,
+        scratch: Option<Register>,
+    ) -> Generated<Operand> {
+        if let ExpressionKind::Field {
+            object,
+            field,
+            indexes,
+        } = &value.without_groups().kind
+            && indexes.is_empty()
+            && self.names.may_be_inner(&field.text)
+        {
+            return self.point_to_field(object, field, scratch);
+        }
+        self.uncopied(value, scratch)
+    }
+
+    /// Un valor que puede ser un dueño, tal como está: quien lo pide mira qué se puede hacer con él.
+    pub(super) fn uncopied(
         &mut self,
         value: &Expression,
         scratch: Option<Register>,
@@ -53,6 +93,62 @@ impl Generator<'_> {
             self.name(value.location, scratch)
         } else {
             self.operand(value, scratch)
+        }
+    }
+
+    /// `p.nacimiento`, si puede ser otra estructura.
+    fn point_to_field(
+        &mut self,
+        object: &Expression,
+        field: &Name,
+        scratch: Option<Register>,
+    ) -> Generated<Operand> {
+        let target = scratch.unwrap_or_else(|| self.temporary());
+        let level = self.level();
+        let (object, field) = self.reach(object, field);
+        let source = self.structure(object, Some(target))?;
+        let note = self.note(&object.to_string(), "", None);
+
+        self.emit(Instruction::PointToField {
+            target,
+            object: source,
+            field,
+            note,
+        });
+        self.release(level);
+        Ok(Operand::register(target))
+    }
+
+    /// Para qué se calcula lo que recibe una función de la memoria, que nunca lo guarda: puede ser una estructura que va dentro
+    /// de otra.
+    pub(super) fn memory_purpose(&self, argument: &Expression) -> Purpose {
+        if is_plain_field(argument) {
+            Purpose::Structure
+        } else {
+            Purpose::Use
+        }
+    }
+
+    /// Desde dónde se llega a un campo, y con qué nombre: a `p.nacimiento.dia`, desde `p` con `nacimiento.dia`, si `nacimiento` es
+    /// siempre una estructura que va dentro de otra. Así no hace falta un puntero a ella, que en un recorrido serían millones.
+    fn reach<'e>(&mut self, object: &'e Expression, field: &Name) -> (&'e Expression, MemberId) {
+        let (mut start, mut path) = (object, field.text.clone());
+
+        while let ExpressionKind::Field {
+            object: outer,
+            field: inner,
+            indexes,
+        } = &start.without_groups().kind
+            && indexes.is_empty()
+            && self.names.inner_structures(&inner.text).is_some()
+        {
+            path = format!("{}.{path}", inner.text);
+            start = outer;
+        }
+        if self.can_add_member(&path) {
+            (start, self.member(&path))
+        } else {
+            (object, self.member(&field.text))
         }
     }
 
@@ -94,6 +190,9 @@ impl Generator<'_> {
     ) -> Generated<Operand> {
         match &place.kind {
             ExpressionKind::Index { name, .. } => self.name(name.location, scratch),
+            ExpressionKind::Field { object, field, .. } if self.names.may_be_inner(&field.text) => {
+                self.point_to_field(object, field, scratch)
+            }
             ExpressionKind::Field { object, field, .. } => {
                 let target = scratch.unwrap_or_else(|| self.temporary());
                 let level = self.level();
@@ -181,8 +280,8 @@ impl Generator<'_> {
         target: Register,
         scratch: Option<Register>,
     ) -> Generated<()> {
+        let (object, field) = self.reach(object, field);
         let label = object.to_string();
-        let field = self.member(&field.text);
         let element = object.without_groups();
 
         // `nombre[índice].campo` se lee sin crear antes un puntero al elemento, que en un recorrido serían millones.
@@ -292,9 +391,9 @@ impl Generator<'_> {
                 field,
                 indexes,
             } if indexes.is_empty() => {
+                let (object, field) = self.reach(object, field);
                 let target = self.structure(object, None)?;
                 let value = value(self)?;
-                let field = self.member(&field.text);
                 let note = self.note(&object.to_string(), "", None);
 
                 self.emit(Instruction::WriteField {
@@ -355,8 +454,8 @@ impl Generator<'_> {
                 field,
                 indexes,
             } if indexes.is_empty() => {
+                let (object, field) = self.reach(object, field);
                 let source = self.structure(object, scratch)?;
-                let field = self.member(&field.text);
                 let note = self.note(&object.to_string(), "", None);
 
                 self.emit(Instruction::AddressOfField {
@@ -404,7 +503,7 @@ impl Generator<'_> {
             return self.operand(pointer, scratch);
         }
 
-        let source = self.pointer(pointer, scratch)?;
+        let source = self.uncopied(pointer, scratch)?;
         let name = self.text(&pointer.without_groups().to_string());
 
         self.emit(Instruction::CheckMovable { source, name });
@@ -445,8 +544,8 @@ impl Generator<'_> {
                 field,
                 indexes,
             } if indexes.is_empty() => {
+                let (object, field) = self.reach(object, field);
                 let source = self.structure(object, scratch)?;
-                let field = self.member(&field.text);
                 let note = self.note(&object.to_string(), "", None);
 
                 self.emit(Instruction::TransferField {

@@ -239,6 +239,7 @@ impl Program {
                 .structures
                 .iter()
                 .all(|structure| is_text(structure.name) && structure.is_valid(self))
+            && self.has_valid_fields()
             && self
                 .functions
                 .iter()
@@ -388,12 +389,9 @@ impl Structure {
     fn is_valid(&self, program: &Program) -> bool {
         let is_member = |id: MemberId| usize::from(id.0) < program.members.len();
 
-        // Un campo es de un tipo de la biblioteca, y un método recibe al menos su estructura.
+        // De qué tipo es cada campo lo comprueba `has_valid_fields`. Un método recibe al menos su estructura.
         !self.fields.is_empty()
-            && self
-                .fields
-                .iter()
-                .all(|&(name, kind)| is_member(name) && kind.0 < TypeId::LIBRARY)
+            && self.fields.iter().all(|&(name, _)| is_member(name))
             && self.methods.iter().all(|&(name, function)| {
                 is_member(name)
                     && program.is_free(function)
@@ -706,11 +704,18 @@ mod tests {
             library: vec!["Suma".into()],
             uses_memory: true,
             members: vec![TextId(1), TextId(2)],
-            structures: vec![Structure {
-                name: TextId(1),
-                fields: vec![(MemberId(0), TypeId(10))],
-                methods: vec![(MemberId(1), FunctionId(2))],
-            }],
+            structures: vec![
+                Structure {
+                    name: TextId(1),
+                    fields: vec![(MemberId(0), TypeId(10))],
+                    methods: vec![(MemberId(1), FunctionId(2))],
+                },
+                Structure {
+                    name: TextId(2),
+                    fields: vec![(MemberId(0), TypeId(11)), (MemberId(1), TypeId(0))],
+                    methods: Vec::new(),
+                },
+            ],
             notes: vec![Note {
                 name: TextId(1),
                 label: TextId(2),
@@ -906,8 +911,27 @@ mod tests {
     }
 
     #[test]
+    fn nested_structures_cannot_multiply_their_fields_without_end() {
+        let mut program = program();
+
+        // Cada una lleva dentro dos de la anterior.
+        for index in 13..32 {
+            let inner = TypeId(index - 1);
+
+            program.structures.push(Structure {
+                name: TextId(1),
+                fields: vec![(MemberId(0), inner), (MemberId(1), inner)],
+                methods: Vec::new(),
+            });
+        }
+        assert!(!program.is_valid());
+        program.structures.truncate(10);
+        assert!(program.is_valid());
+    }
+
+    #[test]
     fn what_a_program_names_must_exist() {
-        let breaks: [fn(&mut Program); 25] = [
+        let breaks: [fn(&mut Program); 26] = [
             |program| program.functions.clear(),
             |program| program.functions[1].name = TextId(9),
             |program| program.functions[0].constants[4] = Constant::Text(TextId(9)),
@@ -927,7 +951,9 @@ mod tests {
             |program| {
                 program.functions[0].owners[0][1].place = VariablePlace::Far(Slot(2));
             },
+            // Una estructura se llevaría dentro a sí misma, y otra, a una que no existe.
             |program| program.structures[0].fields[0].1 = TypeId(11),
+            |program| program.structures[1].fields[0].1 = TypeId(13),
             // El método usaría variables de otra función.
             |program| program.structures[0].methods[0].1 = FunctionId(1),
             |program| program.points.clear(),

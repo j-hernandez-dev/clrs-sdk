@@ -135,24 +135,21 @@ impl Memory {
 
     /// El tipo de aquello a lo que apunta: el de los elementos de su bloque o, si apunta a un campo, el del campo.
     fn kind_of(&self, pointer: &Pointer) -> &ElementType {
-        let whole = self.types.get(self.origin_of(pointer).kind);
-
-        match pointer.field() {
-            Some(field) => {
-                let kind = whole.parts[usize::from(field.part)].kind;
-
-                // Los tipos de la biblioteca van en el orden del catálogo.
-                #[allow(clippy::cast_possible_truncation, reason = "son once")]
-                self.types.get(kind as u16)
-            }
-            None => whole,
-        }
+        self.types.get(self.kind_number(pointer))
     }
 
-    fn part_name(&self, pointer: &Pointer, field: Field) -> &str {
-        let whole = self.types.get(self.origin_of(pointer).kind);
+    fn kind_number(&self, pointer: &Pointer) -> u16 {
+        pointer
+            .field()
+            .map_or_else(|| self.origin_of(pointer).kind, |field| field.kind)
+    }
 
-        self.types.member(whole.parts[usize::from(field.part)].name)
+    /// Cómo se llega a un campo desde su elemento: `clave` o `nacimiento.dia`.
+    fn part_name(&self, pointer: &Pointer, field: Field) -> String {
+        let origin = self.origin_of(pointer);
+        let offset = (field.address - self.blocks.get(pointer.block).address) % origin.size;
+
+        self.types.path_to(origin.kind, offset, Some(field.kind))
     }
 
     /// En qué dirección está. Uno que salió de su bloque hacia atrás puede quedar antes de la primera.

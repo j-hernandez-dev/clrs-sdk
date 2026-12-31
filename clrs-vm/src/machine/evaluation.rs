@@ -85,7 +85,8 @@ impl Machine<'_> {
             } if self.program.uses_memory => {
                 let owner = self.evaluate_owner(object, bindings)?;
                 let member = self.heap.memory.member_named(field);
-                let value = self.heap.read_field(owner, member, Name::Text(name))?;
+                // Lo que se consulta no se guarda: de una estructura que va dentro de otra vale un puntero a ella.
+                let value = self.heap.point_to_field(owner, member, Name::Text(name))?;
 
                 if indexes.is_empty() {
                     value

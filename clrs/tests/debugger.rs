@@ -1027,6 +1027,44 @@ fn a_pointer_is_opened_where_it_points() {
     editor.terminate();
 }
 
+#[test]
+fn a_structure_inside_another_is_opened_and_consulted() {
+    let source = "incluir \"clrs.lib.mem\"\nHora\n    minuto: Entero8\nFecha\n    dia: Entero8\n    hora: Hora\nPersona\n    nacimiento: Fecha\n    edad: Entero32\nPrincipal()\n    p = ReservarConPropiedad(Persona)\n    p.nacimiento.dia = 5\n    p.nacimiento.hora.minuto = 30\n    v = Reservar(Persona, 2)\n    v[1].nacimiento.dia = 7\n    f = v[1].nacimiento\n    escribir f.dia\n    Liberar(v)\n";
+    let mut editor = Editor::debug(
+        source,
+        &[
+            Point {
+                message: "{p.nacimiento.hora.minuto + 1} {v[1].nacimiento.dia} {p.nacimiento} {p.nacimiento == v}",
+                ..line(16)
+            },
+            line(17),
+        ],
+    );
+
+    editor.stop();
+
+    let mut shown = |path: &str| {
+        let own = editor.find(0, "Variables locales", path);
+
+        (text_at(&own, "value"), text_at(&own, "type"))
+    };
+    let pair = |value: &str, kind: &str| (value.to_owned(), kind.to_owned());
+
+    assert_eq!(shown("p.nacimiento"), pair("Fecha", "estructura"));
+    assert_eq!(shown("p.nacimiento.dia"), pair("5", "Entero8"));
+    assert_eq!(shown("p.nacimiento.hora"), pair("Hora", "estructura"));
+    assert_eq!(shown("p.nacimiento.hora.minuto"), pair("30", "Entero8"));
+    assert_eq!(shown("p.edad"), pair("sin valor", "Entero32"));
+    assert_eq!(shown("v.1.nacimiento.dia"), pair("7", "Entero8"));
+    assert_eq!(shown("f.dia"), pair("7", "Entero8"));
+    assert!(shown("f").0.ends_with(" → Fecha, campo «nacimiento»"));
+
+    editor.expect("continue", r#"{"threadId":1}"#);
+
+    // Lo que se consulta no se guarda: también se puede ver la de un bloque con dueño.
+    assert!(says(&editor.finish(), "31 7 0x1000 FALSO\n"));
+}
+
 const LIBRARY: &str = "Doble(x)\n    temporal = x * 2\n    retornar temporal\n";
 const USER: &str =
     "incluir \"./lib/util.clrs\"\ndato = 3\nresultado = Doble(dato)\nescribir resultado\n";

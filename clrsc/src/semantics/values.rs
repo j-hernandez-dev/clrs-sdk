@@ -171,7 +171,9 @@ impl<'a> Values<'a> {
                     Some(Type::Boolean) => Kinds::BOOLEAN,
                     Some(Type::Character) => Kinds::TEXT,
                     Some(Type::Pointer) => Kinds::POINTER | Kinds::NULL,
-                    _ => Kinds::NUMBER,
+                    // De otra estructura se obtiene un puntero a ella.
+                    None => Kinds::POINTER,
+                    Some(_) => Kinds::NUMBER,
                 };
 
                 *self.fields.entry(&field.name.text).or_default() |= kinds;

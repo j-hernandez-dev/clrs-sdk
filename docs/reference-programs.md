@@ -55,6 +55,10 @@ mucho más que su programa.
 Se eligieron entre más de 23,000 programas distintos, con cientos escritos al azar. Hay al menos un ejemplo de cada
 mensaje de error que apareció: más de 470 distintos.
 
+Dos cambiaron con el SDK, en lo que se dice de un campo: ahora puede ser [otra
+estructura](memory-library.md#una-estructura-dentro-de-otra). Lo que eso añade se comprueba aparte, también con programas al azar, en
+[`nested.rs`](../testkit/tests/nested.rs).
+
 Quedaron fuera los que no terminan, los de más de 6,000 caracteres, los que tienen cientos de niveles, uno dentro de otro, y los que se
 llaman a sí mismos sin fin. Los [límites](bytecode.md#límites) tienen sus propias pruebas.
 
@@ -82,7 +86,7 @@ Sus resultados se guardan aparte, en [`testkit/gui`](../testkit/gui/), sin que n
 ## El editor
 
 [`testkit/editor/`](../testkit/editor/) guarda 330 programas y más de 10,000 preguntas para [`clrs lsp`](editors.md), con la huella de cada
-respuesta. Las de la ayuda de las funciones son [las de este SDK](editors.md#la-ayuda-de-una-función). [`differences.rs`](../language-service/tests/differences.rs) comprueba aparte lo que ahí no se puede guardar.
+respuesta. Las de la ayuda de las funciones son [las de este SDK](editors.md#la-ayuda-de-una-función), y también las del tipo de un campo. [`differences.rs`](../language-service/tests/differences.rs) comprueba aparte lo que ahí no se puede guardar.
 
 ## El depurador
 

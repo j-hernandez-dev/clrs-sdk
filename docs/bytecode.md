@@ -57,6 +57,8 @@ clrs bytecode programa.clrs
   persona.
 - **Un método se busca al llamarlo**, con `llamar_metodo`: cuál es depende de la estructura a la que apunte el primer
   registro.
+- **Un campo de una estructura que va dentro de otra se usa de una vez**: `leer_campo r1, r0, nacimiento.dia`. Si `nacimiento` es un
+  puntero en otra estructura del programa, sólo se sabe al ejecutar: antes va `apuntar_a_campo`.
 - **Lo que hace falta para explicar un error de la memoria** va aparte, en las *notas* del programa: cómo se escribió algo y en
   qué línea. Una instrucción sólo lleva el número de la suya.
 - **Cada instrucción sabe de qué lugar del programa sale.** Por eso un error dice su línea y su columna, sin anotar nada
@@ -147,7 +149,7 @@ cargo run --package pruebas -- pasos programa.clrs
 ## El archivo `.clrsb`
 
 Empieza por `CLRSB` y la versión del formato. Le siguen los textos, los nombres de los archivos, los de las funciones de
-biblioteca que usa, las estructuras, las notas, las pruebas, los pasos y las funciones. Al leerlo se comprueba que exista todo lo que nombra: un archivo
+biblioteca que usa, las estructuras —cada una después de las que lleva dentro—, las notas, las pruebas, los pasos y las funciones. Al leerlo se comprueba que exista todo lo que nombra: un archivo
 dañado da un error, no un comportamiento extraño.
 
 La versión cambia cada vez que cambia una instrucción. CLRS VM sólo ejecuta la suya y, si no coincide, pide volver a
@@ -192,8 +194,9 @@ compilar el programa.
 | Parámetros de una función | 100 |
 | Índices seguidos, como `A[i][j]` | 100 |
 | Campos y métodos de todas las estructuras | 65,000 |
+| Los mismos campos, si en cada estructura se cuentan los de las que lleva dentro | 1,000,000 |
 
-Al pasar uno, el programa se detiene con un error que lo explica. Los tres últimos se avisan antes de ejecutar.
+Al pasar uno, el programa se detiene con un error que lo explica. Los cuatro últimos se avisan antes de ejecutar.
 
 ## Rapidez
 

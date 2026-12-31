@@ -364,7 +364,17 @@ impl<'a> Analysis<'a> {
         match &object.kind {
             ExpressionKind::Dereference(pointer) => self.may_own(names, pointer),
             ExpressionKind::Index { name, .. } => self.is_owner(names, name.location),
-            ExpressionKind::Field { field, .. } => self.sites.contains(&Site::Field(&field.text)),
+            ExpressionKind::Field {
+                object,
+                field,
+                indexes,
+            } => {
+                self.sites.contains(&Site::Field(&field.text))
+                    // La que va dentro de otra está en su mismo bloque.
+                    || (indexes.is_empty()
+                        && names.may_be_inner(&field.text)
+                        && self.receiver_may_own(names, object))
+            }
             _ => self.may_own(names, object),
         }
     }

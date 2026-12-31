@@ -503,15 +503,19 @@ impl<'a> Reader<'a> {
 
     /// Un campo tiene lo que dice su tipo, sea de la estructura que sea.
     fn read_field(&mut self, text: &str) -> NodeId {
-        let kinds = self
-            .files
-            .structures()
-            .flat_map(|(_, reading, structure)| {
-                structure.fields.iter().map(|&field| reading.name(field))
-            })
-            .filter(|field| field.text == text)
-            .fold(Kinds::default(), |kinds, field| {
-                kinds | Type::from_name(&field.value_type).map_or(Kinds::UNKNOWN, Kinds::of_type)
+        let files = self.files;
+        let kinds = files
+            .fields_named(text)
+            .fold(Kinds::default(), |kinds, (file, field)| {
+                let written = &field.value_type;
+
+                kinds
+                    | match Type::from_name(written) {
+                        Some(kind) => Kinds::of_type(kind),
+                        // De otra estructura se obtiene un puntero a ella.
+                        None if files.structure_called(file, written).is_some() => Kinds::POINTER,
+                        None => Kinds::UNKNOWN,
+                    }
             });
 
         if kinds.is_empty() {

@@ -520,6 +520,41 @@ impl Reading {
             .collect()
     }
 
+    /// La estructura que se llama así.
+    pub fn structure_called(&self, text: &str) -> Option<NameId> {
+        [PROGRAM, INCLUDED]
+            .into_iter()
+            .find_map(|scope| self.own(scope, text))
+            .filter(|&id| self.name(id).kind == NameKind::Structure)
+    }
+
+    /// Las estructuras que no pueden ir dentro de aquélla en la que está una posición: ella misma y las que ya la llevan dentro.
+    pub fn structures_around(&self, position: Position) -> HashSet<NameId> {
+        let own = self
+            .statement_before(position)
+            .and_then(|index| self.scope(self.statements[index].scope).structure);
+        let mut around: HashSet<_> = own.into_iter().collect();
+        let mut has_changed = true;
+
+        while has_changed {
+            let next: Vec<_> = self
+                .structures()
+                .into_iter()
+                .filter(|id| !around.contains(id))
+                .filter(|&id| {
+                    self.name(id).fields.iter().any(|&field| {
+                        self.structure_called(&self.name(field).value_type)
+                            .is_some_and(|inner| around.contains(&inner))
+                    })
+                })
+                .collect();
+
+            has_changed = !next.is_empty();
+            around.extend(next);
+        }
+        around
+    }
+
     /// A qué campos, o a qué métodos si se le llama, se refiere un símbolo: puede haber uno en cada estructura.
     pub fn members_for(&self, token: &Token) -> Vec<NameId> {
         if let Some(declared) = self.statement_with(token).declares

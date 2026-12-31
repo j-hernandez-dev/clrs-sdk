@@ -277,7 +277,11 @@ impl Memory {
 
     /// Un elemento de un bloque de estructuras no es un valor que quepa en una variable.
     pub(super) fn explain_whole(&self, pointer: &Pointer, label: &str) -> String {
-        let kind = self.kind_of(pointer);
+        self.explain_structure(self.kind_number(pointer), label)
+    }
+
+    /// Lo mismo, con el número de su tipo.
+    pub(super) fn explain_structure(&self, kind: u16, label: &str) -> String {
         // El campo de `*p` es `p.campo`, y el de `**q`, `(*q).campo`.
         let owner = match label.strip_prefix('*') {
             Some(rest) if rest.starts_with('*') => format!("({rest})"),
@@ -288,8 +292,8 @@ impl Memory {
         format!(
             "«{label}» es una estructura «{}» entera. Se usa campo a campo, como en «{owner}.{}», \
              y se copia con «{COPY}».",
-            kind.name,
-            self.types.member(kind.parts[0].name)
+            self.types.get(kind).name,
+            self.types.path_to(kind, 0, None)
         )
     }
 

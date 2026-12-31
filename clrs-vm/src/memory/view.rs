@@ -5,9 +5,10 @@ use std::collections::HashMap;
 
 use bytecode::Program;
 use catalog::grouped_text;
+use catalog::memory::Type;
 
 use super::access::Item;
-use super::pointers::Pointer;
+use super::pointers::{Detail, Field, Pointer};
 use crate::following::{ShownContent, ShownMemory, ShownVariable, unnamed};
 use crate::heap::Heap;
 use crate::show::value_text;
@@ -23,7 +24,7 @@ const MAXIMUM_ITEMS: usize = 2000;
 #[derive(Default)]
 pub(crate) struct MemoryView {
     targets: Vec<Pointer>,
-    known: HashMap<(BlockRef, u32, i64), usize>,
+    known: HashMap<(BlockRef, Option<Field>, i64), usize>,
 }
 
 /// «1 byte», «1 024 bytes»
@@ -56,11 +57,9 @@ impl MemoryView {
     /// Cuál es, entre los sitios que se enseñan, aquél al que apunta un puntero.
     fn target_of(&mut self, pointer: &Pointer) -> usize {
         // Un campo y la estructura que empieza con él son sitios distintos.
-        let field = pointer.field().map_or(0, |field| field.address * 2 + 1);
-
         *self
             .known
-            .entry((pointer.block, field, pointer.index))
+            .entry((pointer.block, pointer.field(), pointer.index))
             .or_insert_with(|| {
                 self.targets.push(*pointer);
                 self.targets.len() - 1
@@ -187,34 +186,60 @@ impl MemoryView {
         element: &Pointer,
     ) -> Vec<ShownVariable> {
         let start = u32::try_from(heap.memory.address_of(element)).expect("está en la memoria");
-        let kind = heap.memory.kind_of(element);
-        let is_structure = kind.simple.is_none();
-        let parts = kind.parts.clone();
         // Los préstamos no cambian lo que se ve.
         let element = element.with_loan(None);
+        let kind = heap.memory.kind_of(&element);
+
+        if let Some(kind) = kind.simple {
+            return vec![self.show_datum(heap, program, &element, kind, start)];
+        }
+
+        let parts = kind.own_fields().to_vec();
 
         parts
             .into_iter()
             .map(|part| {
-                let item = heap
-                    .memory
-                    .load_item(&element, part.kind, start + part.offset);
-                let shown = match item {
-                    Some(Item::Pointer(pointer)) => self.describe(heap, &pointer),
-                    Some(item) => {
-                        let value = heap.item_value(item);
+                let address = start + part.offset;
+                let shown = if let Some(kind) = part.simple {
+                    self.show_datum(heap, program, &element, kind, address)
+                } else {
+                    // Lo que lleva dentro se enseña al abrirlo: puede ser mucho.
+                    let inner = Pointer {
+                        index: 0,
+                        detail: Detail::Field(Field {
+                            address,
+                            kind: part.kind,
+                        }),
+                        ..element
+                    };
 
-                        unnamed(part.kind.name(), value_text(heap, program, value))
+                    ShownVariable {
+                        target: Some(self.target_of(&inner)),
+                        ..unnamed("estructura", heap.memory.types.get(part.kind).name.clone())
                     }
-                    None => unnamed(part.kind.name(), "sin valor"),
                 };
 
-                if is_structure {
-                    shown.named(heap.memory.types.member(part.name))
-                } else {
-                    shown
-                }
+                shown.named(heap.memory.types.member(part.name))
             })
             .collect()
+    }
+
+    fn show_datum(
+        &mut self,
+        heap: &mut Heap,
+        program: &Program,
+        element: &Pointer,
+        kind: Type,
+        address: u32,
+    ) -> ShownVariable {
+        match heap.memory.load_item(element, kind, address) {
+            Some(Item::Pointer(pointer)) => self.describe(heap, &pointer),
+            Some(item) => {
+                let value = heap.item_value(item);
+
+                unnamed(kind.name(), value_text(heap, program, value))
+            }
+            None => unnamed(kind.name(), "sin valor"),
+        }
     }
 }

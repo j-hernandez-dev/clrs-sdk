@@ -78,7 +78,7 @@ Va por pasos y se detiene en el primero que falla.
 | --- | --- |
 | `paths.rs` | Las rutas: su forma normalizada y la de un archivo que se incluye desde otro |
 | `program.rs` | Reúne los archivos, decide en qué orden se ejecutan y qué nombres ve cada uno |
-| `semantics/binder.rs` | Da un símbolo a cada nombre, con sus ámbitos |
+| `semantics/binder.rs` | Da un símbolo a cada nombre, con sus ámbitos. En `binder/fields.rs`, de qué tipo es cada campo y que ninguna estructura se lleve dentro a sí misma |
 | `semantics/usages.rs` | Reúne en un recorrido todo lo que revisan las reglas |
 | `semantics/values.rs` | Qué clases de valor puede tener cada expresión |
 | `semantics/rules/` | Una clase de error por archivo: tipos, llamadas, índices, punteros, campos y ventanas |
@@ -163,6 +163,8 @@ Cómo se comporta está en [la biblioteca de memoria](memory-library.md). En la 
 
 - **Un puntero dice de qué bloque es, no en qué dirección está.** Por eso se reconoce el que caducó aunque otro bloque ocupe ya
   el mismo sitio. La ficha de un bloque que terminó se conserva mientras algo lleve a él.
+- **Una estructura que va dentro de otra no tiene ficha propia**: es una parte del bloque de la primera. Un puntero a ella recuerda en qué
+  dirección empieza y de qué tipo es.
 - **Casi todos los punteros van en la propia variable** y crearlos no cuesta nada. Los que recuerdan algo más, como un
   préstamo, están en el almacén.
 - **Un camino corto comprueba lo mismo que la operación entera.** Si algo no es lo corriente no hace nada, y la operación

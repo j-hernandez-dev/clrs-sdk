@@ -30,6 +30,14 @@ pub enum Kind {
         is_shared: bool,
         is_place: bool,
     },
+    /// Guardar un puntero a una estructura que va dentro de otra, si su bloque tiene dueño. `example` es uno de sus campos.
+    LooseField {
+        owner: String,
+        example: String,
+        is_loan: bool,
+    },
+    /// Dar a una función que necesita un bloque entero una estructura que va dentro de otra.
+    InnerBlock { name: String, function: String },
     /// Un campo o un método que no tiene la estructura a la que apunta una variable.
     Member {
         owner: String,
@@ -98,6 +106,31 @@ impl Mistake {
                 });
                 ("CLRS_MEMORY_COPY", message)
             }
+            Kind::LooseField {
+                owner,
+                example,
+                is_loan,
+            } => {
+                let reason = if is_loan {
+                    "es un préstamo"
+                } else {
+                    "tiene la propiedad de su bloque"
+                };
+
+                (
+                    "CLRS_MEMORY_LOOSE",
+                    format!(
+                        "«{owner}» {reason}, y no da punteros a sus elementos, que podrían usarse después de liberarlo. \
+                         Usa sus campos, como en «{example}»."
+                    ),
+                )
+            }
+            Kind::InnerBlock { name, function } => (
+                "CLRS_MEMORY_INNER",
+                format!(
+                    "«{function}» necesita un bloque entero, y «{name}» es una estructura que va dentro de otra."
+                ),
+            ),
             Kind::NotStructure {
                 owner,
                 kind,

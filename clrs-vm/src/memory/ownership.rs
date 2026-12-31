@@ -315,7 +315,12 @@ impl Memory {
             },
         );
 
-        Ok(self.keep_loan(Pointer::inside(pointer.block, pointer.index), loan))
+        let place = Pointer {
+            detail: pointer.field().map_or(Detail::Inside, Detail::Field),
+            ..Pointer::inside(pointer.block, pointer.index)
+        };
+
+        Ok(self.keep_loan(place, loan))
     }
 
     /// Si un puntero es el que guarda su préstamo, y no algo que se alcanza con él, como `p.siguiente`.
@@ -623,13 +628,15 @@ impl Heap {
         field: MemberId,
         name: Name<'_>,
     ) -> Checked<Value> {
-        let (pointer, address, _, part) = self.locate_part(object, field, name)?;
+        let (pointer, address, part) = self.locate_part(object, field, name)?;
 
         if self.memory.is_owned(&pointer) {
             self.memory.guard(&pointer, true, name)?;
         }
 
-        self.take_from(&pointer, part.kind, address, |memory| {
+        let kind = self.require_simple_part(&part, field, name)?;
+
+        self.take_from(&pointer, kind, address, |memory| {
             format!("{name}.{}", memory.types.member(field))
         })
     }

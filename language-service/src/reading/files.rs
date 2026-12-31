@@ -90,6 +90,29 @@ impl<'a> Files<'a> {
         })
     }
 
+    /// Los campos que se llaman así, y en qué archivo está cada uno.
+    pub fn fields_named(self, text: &str) -> impl Iterator<Item = (usize, &'a Name)> {
+        self.structures()
+            .flat_map(|(file, reading, structure)| {
+                structure
+                    .fields
+                    .iter()
+                    .map(move |&field| (file, reading.name(field)))
+            })
+            .filter(move |(_, field)| field.text == text)
+    }
+
+    /// La estructura que se llama así, vista desde un archivo.
+    pub fn structure_called(self, file: usize, text: &str) -> Option<(usize, NameId)> {
+        let in_file = |file: usize| {
+            self.reading(file)
+                .structure_called(text)
+                .map(|structure| (file, structure))
+        };
+
+        in_file(file).or_else(|| self.all().find_map(|(other, _)| in_file(other)))
+    }
+
     /// Un nombre del programa. Un archivo incluido se leyó solo: lo que él incluye está en otra lectura.
     pub fn find(self, file: usize, token: &Token) -> Option<(usize, NameId)> {
         let reading = self.reading(file);

@@ -23,9 +23,9 @@ mod testing;
 use std::collections::{HashMap, HashSet};
 
 use bytecode::{FunctionId, LibraryId, Line, MemberId, Note, NoteId, PointKind, TextId, TypeId};
-use catalog::Library;
 use catalog::memory::Type;
 use catalog::testing::ASSERT_ERROR;
+use catalog::{Library, grouped_text};
 
 use crate::ast::Function;
 use crate::errors::{Code, Error};
@@ -42,6 +42,9 @@ const MAXIMUM_PARTS: usize = 100;
 
 /// Cuántos campos y métodos puede tener un programa entre todas sus estructuras.
 const MAXIMUM_MEMBERS: usize = 65_000;
+
+/// Cuántos campos puede haber entre todas las estructuras si en cada una se cuentan los de las que lleva dentro.
+const MAXIMUM_FIELDS: u32 = bytecode::Program::MAXIMUM_FIELDS;
 
 /// Para qué se compila un programa. Sin nada, para ejecutarlo.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -154,12 +157,37 @@ struct Generator<'a> {
 }
 
 impl<'a> Generator<'a> {
-    /// Los tipos que declara el programa, con sus campos y sus métodos.
+    /// Los tipos que declara el programa, con sus campos y sus métodos. Cada uno va después de los que lleva dentro.
     fn declare_structures(&mut self) -> Generated<()> {
         let names = self.names;
         let mut count = names.methods.len();
+        // Cuántos datos tiene cada una, con los de las que lleva dentro.
+        let mut sizes: HashMap<SymbolId, usize> = HashMap::new();
+        let mut total = 0;
 
-        for (index, &(symbol, structure)) in names.structures.iter().enumerate() {
+        for (index, &(symbol, structure)) in names.nested_order.iter().enumerate() {
+            let kinds: Vec<_> = structure
+                .fields
+                .iter()
+                .map(|field| self.symbol_at(field.value_type.location))
+                .collect();
+            let data: usize = kinds
+                .iter()
+                .map(|kind| sizes.get(kind).copied().unwrap_or(1))
+                .sum();
+
+            total += data;
+            if total > MAXIMUM_FIELDS as usize {
+                return Err(too_large(
+                    structure.name.location,
+                    &format!(
+                        "Entre todas las estructuras del programa hay más de {} campos, contando \
+                         los de las que llevan dentro, y no se admiten tantos.",
+                        grouped_text(f64::from(MAXIMUM_FIELDS))
+                    ),
+                ));
+            }
+            sizes.insert(symbol, data);
             count += structure.fields.len();
             if count > MAXIMUM_MEMBERS {
                 return Err(too_large(
@@ -175,13 +203,11 @@ impl<'a> Generator<'a> {
             let fields = structure
                 .fields
                 .iter()
-                .map(|field| {
-                    let kind = Type::from_name(&field.value_type.text);
+                .zip(kinds)
+                .map(|(field, kind)| {
+                    let kind = self.type_of(kind).expect("el programa no tiene errores");
 
-                    (
-                        self.member(&field.name.text),
-                        library_type(kind.expect("el programa no tiene errores")),
-                    )
+                    (self.member(&field.name.text), kind)
                 })
                 .collect();
             let methods = names
@@ -324,6 +350,16 @@ impl<'a> Generator<'a> {
         self.program.members.push(name);
         self.members.insert(name, id);
         id
+    }
+
+    /// Si cabe un nombre más. Los de los campos y los métodos ya se contaron, pero no los que llevan a una estructura que va
+    /// dentro de otra, como `nacimiento.dia`.
+    fn can_add_member(&self, name: &str) -> bool {
+        self.program.members.len() < usize::from(u16::MAX)
+            || self
+                .texts
+                .get(name)
+                .is_some_and(|text| self.members.contains_key(text))
     }
 
     /// Cómo se escribió algo y en qué línea, para explicar un error al ejecutar.

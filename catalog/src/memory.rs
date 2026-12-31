@@ -204,6 +204,11 @@ impl Type {
         }
     }
 
+    /// Cuántos bytes ocupa y de qué número es múltiplo su dirección, como lo pide [`Layout::of`].
+    pub const fn measure(self) -> (u32, u32) {
+        (self.size(), self.size())
+    }
+
     /// El menor y el mayor de los enteros que guarda, si guarda enteros.
     const fn range(self) -> Option<(f64, f64)> {
         Some(match self {
@@ -326,8 +331,9 @@ impl Given {
 
 /// Cómo se coloca una estructura en la memoria.
 ///
-/// Sus campos van en el orden en que se escribieron. Cada uno empieza en un múltiplo de lo que mide, y la estructura ocupa
-/// un múltiplo del mayor, para que en un bloque con varias todas queden bien colocadas.
+/// Sus campos van en el orden en que se escribieron. Cada uno empieza en un múltiplo de lo que mide o, si es otra
+/// estructura, del mayor de los suyos. La estructura ocupa un múltiplo del mayor de todos, para que en un bloque con varias
+/// todas queden bien colocadas.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Layout {
     /// En qué byte empieza cada campo.
@@ -339,18 +345,18 @@ pub struct Layout {
 }
 
 impl Layout {
-    /// La de una estructura con esos campos.
-    pub fn of(fields: impl IntoIterator<Item = Type>) -> Self {
+    /// La de una estructura con unos campos. De cada uno se da cuántos bytes ocupa y de qué número es múltiplo su dirección.
+    pub fn of(fields: impl IntoIterator<Item = (u32, u32)>) -> Self {
         let mut offsets = Vec::new();
         let mut end = 0_u32;
         let mut alignment = 1;
 
-        for field in fields {
-            let offset = end.next_multiple_of(field.size());
+        for (size, multiple) in fields {
+            let offset = end.next_multiple_of(multiple);
 
             offsets.push(offset);
-            end = offset + field.size();
-            alignment = alignment.max(field.size());
+            end = offset + size;
+            alignment = alignment.max(multiple);
         }
         Self {
             offsets,
@@ -372,7 +378,7 @@ mod tests {
 
     #[test]
     fn fields_are_placed_as_in_a_real_computer() {
-        let layout = |fields: &[Type]| Layout::of(fields.iter().copied());
+        let layout = |fields: &[Type]| Layout::of(fields.iter().map(|field| field.measure()));
 
         assert_eq!(
             layout(&[Type::Integer32, Type::Pointer]),
@@ -391,6 +397,22 @@ mod tests {
             }
         );
         assert_eq!(layout(&[Type::Integer8]).size, 1);
+
+        // Una estructura dentro de otra conserva el hueco del final, como en C.
+        let inner = layout(&[Type::Integer32, Type::Integer8]);
+
+        assert_eq!(
+            Layout::of([
+                Type::Integer8.measure(),
+                (inner.size, inner.alignment),
+                Type::Integer8.measure(),
+            ]),
+            Layout {
+                offsets: vec![0, 4, 12],
+                size: 16,
+                alignment: 4
+            }
+        );
     }
 
     #[test]

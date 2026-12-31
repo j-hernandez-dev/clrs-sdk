@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use catalog::memory::{self, Type};
+use catalog::memory;
 use catalog::values::Kind as ValueKind;
 use catalog::{Library, RECEIVER, number_text};
 
@@ -14,7 +14,7 @@ use crate::location::Location;
 use crate::paths::path_problem;
 use crate::program::{invalid_path, repeated_library};
 use crate::semantics::rules::{missing_memory, variable_for, with_similar};
-use crate::text::{find_similar, list_names, suggest};
+use crate::text::{find_similar, suggest};
 
 impl<'a> Binder<'a> {
     /// La forma de cada ruta y las bibliotecas repetidas del archivo principal. Lo que depende de otros
@@ -47,6 +47,7 @@ impl<'a> Binder<'a> {
         for structure in program.structures() {
             self.check_fields(structure);
         }
+        self.order_structures();
     }
 
     fn declare_structure(&mut self, structure: &'a Structure) {
@@ -98,55 +99,6 @@ impl<'a> Binder<'a> {
             .all(|(known, _)| *known != symbol)
         {
             self.names.structures.push((symbol, structure));
-        }
-    }
-
-    /// El tipo de cada campo es de la biblioteca: sin ella no hay estructuras.
-    fn check_fields(&mut self, structure: &'a Structure) {
-        let owner = &structure.name;
-        let file = owner.location.file;
-
-        if !self.names.program.uses(file, Library::Memory) {
-            self.report(missing_memory(
-                owner.location,
-                &owner.text,
-                &format!(
-                    "Las estructuras son de «{}». Para declarar «{}»",
-                    Library::Memory.name(),
-                    owner.text
-                ),
-                "",
-            ));
-            return;
-        }
-
-        let mut names = HashSet::new();
-
-        for field in &structure.fields {
-            if !names.insert(&field.name.text) {
-                self.report(Error::new(
-                    Code::DuplicateField,
-                    format!(
-                        "El campo «{}» está repetido en la estructura «{}».",
-                        field.name.text, owner.text
-                    ),
-                    field.name.location,
-                ));
-            }
-            if memory::is_type(&field.value_type.text) {
-                if let Some(known) = self.names.own(Names::ENVIRONMENT, &field.value_type.text) {
-                    self.names
-                        .bind_read(field.value_type.location, known, self.scope);
-                }
-            } else {
-                let is_structure = self.names.structure(&field.value_type.text, file).is_some();
-
-                self.report(explain_field_type(
-                    &field.value_type,
-                    &field.name.text,
-                    is_structure,
-                ));
-            }
         }
     }
 
@@ -579,30 +531,6 @@ const fn describe(kind: DeclaredKind) -> &'static str {
         DeclaredKind::Structure => "estructura",
         DeclaredKind::Variable | DeclaredKind::Parameter => "variable global",
     }
-}
-
-fn explain_field_type(written: &Name, field: &str, is_structure: bool) -> Error {
-    let message = if is_structure {
-        format!(
-            "Un campo no puede ser otra estructura. Para enlazarla se guarda un puntero a ella: \
-             «{field}: {}».",
-            Type::Pointer.name()
-        )
-    } else {
-        let types = Type::ALL.map(Type::name);
-        let similar = types
-            .into_iter()
-            .find(|name| name.eq_ignore_ascii_case(&written.text));
-        let hint = if similar.is_some() {
-            suggest(similar)
-        } else {
-            format!(" Los que hay son {}.", list_names(types))
-        };
-
-        format!("«{}» no es un tipo.{hint}", written.text)
-    };
-
-    Error::new(Code::FieldType, message, written.location)
 }
 
 /// El paso, si es un número escrito tal cual, o qué es si es otro literal. Nada, si se calcula.

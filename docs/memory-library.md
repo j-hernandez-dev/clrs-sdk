@@ -46,6 +46,7 @@ El simulador de la computadora será otro módulo. Éste sólo deja preparado lo
 | 15 | Un bloque con propiedad no se guarda en un arreglo normal, que no tiene un final definido donde liberarlo. Sí en un campo o una posición de otro bloque con propiedad. |
 | 16 | En el diagrama, una estructura es la figura «Tipo de dato»: el símbolo de clase de UML, con su nombre, sus campos y sus métodos, en el flujo global. Se crea con [un botón propio](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/visualization/structures.md), que `clrs.lib.mem` habilita. |
 | 17 | Una estructura se compone de campos y, si se quiere, de métodos: `Persona.CumplirAnios()`, con `este` dentro, y `p.CumplirAnios()` para llamarlo ([sección 2](#métodos)). |
+| 18 | Un campo puede ser de otra estructura, que va dentro de la primera y no es un puntero ([sección 2](#una-estructura-dentro-de-otra)). |
 
 ### De dónde sale cada regla
 
@@ -70,6 +71,7 @@ Los equivalentes están en las tablas de los [tipos](#3-tipos) y de las [funcion
 | --- | --- |
 | `Nodo` y debajo sus campos | En C, `struct Nodo { … };` |
 | `x.clave` | En C, `x->clave` |
+| `nacimiento: Fecha`, `p.nacimiento.dia` | En C, `struct Fecha nacimiento;` y `p->nacimiento.dia` |
 | `*p`, `Direccion(datos[2])` | En C, `*p` y `&datos[2]` |
 | `Cuenta.PuedeRetirar(monto)` | En Go, `func (este *Cuenta) PuedeRetirar(monto int32) bool` |
 
@@ -99,8 +101,8 @@ No hay declaraciones como `Entero32 *p`: `*` sólo sirve para acceder.
 - Nada más puede llamarse igual en los archivos que la ven: ni una función, ni una variable, ni un parámetro.
   `Nodo = Reservar(Nodo)` leería la variable donde se quiso escribir la estructura. Tampoco puede llamarse como
   un tipo o una función de una biblioteca incluida.
-- Un campo es de un tipo básico o `Puntero`. Un campo que sea otra estructura o un arreglo queda para
-  más adelante.
+- Un campo es de un tipo básico, `Puntero` u [otra estructura](#una-estructura-dentro-de-otra). No puede ser un
+  arreglo: para eso está un `Puntero` a un bloque.
 - `x.clave` accede a través del puntero, como en el libro, sin distinguir `.` y `->`.
 - Una estructura se usa campo a campo. Para copiarla entera está `CopiarMemoria`.
 
@@ -118,7 +120,53 @@ Un campo se lee de cualquier cosa que pueda dar un puntero, y los accesos se enc
 Antes del punto, `nodos[2]` y `*p` no son un valor, sino un elemento: una estructura entera no cabe en una variable.
 Un puntero a una estructura y otro a su primer campo son iguales con `==`, porque señalan el mismo sitio.
 
-Si falta algo, el mensaje dice qué puede ser:
+#### Una estructura dentro de otra
+
+```clrs-es
+Fecha
+    dia: Entero8
+    mes: Entero8
+
+Fecha.Mostrar()
+    escribir este.dia, este.mes
+
+Persona
+    edad: Entero32
+    nacimiento: Fecha
+
+Principal()
+    p = Reservar(Persona)
+    p.nacimiento.dia = 5
+    p.nacimiento.mes = 12
+    p.nacimiento.Mostrar()
+    Liberar(p)
+```
+
+- **Va dentro, no es un puntero.** Reservar una `Persona` ya reserva su `Fecha`, y al liberarla termina todo. Puede ser de un
+  archivo incluido, y llevar a su vez otras.
+- **Ocupa su sitio como en C:** empieza en un múltiplo del mayor de sus campos y conserva el hueco del final.
+  `Desplazamiento(Persona.nacimiento.mes)` cuenta desde el principio de la `Persona`.
+- **`f = p.nacimiento` da un puntero a esa parte de `p`**, no una copia: `f.dia = 6` cambia el de `p`. Llega sólo a ella, y
+  caduca cuando se libera `p`. `Direccion(p.nacimiento)` da lo mismo.
+- **Se copia con `CopiarMemoria(p.nacimiento, q.nacimiento, 1)`** y se compara con `CompararMemoria`. Con `=` es un error.
+- **Una función que necesita un bloque entero**, como `Liberar`, `Redimensionar`, `Prestar` o `Clonar`, no la admite: se usa con
+  el bloque que la contiene.
+- **Con propiedad**, sus campos y sus métodos se usan igual, y pueden ser dueños de otros bloques. Lo que no se puede es
+  guardar un puntero a ella ni pasarla a una función, como tampoco a un elemento: podría usarse después de liberar el bloque.
+- **Ninguna puede llevarse dentro a sí misma**, ni a través de otra: no terminaría nunca. Para una lista o un árbol se
+  guarda un `Puntero`.
+
+| Escrito | Mensaje |
+| --- | --- |
+| `siguiente: Nodo`, dentro de `Nodo` | La estructura no puede llevarse dentro a sí misma. Para enlazarla se guarda un puntero: `siguiente: Puntero`. |
+| `p.nacimiento = f` | Es una estructura entera. Se usa campo a campo, y se copia con `CopiarMemoria(p.nacimiento, f, 1)`. |
+| `f = p.nacimiento`, con propiedad | `p` no da punteros a sus elementos. Se usan sus campos, como `p.nacimiento.dia`. |
+| `p.nacimiento.edad` | `Fecha` no tiene el campo `edad`. |
+| `Liberar(p.nacimiento)` | Necesita el comienzo del bloque, y recibió un puntero a su campo `nacimiento`. |
+
+#### Lo que falta al escribirla
+
+El mensaje dice qué puede ser:
 
 | Escrito | Mensaje |
 | --- | --- |
@@ -127,7 +175,7 @@ Si falta algo, el mensaje dice qué puede ser:
 | `Nodo` y nada debajo | Añade sus campos, o los paréntesis si es una función. |
 | `Entero32 clave` | El nombre va antes de su tipo: `clave: Entero32`. |
 | `clave = Entero32` | Entre el nombre y el tipo va `:`. |
-| `siguiente: Nodo` | Un campo no puede ser otra estructura. Se guarda un puntero a ella: `siguiente: Puntero`. |
+| `nacimiento: Fehca` | `Fehca` no es un tipo, y cuáles hay. Si se parece a uno, o a una estructura, lo propone. |
 | `estructura Nodo` y debajo sus campos | Una estructura se declara sólo con su nombre: `Nodo`. |
 | `A.longitud` | La longitud se obtiene con una función: `Longitud(A)`. |
 | `x->clave` | El campo va después de un punto: `x.clave`. |
@@ -477,7 +525,8 @@ CLRS no declara los tipos de las variables, así que un verificador completo, co
 
 Son **errores**, y el programa no se ejecuta:
 
-- Un campo o un método que no existe en ninguna estructura.
+- Un campo o un método que no existe en ninguna estructura, o en la que va dentro de otra.
+- Una estructura que se lleva dentro a sí misma, y `=` para guardar una entera.
 - `*`, una estructura, un método o un tipo sin incluir la biblioteca, con la corrección que la añade.
 
 Son **avisos**, porque dependen de seguir qué tiene cada variable. El programa se puede ejecutar para ver qué pasa, que es
@@ -490,6 +539,7 @@ justo lo que se quiere aprender, y lo que después enseñará el simulador:
 - Un índice fijo fuera de un bloque de tamaño fijo, o un valor fijo que no cabe.
 - Usar una variable que ahí vale `NULO`, y cambiar algo con un préstamo de lectura.
 - Devolver un préstamo de un bloque que termina en esa función.
+- Guardar un puntero a la estructura que va dentro de un bloque con dueño, o dársela a una función que necesita un bloque entero.
 - Una reserva que no se guarda en ningún sitio, o el resultado de `Redimensionar`.
 
 Un aviso sólo se da si se cumple por todos los caminos. De lo que recibe una función, de lo que hay en un campo y de lo que
@@ -502,15 +552,15 @@ Cada puntero se lee en una línea, y lo que ya no sirve explica por qué, con la
 
 | Caso | Qué se ve |
 | --- | --- |
-| Memoria manual | `0x1000 → Entero32[5]`, `0x1008 → Entero32[5], elemento 2`, `0x1020 → campo «clave»` |
+| Memoria manual | `0x1000 → Entero32[5]`, `0x1008 → Entero32[5], elemento 2`, `0x1020 → campo «clave»`, `0x1004 → Fecha, campo «nacimiento»` |
 | Dueño, y dueño de uno compartido | `0x1010 → Nodo (dueño)`, `0x1010 → Nodo (uno de sus 2 dueños)` |
 | Préstamo y referencia débil | `0x1010 → Nodo (préstamo, para leer)`, `0x1010 → Nodo (referencia débil)` |
 | `este` | `0x1010 → Nodo (en uso por el método, para escribir)` |
 | Ya no sirve | `0x1010 (liberado en la línea 7)`, `(transferido en la línea 7)`, `(préstamo terminado)` |
 | Después del último elemento | `0x1014 (justo después de Entero32[5])` |
 
-- **Al desplegarlo** se ve lo que se escribiría en el programa: `p[0]`, `p[1]`… desde donde apunta, o sus campos. Lo que no se
-  ha escrito dice «sin valor».
+- **Al desplegarlo** se ve lo que se escribiría en el programa: `p[0]`, `p[1]`… desde donde apunta, o sus campos. Una estructura
+  que va dentro de otra se despliega también. Lo que no se ha escrito dice «sin valor».
 - **El apartado «Memoria»** está en todas las funciones: los bytes en uso, el máximo y los bloques en el orden en que se
   reservaron, con su línea, sus dueños y si están prestados. Al desplegar uno se ve entero.
 - **De mucha memoria llega una parte:** 100 elementos de cada bloque, los 100 últimos bloques y unos 2000 valores en total. Una
@@ -570,8 +620,9 @@ Dónde está cada parte son archivos de [`memory/`](../clrs-vm/src/memory/), en 
 - **Lo liberado no se borra**, como en C, pero se recuerda qué tiene valor en el bloque actual.
 - **Al redimensionar**, un bloque crece o encoge donde está si puede. Si tiene que mudarse, durante la copia existen los dos, y
   `PicoMemoria` lo cuenta.
-- **Un tipo** tiene partes: los campos de una estructura o, si es simple, él mismo. Cada una tiene valor o no por separado, y copiar o
-  comparar recorre las partes.
+- **Un tipo** tiene partes: los campos de una estructura, con los de las que lleva dentro, o, si es simple, él mismo. Cada una tiene valor
+  o no por separado, y copiar o comparar recorre las partes.
+- **`p.nacimiento.dia` se lee de una vez**, como un campo más de `p`: no hace falta un puntero intermedio.
 - **Un puntero a un campo** recuerda dónde empieza: se usa como un bloque de un solo elemento, y caduca con el suyo.
 - **Cada dueño es un puntero distinto.** Al transferir una variable se crea otro, y el suyo recuerda dónde se transfirió.
 - **Un bloque sabe quién lo tiene**: una variable u otro bloque. Así se reconoce al que quedaría dentro de sí mismo.

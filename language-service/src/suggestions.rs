@@ -194,7 +194,20 @@ fn suggest_names(document: &Document, position: Position) -> Vec<Suggestion> {
     };
 
     if reading.expects_field_type(position) {
-        return types().collect();
+        let around = reading.structures_around(position);
+        let inner: Vec<_> = reading
+            .structures()
+            .into_iter()
+            .filter(|structure| !around.contains(structure))
+            .collect();
+
+        return types()
+            .chain(
+                names_of(reading, &inner)
+                    .into_iter()
+                    .map(|structure| suggest_name(reading, structure, priority::LOCAL)),
+            )
+            .collect();
     }
     // `Desplazamiento(Nodo.campo)`: antes del punto sólo cabe una estructura.
     if callee == OFFSET {

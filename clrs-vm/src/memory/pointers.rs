@@ -43,8 +43,8 @@ pub(crate) enum Detail {
     Inside,
     /// Uno de la memoria manual que no está en ningún elemento, como el que queda al terminar un recorrido.
     Outside,
-    /// Uno al campo de un elemento, como el que da `Direccion(nodo.campo)`. Se usa como un bloque de un solo elemento, y
-    /// caduca con el suyo.
+    /// Uno al campo de un elemento, como el que da `Direccion(nodo.campo)`, o a la estructura que lleva dentro. Se usa como un
+    /// bloque de un solo elemento, y caduca con el suyo.
     Field(Field),
     /// Un dueño de un bloque compartido que está guardado en la memoria: en qué dirección.
     Stored(u32),
@@ -52,12 +52,12 @@ pub(crate) enum Detail {
     Left(Ending),
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) struct Field {
     /// En qué dirección está.
     pub address: u32,
-    /// Qué campo es de la estructura de su bloque.
-    pub part: u16,
+    /// El número de su tipo. Una estructura y su primer campo empiezan juntos: esto los distingue.
+    pub kind: u16,
 }
 
 /// Cómo dejó de servir un puntero.

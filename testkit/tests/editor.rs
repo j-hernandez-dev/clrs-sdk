@@ -1,4 +1,5 @@
-//! `clrs lsp` contesta a un editor lo mismo que la extensión de la 3.0.0, menos en la ayuda de las funciones, que es suya.
+//! `clrs lsp` contesta a un editor lo mismo que la extensión de la 3.0.0, menos en la ayuda de las funciones, que es suya, y en el
+//! tipo de un campo, que ahora también puede ser otra estructura.
 //!
 //! `editor/questions.jsonl` guarda programas, lo que se pregunta de ellos y la huella de cada respuesta.
 

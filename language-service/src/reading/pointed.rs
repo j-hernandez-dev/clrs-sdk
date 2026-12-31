@@ -228,23 +228,24 @@ impl Files<'_> {
         }
     }
 
-    /// Un campo que no guarda punteros no lleva a ninguna estructura.
+    /// Un campo lleva a la estructura que es, o a donde apunte si es un puntero. Los demás no llevan a ninguna.
     fn read_field(self, text: &str) -> Vec<Source> {
-        let mut types = self
-            .structures()
-            .flat_map(|(_, reading, structure)| {
-                structure.fields.iter().map(|&field| reading.name(field))
-            })
-            .filter(|field| field.text == text)
-            .map(|field| field.value_type.as_str())
-            .peekable();
-        let is_known = types.peek().is_some();
+        let mut is_known = false;
+        let mut is_pointer = false;
+        let mut sources = Vec::new();
 
-        if is_known && types.all(|value_type| value_type != Type::Pointer.name()) {
-            Vec::new()
-        } else {
-            vec![Source::Place(Place::Field(text.to_owned()))]
+        for (file, field) in self.fields_named(text) {
+            is_known = true;
+            if field.value_type == Type::Pointer.name() {
+                is_pointer = true;
+            } else if let Some(found) = self.structure_called(file, &field.value_type) {
+                sources.push(Source::Structure(Self::origin(found.0, self.name(found))));
+            }
         }
+        if is_pointer || !is_known {
+            sources.push(Source::Place(Place::Field(text.to_owned())));
+        }
+        sources
     }
 
     fn read_call(self, file: usize, range: &Range<usize>) -> Vec<Source> {

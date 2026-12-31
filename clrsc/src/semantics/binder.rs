@@ -15,6 +15,7 @@
 //!   al ejecutar.
 
 pub(crate) mod declarations;
+mod fields;
 mod reads;
 
 use std::collections::{HashMap, HashSet};

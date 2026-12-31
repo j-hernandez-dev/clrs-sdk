@@ -126,10 +126,7 @@ impl Generator<'_> {
             match name {
                 ADDRESS => return self.address_of(&arguments[0], target, scratch),
                 TRANSFER => return self.transfer(&arguments[0], place, target, scratch),
-                OFFSET => {
-                    self.offset_of(&arguments[0], target);
-                    return Ok(());
-                }
+                OFFSET => return self.offset_of(&arguments[0], target),
                 _ => {}
             }
         }
@@ -149,6 +146,8 @@ impl Generator<'_> {
             .map(|(index, argument)| {
                 let purpose = if element == Some(index) {
                     Purpose::Element
+                } else if library == Library::Memory {
+                    self.memory_purpose(argument)
                 } else {
                     Purpose::Use
                 };
@@ -193,21 +192,37 @@ impl Generator<'_> {
         Ok(())
     }
 
-    /// `Desplazamiento(Estructura.campo)`.
-    fn offset_of(&mut self, place: &Expression, target: Register) {
-        let ExpressionKind::Field { object, field, .. } = &place.kind else {
-            unreachable!("el programa no tiene errores")
-        };
+    /// `Desplazamiento(Estructura.campo)`, o de un campo de una estructura que lleva dentro.
+    fn offset_of(&mut self, place: &Expression, target: Register) -> Generated<()> {
+        let mut names = Vec::new();
+        let mut start = place;
+
+        while let ExpressionKind::Field { object, field, .. } = &start.kind {
+            names.push(field.text.as_str());
+            start = object;
+        }
+        names.reverse();
+
         let structure = self
-            .type_of(self.symbol_at(object.location))
+            .type_of(self.symbol_at(start.location))
             .expect("el programa no tiene errores");
-        let field = self.member(&field.text);
+        let path = names.join(".");
+
+        if !self.can_add_member(&path) {
+            return Err(too_large(
+                place.location,
+                "El programa usa demasiados campos distintos de estructuras que van dentro de otras.",
+            ));
+        }
+
+        let field = self.member(&path);
 
         self.emit(Instruction::OffsetOf {
             target,
             structure,
             field,
         });
+        Ok(())
     }
 
     /// Llama a una función del programa, o a la que tenga una variable.

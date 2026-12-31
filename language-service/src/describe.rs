@@ -1,5 +1,6 @@
 //! Cómo se explica cada nombre, los del programa y los de las bibliotecas.
 
+use std::collections::HashMap;
 use std::fmt::Write;
 use std::ops::Range;
 
@@ -95,15 +96,53 @@ pub fn describe_name(reading: &Reading, name: &Name) -> String {
     }
 }
 
+/// Las estructuras que se miran, a lo más, para saber cuánto ocupa una con las que lleva dentro.
+const MAXIMUM_INNER: usize = 1000;
+
 /// Los bytes que ocupa una estructura. Nada, si algún campo no tiene todavía un tipo.
 fn measure(reading: &Reading, structure: &Name) -> Option<u32> {
-    let types: Vec<_> = structure
+    measure_with(reading, structure, &mut HashMap::new()).map(|(size, _)| size)
+}
+
+/// Lo que ocupa y de qué número es múltiplo su dirección. En `known` está lo que ya se midió y, sin medida, lo que se está
+/// midiendo: una que se lleva dentro a sí misma no se puede medir.
+fn measure_with(
+    reading: &Reading,
+    structure: &Name,
+    known: &mut HashMap<String, Option<(u32, u32)>>,
+) -> Option<(u32, u32)> {
+    if let Some(measure) = known.get(&structure.text) {
+        return *measure;
+    }
+    if known.len() > MAXIMUM_INNER {
+        return None;
+    }
+    known.insert(structure.text.clone(), None);
+
+    let fields: Vec<_> = structure
         .fields
         .iter()
-        .map(|&field| Type::from_name(&reading.name(field).value_type))
-        .collect::<Option<_>>()?;
+        .map(|&field| {
+            let written = &reading.name(field).value_type;
 
-    (!types.is_empty()).then(|| Layout::of(types).size)
+            match Type::from_name(written) {
+                Some(kind) => Some(kind.measure()),
+                None => {
+                    let inner = reading.structure_called(written)?;
+
+                    measure_with(reading, reading.name(inner), known)
+                }
+            }
+        })
+        .collect::<Option<_>>()?;
+    let measure = (!fields.is_empty()).then(|| {
+        let layout = Layout::of(fields);
+
+        (layout.size, layout.alignment)
+    });
+
+    known.insert(structure.text.clone(), measure);
+    measure
 }
 
 /// La estructura entera, como se declara, sin sus métodos.

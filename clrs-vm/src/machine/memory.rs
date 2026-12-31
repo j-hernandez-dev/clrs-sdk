@@ -252,6 +252,18 @@ impl<'a> Machine<'a> {
 
                 call.set(target, element);
             }
+            Instruction::PointToField {
+                target,
+                object,
+                field,
+                note: id,
+            } => {
+                let object = call.get(object).value();
+                let name = Name::Text(note(program, id).name);
+                let inner = self.heap.point_to_field(object, field, name)?;
+
+                call.set(target, inner);
+            }
             Instruction::AddressOfItem {
                 target,
                 array,

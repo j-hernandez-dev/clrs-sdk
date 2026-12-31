@@ -1,18 +1,18 @@
 //! Los usos de `nodo.campo` y de `nodo.Metodo()` que fallarían siempre. Una variable puede apuntar a una
 //! estructura u otra según el momento, así que lo demás se comprueba al ejecutar.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use catalog::Library;
-use catalog::memory::{self, OFFSET};
+use catalog::memory::{self, COPY, OFFSET};
 use catalog::standard::LENGTH;
 
 use super::calls::explain_method_arguments;
 use super::{is_function, missing_memory, variable_for, with_similar};
-use crate::ast::{Expression, ExpressionKind, Function, Name};
+use crate::ast::{Expression, ExpressionKind, Function, Name, Structure};
 use crate::errors::{Code, DeclaredKind, Error};
 use crate::location::{FileId, Location};
-use crate::semantics::symbols::{Names, SymbolId};
+use crate::semantics::symbols::{InnerStructure, Names, SymbolId};
 use crate::semantics::usages::{Parent, Usage, Usages};
 use crate::semantics::values::{Kinds, Values};
 use crate::text::{find_similar, suggest};
@@ -30,6 +30,12 @@ pub(crate) fn check(
         names,
         values,
         declarations: usages.declarations(names),
+        offsets: usages
+            .calls
+            .iter()
+            .filter_map(|usage| offset_place(names, usage))
+            .flat_map(fields_in)
+            .collect(),
     };
 
     errors.extend(
@@ -44,14 +50,14 @@ pub(crate) fn check(
             .iter()
             .filter_map(|usage| members.explain_call(usage)),
     );
+    errors.extend(
+        usages
+            .assigned
+            .iter()
+            .filter_map(|(target, value)| members.explain_whole(target, Some(value))),
+    );
     for usage in &usages.calls {
-        if let ExpressionKind::Call {
-            function,
-            arguments,
-        } = &usage.expression.kind
-            // De un argumento que falta avisa `calls`.
-            && let Some(field) = arguments.first()
-            && is_function(names, function, OFFSET)
+        if let Some(field) = offset_place(names, usage)
             && !members.is_field_of_structure(field)
         {
             errors.push(Error::new(
@@ -71,6 +77,29 @@ struct Members<'a> {
     values: &'a Values<'a>,
     /// Las declaraciones de cada función.
     declarations: HashMap<SymbolId, Vec<&'a Function>>,
+    /// Los campos de cada `Desplazamiento(Persona.nacimiento.dia)`, que salen de una estructura y no de un puntero.
+    offsets: HashSet<Location>,
+}
+
+/// Lo que recibe una llamada a `Desplazamiento`. De un argumento que falta avisa `calls`.
+fn offset_place<'a>(names: &Names<'_>, usage: &Usage<'a>) -> Option<&'a Expression> {
+    match &usage.expression.kind {
+        ExpressionKind::Call {
+            function,
+            arguments,
+        } if is_function(names, function, OFFSET) => arguments.first(),
+        _ => None,
+    }
+}
+
+/// De `Persona.nacimiento.dia`, dónde están él mismo y `Persona.nacimiento`.
+fn fields_in(place: &Expression) -> impl Iterator<Item = Location> {
+    std::iter::successors(Some(place), |place| match &place.kind {
+        ExpressionKind::Field { object, .. } => Some(object),
+        _ => None,
+    })
+    .filter(|place| matches!(place.kind, ExpressionKind::Field { .. }))
+    .map(|place| place.location)
 }
 
 impl<'a> Members<'a> {
@@ -101,12 +130,157 @@ impl<'a> Members<'a> {
             .filter(|&symbol| self.names.symbol(symbol).is(DeclaredKind::Structure))
     }
 
+    /// Si es un campo de una estructura, o de una que lleva dentro: `Persona.nacimiento.dia`.
     fn is_field_of_structure(&self, value: &Expression) -> bool {
-        matches!(
-            &value.kind,
-            ExpressionKind::Field { object, indexes, .. }
-                if indexes.is_empty() && self.structure_named(object).is_some()
-        )
+        match &value.kind {
+            ExpressionKind::Field {
+                object, indexes, ..
+            } => {
+                indexes.is_empty()
+                    && (self.structure_named(object).is_some()
+                        || self.is_field_of_structure(object))
+            }
+            _ => false,
+        }
+    }
+
+    fn starts_at_structure(&self, object: &Expression) -> bool {
+        match &object.kind {
+            ExpressionKind::Field { object, .. } => self.starts_at_structure(object),
+            _ => self.structure_named(object).is_some(),
+        }
+    }
+
+    /// La estructura que hay en `Persona`, o en `Persona.nacimiento`, dentro de `Desplazamiento`. Falla con el campo que no es
+    /// una.
+    fn structure_at(&self, place: &'a Expression) -> Result<Option<&'a Structure>, Error> {
+        let ExpressionKind::Field {
+            object,
+            field,
+            indexes,
+        } = &place.kind
+        else {
+            return Ok(self
+                .structure_named(place)
+                .filter(|&symbol| !self.is_ambiguous(Some(symbol)))
+                .and_then(|symbol| self.names.structure_of(symbol)));
+        };
+
+        // De lo que no es un campo de una estructura ya se avisa.
+        if !indexes.is_empty() {
+            return Ok(None);
+        }
+
+        let Some(own) = self.structure_at(object)?.and_then(|structure| {
+            structure
+                .fields
+                .iter()
+                .find(|own| own.name.text == field.text)
+        }) else {
+            // De un campo que no existe ya se avisa.
+            return Ok(None);
+        };
+
+        if memory::is_type(&own.value_type.text) {
+            return Err(Error::new(
+                Code::InvalidField,
+                format!(
+                    "«{place}» es de tipo «{}», que no tiene campos.",
+                    own.value_type.text
+                ),
+                field.location,
+            ));
+        }
+        Ok(self
+            .names
+            .at(own.value_type.location)
+            .and_then(|symbol| self.names.structure_of(symbol)))
+    }
+
+    /// Un campo de `Desplazamiento(Persona.nacimiento.dia)`.
+    fn explain_offset(&self, object: &'a Expression, field: &Name) -> Option<Error> {
+        let structure = match self.structure_at(object) {
+            Ok(structure) => structure?,
+            Err(problem) => return Some(problem),
+        };
+        let own: Vec<_> = structure
+            .fields
+            .iter()
+            .map(|field| field.name.text.as_str())
+            .collect();
+        let name = field.text.as_str();
+
+        if own.contains(&name) {
+            return None;
+        }
+
+        let is_method = self
+            .names
+            .at(structure.name.location)
+            .is_some_and(|symbol| {
+                self.names
+                    .methods_of(symbol)
+                    .any(|method| method.name == name)
+            });
+
+        Some(if is_method {
+            explain_method_of_structure(object, name, false)
+        } else {
+            let similar = find_similar(name, own);
+
+            explain_unknown_field(
+                field,
+                &format!("La estructura «{}» no", structure.name.text),
+                similar,
+            )
+        })
+    }
+
+    /// Las estructuras que puede ser lo que va antes de un punto, si es un campo que siempre es una que va dentro de otra, como
+    /// `p.nacimiento`.
+    fn inner_structures(&self, object: &Expression) -> Option<&[InnerStructure<'a>]> {
+        match &object.without_groups().kind {
+            ExpressionKind::Field { field, indexes, .. } if indexes.is_empty() => {
+                self.names.inner_structures(&field.text)
+            }
+            _ => None,
+        }
+    }
+
+    /// Por qué no se puede guardar un valor en una estructura que va dentro de otra: `p.nacimiento = q`.
+    fn explain_whole(&self, target: &Expression, value: Option<&Expression>) -> Option<Error> {
+        let (_, structure) = self.inner_structures(target)?.first()?;
+        let field = structure.fields.first()?;
+
+        // De un campo que no existe ya se avisa.
+        if let ExpressionKind::Field { object, field, .. } = &target.kind
+            && let Some(inner) = self.inner_structures(object)
+            && self.explain_inner(object, field, inner).is_some()
+        {
+            return None;
+        }
+
+        // Lo que se quiso guardar, si es algo de donde se puede copiar.
+        let source = value.filter(|value| {
+            matches!(
+                value.without_groups().kind,
+                ExpressionKind::Variable(_) | ExpressionKind::Field { .. }
+            )
+        });
+        let copy = source.map_or_else(
+            || COPY.to_owned(),
+            |source| format!("{COPY}({target}, {source}, 1)"),
+        );
+
+        Some(Error::new(
+            Code::InvalidField,
+            format!(
+                "«{target}» es una estructura «{}» entera. Se usa campo a campo, como en \
+                 «{target}.{}», y se copia con «{copy}».",
+                structure.name.text, field.name.text
+            ),
+            target.location,
+        ))
     }
 
     fn is_ambiguous(&self, symbol: Option<SymbolId>) -> bool {
@@ -137,35 +311,26 @@ impl<'a> Members<'a> {
             return explain_missing_library(usage, "es el campo de una estructura");
         }
 
+        if self.offsets.contains(&place) && self.starts_at_structure(object) {
+            return self.explain_offset(object, field);
+        }
+        // Se intenta usar la estructura como si fuera un puntero.
         if let Some(structure) = self.structure_named(object) {
             if self.is_ambiguous(Some(structure)) {
                 return None;
             }
 
-            let declaration = self
+            let has_own_field = self
                 .names
-                .structures
-                .iter()
-                .find(|(symbol, _)| *symbol == structure)?
-                .1;
-            let own: Vec<_> = declaration
+                .structure_of(structure)?
                 .fields
                 .iter()
-                .map(|field| field.name.text.as_str())
-                .collect();
+                .any(|field| field.name.text == name);
 
-            if has_method && !own.contains(&name) {
-                return Some(explain_method_of_structure(object, name, false));
-            }
-            // Lo que no es `Desplazamiento(Nodo.campo)` intenta usar la estructura como si fuera un puntero.
-            if !matches!(usage.parent, Parent::Argument { function, .. } if is_function(self.names, function, OFFSET))
-            {
-                return Some(explain_structure_as_pointer(object, name));
-            }
-            return (!own.contains(&name)).then(|| {
-                let similar = find_similar(name, own);
-
-                explain_unknown_field(field, &format!("La estructura «{object}» no"), similar)
+            return Some(if has_method && !has_own_field {
+                explain_method_of_structure(object, name, false)
+            } else {
+                explain_structure_as_pointer(object, name)
             });
         }
 
@@ -209,6 +374,17 @@ impl<'a> Members<'a> {
             });
         }
 
+        if let Some(inner) = self.inner_structures(object)
+            && let Some(problem) = self.explain_inner(object, field, inner)
+        {
+            return Some(problem);
+        }
+        if matches!(usage.parent, Parent::Read)
+            && let Some(problem) = self.explain_whole(usage.expression, None)
+        {
+            return Some(problem);
+        }
+
         // Tiene posiciones un puntero a otro bloque. Un carácter es una cadena: la suya se puede leer.
         let is_write = matches!(usage.parent, Parent::Target | Parent::Read);
         let kinds = self.values.of_field(name);
@@ -224,6 +400,32 @@ impl<'a> Members<'a> {
                 place,
             )
         })
+    }
+
+    /// Un campo que existe, pero no en la estructura que va dentro de otra: `p.nacimiento.edad`.
+    fn explain_inner(
+        &self,
+        object: &Expression,
+        field: &Name,
+        inner: &[InnerStructure<'a>],
+    ) -> Option<Error> {
+        let own: Vec<_> = inner
+            .iter()
+            .flat_map(|(_, structure)| &structure.fields)
+            .map(|field| field.name.text.as_str())
+            .collect();
+
+        if own.contains(&field.text.as_str()) {
+            return None;
+        }
+
+        let similar = find_similar(&field.text, own);
+
+        Some(explain_unknown_field(
+            field,
+            &describe_inner(object, inner),
+            similar,
+        ))
     }
 
     /// Por qué falla siempre la llamada a un método.
@@ -268,9 +470,35 @@ impl<'a> Members<'a> {
             ));
         }
         if has_method {
+            let inner = self.inner_structures(object);
+
+            if let Some(inner) = inner
+                && !inner.iter().any(|&(structure, _)| {
+                    self.names
+                        .methods_of(structure)
+                        .any(|method| method.name == name)
+                })
+            {
+                return Some(Error::new(
+                    Code::UnknownMethod,
+                    format!(
+                        "{} tiene el método «{name}».",
+                        describe_inner(object, inner)
+                    ),
+                    method.location,
+                ));
+            }
+
             let declarations: Vec<_> = self
                 .names
                 .methods_from(file, name)
+                .filter(|method| {
+                    inner.is_none_or(|inner| {
+                        inner
+                            .iter()
+                            .any(|&(structure, _)| structure == method.structure)
+                    })
+                })
                 .filter_map(|method| self.declarations.get(&method.symbol))
                 .flatten()
                 .copied()
@@ -358,6 +586,14 @@ impl<'a> Members<'a> {
             &structure.text,
             self.names.program.name(structure.location.file),
         )
+    }
+}
+
+/// Qué es una estructura que va dentro de otra, para decir lo que no tiene.
+fn describe_inner(object: &Expression, inner: &[InnerStructure<'_>]) -> String {
+    match inner {
+        [(_, only)] => format!("La estructura «{}» no", only.name.text),
+        _ => format!("«{}» no", object.without_groups()),
     }
 }
 

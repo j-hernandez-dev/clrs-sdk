@@ -180,7 +180,7 @@ impl Generator<'_> {
         target: Register,
         scratch: Option<Register>,
     ) -> Generated<()> {
-        let source = self.pointer(value, scratch)?;
+        let source = self.uncopied(value, scratch)?;
         let written = value.to_string();
 
         if purpose == Purpose::Result && self.is_local(value) {

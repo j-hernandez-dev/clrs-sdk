@@ -66,6 +66,8 @@ pub struct Fact {
     pub site: Option<Location>,
     /// De un préstamo, la variable que tiene el bloque, si se sabe que es su dueña.
     pub owner: Option<SymbolId>,
+    /// Si apunta a una estructura que va dentro de otra, y no a un bloque entero.
+    pub is_inner: bool,
     pub is_null: bool,
     /// Si puede valer NULO.
     pub is_nullable: bool,
@@ -79,6 +81,7 @@ pub const UNKNOWN: Fact = Fact {
     ownership: None,
     site: None,
     owner: None,
+    is_inner: false,
     is_null: false,
     is_nullable: true,
     ended: None,
@@ -115,6 +118,7 @@ impl Fact {
             ownership: self.ownership.filter(|_| self.ownership == other.ownership),
             site: self.site.filter(|_| self.site == other.site),
             owner: self.owner.filter(|_| self.owner == other.owner),
+            is_inner: self.is_inner && other.is_inner,
             is_null: self.is_null,
             is_nullable: self.is_nullable || other.is_nullable,
             ended: match (self.ended, other.ended) {
@@ -138,6 +142,7 @@ impl Fact {
             && self.ownership == other.ownership
             && self.site == other.site
             && self.owner == other.owner
+            && self.is_inner == other.is_inner
             && ending(self) == ending(other)
     }
 }

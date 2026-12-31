@@ -149,9 +149,17 @@ pub(crate) struct Names<'a> {
     pub(crate) function_scopes: HashMap<Location, ScopeId>,
     /// Las estructuras, en el orden en que se declaran.
     pub structures: Vec<(SymbolId, &'a Structure)>,
+    /// Las mismas, cada una después de las que lleva dentro.
+    pub nested_order: Vec<InnerStructure<'a>>,
+    /// Los nombres de los campos que son otra estructura, que va dentro. De cada uno, cuáles puede ser, o nada si en alguna
+    /// parte del programa hay otro que se llama igual y es de otro tipo.
+    pub inner_fields: HashMap<&'a str, Option<Vec<InnerStructure<'a>>>>,
     /// Los métodos de cada estructura.
     pub methods: Vec<Method<'a>>,
 }
+
+/// Una estructura que va dentro de otra.
+pub(crate) type InnerStructure<'a> = (SymbolId, &'a Structure);
 
 /// Un método, por la estructura a la que pertenece.
 #[derive(Debug, Clone, Copy)]
@@ -182,6 +190,8 @@ impl<'a> Names<'a> {
             found: HashMap::new(),
             function_scopes: HashMap::new(),
             structures: Vec::new(),
+            nested_order: Vec::new(),
+            inner_fields: HashMap::new(),
             methods: Vec::new(),
         };
 
@@ -400,6 +410,24 @@ impl<'a> Names<'a> {
     pub fn structure(&self, name: &str, file: FileId) -> Option<SymbolId> {
         self.own(Self::PROGRAM, name)
             .filter(|&id| self.symbol(id).is(DeclaredKind::Structure) && self.is_visible(id, file))
+    }
+
+    /// Si un campo que se llama así puede ser otra estructura, que va dentro.
+    pub fn may_be_inner(&self, field: &str) -> bool {
+        self.inner_fields.contains_key(field)
+    }
+
+    /// Las estructuras que puede ser un campo que se llama así, si en todo el programa es siempre una que va dentro de otra.
+    pub fn inner_structures(&self, field: &str) -> Option<&[InnerStructure<'a>]> {
+        self.inner_fields.get(field)?.as_deref()
+    }
+
+    /// La declaración de una estructura.
+    pub fn structure_of(&self, structure: SymbolId) -> Option<&'a Structure> {
+        self.structures
+            .iter()
+            .find(|(symbol, _)| *symbol == structure)
+            .map(|(_, structure)| *structure)
     }
 
     /// Las estructuras que puede usar un archivo.

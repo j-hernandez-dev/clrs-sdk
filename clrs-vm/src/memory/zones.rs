@@ -7,7 +7,7 @@ use catalog::memory::{COMPARE, COPY, FILL, FIND, MOVE, Type};
 use super::access::Item;
 use super::errors::{choose_how, count_elements, describe_count};
 use super::pointers::Pointer;
-use super::types::Part;
+use super::types::Datum;
 use super::{Checked, Memory, Name};
 use crate::heap::Heap;
 use crate::value::{Packed, Value};
@@ -148,14 +148,14 @@ impl Memory {
         let start = self.start_of(pointer);
 
         for element in 0..count {
-            for part in kind.parts.iter().filter(|part| part.kind == Type::Pointer) {
-                let address = start + element * kind.size + part.offset;
+            for datum in kind.data.iter().filter(|datum| datum.kind == Type::Pointer) {
+                let address = start + element * kind.size + datum.offset;
 
                 if self.is_owner_link(self.bytes.link(address)) {
                     let what = if kind.simple.is_some() {
                         "el elemento".to_owned()
                     } else {
-                        format!("el campo «{}» del elemento", self.types.member(part.name))
+                        format!("el campo «{}» del elemento", self.data_name(pointer, datum))
                     };
 
                     return Err(format!(
@@ -209,7 +209,7 @@ impl Memory {
     /// Lo mismo, si cada elemento tiene algún puntero.
     fn copy_elements(&mut self, target: &Pointer, to: u32, from: u32, count: u32) -> Checked<()> {
         let kind = self.kind_of(target);
-        let (size, parts) = (kind.size, kind.parts.clone());
+        let (size, data) = (kind.size, kind.data.clone());
         // Dentro del mismo bloque, el orden evita leer lo que ya se escribió.
         let elements = || {
             let is_forward = to <= from;
@@ -219,19 +219,19 @@ impl Memory {
         let mut replaced = Vec::new();
 
         for element in elements() {
-            for part in parts.iter().filter(|part| part.kind != Type::Pointer) {
-                let offset = element + part.offset;
+            for datum in data.iter().filter(|datum| datum.kind != Type::Pointer) {
+                let offset = element + datum.offset;
 
                 self.bytes
-                    .copy_bytes(to + offset, from + offset, part.kind.size());
+                    .copy_bytes(to + offset, from + offset, datum.kind.size());
             }
         }
         for element in elements() {
-            for part in &parts {
-                let offset = element + part.offset;
+            for datum in &data {
+                let offset = element + datum.offset;
                 let has_value = self.bytes.has_value(from + offset);
 
-                if part.kind == Type::Pointer {
+                if datum.kind == Type::Pointer {
                     let previous = self.bytes.link(to + offset);
 
                     self.require_replacing(previous)?;
@@ -253,26 +253,32 @@ impl Memory {
         Ok(())
     }
 
-    /// Una parte de un elemento de una zona ya comprobada.
-    fn load_part(
+    /// Cómo se llega a un dato de la estructura a la que apunta un puntero.
+    fn data_name(&self, pointer: &Pointer, datum: &Datum) -> String {
+        self.types
+            .path_to(self.kind_number(pointer), datum.offset, None)
+    }
+
+    /// Un dato de un elemento de una zona ya comprobada.
+    fn load_datum(
         &self,
         pointer: &Pointer,
         start: u32,
         step: u32,
-        part: &Part,
+        datum: &Datum,
         name: &str,
     ) -> Checked<Item> {
         let kind = self.kind_of(pointer);
-        let address = start + step * kind.size + part.offset;
+        let address = start + step * kind.size + datum.offset;
 
-        self.load_item(pointer, part.kind, address).ok_or_else(|| {
+        self.load_item(pointer, datum.kind, address).ok_or_else(|| {
             let position = format!("{} de su bloque", pointer.index + i64::from(step));
             let what = if kind.simple.is_some() {
                 format!("un elemento sin valor: el {position}")
             } else {
                 format!(
                     "un campo sin valor: «{}», del elemento {position}",
-                    self.types.member(part.name)
+                    self.data_name(pointer, datum)
                 )
             };
 
@@ -318,10 +324,10 @@ impl Memory {
 
         for step in 0..count {
             self.work += 1;
-            for part in &self.kind_of(&left).parts {
+            for datum in &self.kind_of(&left).data {
                 let result = self.order(
-                    &self.load_part(&left, first, step, part, COMPARE)?,
-                    &self.load_part(&right, second, step, part, COMPARE)?,
+                    &self.load_datum(&left, first, step, datum, COMPARE)?,
+                    &self.load_datum(&right, second, step, datum, COMPARE)?,
                 );
 
                 if result.is_ne() {
@@ -388,7 +394,7 @@ impl Heap {
         self.memory.require_simple(&pointer, FIND)?;
 
         let kind = self.memory.kind_of(&pointer);
-        let (part, simple) = (kind.parts[0], kind.simple.expect("ya se comprobó"));
+        let (datum, simple) = (kind.data[0], kind.simple.expect("ya se comprobó"));
         let wanted = self.require_fitting(simple, value)?;
 
         if self.memory.is_owned(&pointer) {
@@ -400,7 +406,9 @@ impl Heap {
         for step in 0..count {
             self.memory.work += 1;
 
-            let item = self.memory.load_part(&pointer, start, step, &part, FIND)?;
+            let item = self
+                .memory
+                .load_datum(&pointer, start, step, &datum, FIND)?;
 
             if self.memory.order(&item, &wanted).is_eq() {
                 return self

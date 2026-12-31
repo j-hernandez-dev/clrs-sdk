@@ -135,8 +135,8 @@ Todo parte de un `Document`: un texto analizado con los archivos que incluye. De
 - **La del compilador**, que da los errores y a qué se refiere cada nombre. Sirve para navegar, cambiar nombres y avisar. No
   existe si hay un error de sintaxis.
 - **La de `reading`**, que mira sólo los símbolos y la sangría, y responde igual con errores. Es la de las sugerencias, las
-  explicaciones y los colores. También deduce a qué estructuras puede apuntar cada variable, para ofrecer sólo sus campos, y qué
-  devuelve cada función.
+  explicaciones y los colores. También deduce a qué estructuras puede apuntar cada variable, y cuál va dentro de otra, para ofrecer sólo
+  sus campos, y qué devuelve cada función.
 
 | Archivos de `language-service` | Qué hacen |
 | --- | --- |

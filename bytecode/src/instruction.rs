@@ -341,6 +341,8 @@ instructions! {
     PointToCell = "apuntar_a_celda" { target: Register, array: Operand, first: Register, count: Count, note: NoteId }
     /// Lo mismo en `(*puntero).campo`.
     PointBehind = "apuntar_al_destino" { target: Register, pointer: Operand, note: NoteId }
+    /// Lo mismo en `nodo.campo.campo`: un puntero a la estructura que lleva dentro, o el que esté guardado en ese campo.
+    PointToField = "apuntar_a_campo" { target: Register, object: Operand, field: MemberId, note: NoteId }
     /// `Direccion(nombre[índice])`.
     AddressOfItem = "direccion_de_posicion" { target: Register, array: Operand, index: Operand, note: NoteId }
     /// `Direccion(nombre[fila][columna]…)`.

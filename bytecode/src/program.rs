@@ -89,7 +89,8 @@ pub enum Constant {
 pub struct Structure {
     /// Su nombre en `texts`.
     pub name: TextId,
-    /// Sus campos, con su tipo, en el orden en que se declaran. Tiene al menos uno.
+    /// Sus campos, con su tipo, en el orden en que se declaran. Tiene al menos uno. El de otra estructura la lleva dentro, y
+    /// ésa va antes en el programa: así ninguna se contiene a sí misma.
     pub fields: Vec<(MemberId, TypeId)>,
     /// Sus métodos, en el orden en que se declaran.
     pub methods: Vec<(MemberId, FunctionId)>,
@@ -268,6 +269,11 @@ impl TypeId {
             .checked_add(Self::LIBRARY)
             .map(Self)
     }
+
+    /// El lugar en el programa de la estructura que es. Nada, si es un tipo de la biblioteca.
+    pub fn structure_index(self) -> Option<usize> {
+        self.0.checked_sub(Self::LIBRARY).map(usize::from)
+    }
 }
 
 impl Function {
@@ -278,6 +284,35 @@ impl Function {
 }
 
 impl Program {
+    /// Cuántos campos pueden tener entre todas sus estructuras, contando en cada una los de las que lleva dentro.
+    pub const MAXIMUM_FIELDS: u32 = 1_000_000;
+
+    /// Si ninguna estructura lleva dentro otra que no va antes, y no tienen demasiados campos.
+    pub(crate) fn has_valid_fields(&self) -> bool {
+        let mut counts: Vec<usize> = Vec::with_capacity(self.structures.len());
+        let mut total = 0;
+
+        for structure in &self.structures {
+            let mut count = 0;
+
+            for (_, kind) in &structure.fields {
+                count += match kind.structure_index() {
+                    None => 1,
+                    Some(inner) => match counts.get(inner) {
+                        Some(&inner) => inner,
+                        None => return false,
+                    },
+                };
+                if total + count > Self::MAXIMUM_FIELDS as usize {
+                    return false;
+                }
+            }
+            total += count;
+            counts.push(count);
+        }
+        true
+    }
+
     pub(crate) fn name_of(&self, function: usize) -> &str {
         &self.texts[self.functions[function].name.0 as usize]
     }

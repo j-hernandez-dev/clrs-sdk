@@ -61,24 +61,26 @@ impl Memory {
     }
 
     /// Un campo de la estructura a la que apunta un puntero.
-    fn locate_field(&self, pointer: &Pointer, field: MemberId) -> Option<(u32, usize, Part)> {
-        // Lo que está fuera de su bloque, o ya es un campo, no apunta a una estructura.
-        if !matches!(pointer.detail, Detail::Inside | Detail::Stored(_))
-            || self.ending_of(pointer).is_some()
-        {
+    fn locate_field(&self, pointer: &Pointer, field: MemberId) -> Option<(u32, Part)> {
+        if !self.is_on_element(pointer) {
             return None;
         }
 
-        let kind = self.kind_of(pointer);
-        let part = *kind.field(field)?;
-        let position = kind
-            .parts
-            .iter()
-            .position(|other| other.name == field)
-            .expect("ya se encontró");
+        let part = *self.kind_of(pointer).field(field)?;
         let start = u32::try_from(self.address_of(pointer)).expect("está dentro de la memoria");
 
-        Some((start + part.offset, position, part))
+        Some((start + part.offset, part))
+    }
+
+    /// Si apunta a algo que se puede usar: un elemento de su bloque o un campo de uno.
+    fn is_on_element(&self, pointer: &Pointer) -> bool {
+        let is_inside = match pointer.detail {
+            Detail::Inside | Detail::Stored(_) => true,
+            Detail::Field(_) => pointer.index == 0,
+            Detail::Outside | Detail::Left(_) => false,
+        };
+
+        is_inside && self.ending_of(pointer).is_none()
     }
 
     // ---- Punteros guardados en la memoria
@@ -361,6 +363,14 @@ impl Memory {
 
     /// Un elemento de un puntero, que ya se sabe que existe.
     fn element(&self, pointer: &Pointer, address: u32) -> Pointer {
+        if Self::is_field(pointer) {
+            return Pointer {
+                index: 0,
+                own: None,
+                ..*pointer
+            };
+        }
+
         let start = self.blocks.get(pointer.block).address;
         let size = self.origin_of(pointer).size;
 
@@ -593,11 +603,11 @@ impl Heap {
         object: Value,
         field: MemberId,
         name: Name<'_>,
-    ) -> Checked<(Pointer, u32, usize, Part)> {
+    ) -> Checked<(Pointer, u32, Part)> {
         if let Some(pointer) = self.memory.view(object)
-            && let Some((address, position, part)) = self.memory.locate_field(&pointer, field)
+            && let Some((address, part)) = self.memory.locate_field(&pointer, field)
         {
-            return Ok((pointer, address, position, part));
+            return Ok((pointer, address, part));
         }
         Err(self.explain_field(object, field, name))
     }
@@ -605,7 +615,9 @@ impl Heap {
     /// Por qué no se puede usar un campo. `owner` es lo que va antes del punto, como se escribió; puede ser `(*p)`.
     fn explain_field(&self, object: Value, field: MemberId, owner: Name<'_>) -> String {
         let name = owner.plain();
-        let field_name = self.memory.types.member(field);
+        let path = self.memory.types.member(field);
+        // De `p.nacimiento.dia`, a lo que apunta `p` le falta el primero.
+        let field_name = path.split('.').next().unwrap_or(path);
 
         if matches!(object, Value::Null | Value::Unset) {
             return format!(
@@ -635,27 +647,113 @@ impl Heap {
                 "«{name}» apunta a un elemento de «{}», que no tiene campos.",
                 kind.name
             ),
-            None if kind.field(field).is_none() => format!(
-                "«{name}» apunta a una estructura «{}», que no tiene el campo «{field_name}». Tiene {}.",
-                kind.name,
-                self.memory.types.list_fields(kind)
-            ),
-            None => self.memory.explain_outside(
-                &pointer,
-                Name::Text(&name),
-                &format!("{owner}.{field_name}"),
-            ),
+            None => match self.memory.types.follow(kind.own_fields(), path) {
+                Err((None, _)) => format!(
+                    "«{name}» apunta a una estructura «{}», que no tiene el campo «{field_name}». Tiene {}.",
+                    kind.name,
+                    self.memory.types.list_fields(kind)
+                ),
+                Err((Some(inner), missing)) => {
+                    self.explain_inner_field(&owner, path, inner, missing)
+                }
+                Ok(_) => self.memory.explain_outside(
+                    &pointer,
+                    Name::Text(&name),
+                    &format!("{owner}.{path}"),
+                ),
+            },
         }
+    }
+
+    /// Lo mismo, si lo que falta está en una estructura que va dentro de otra. `path` es el camino entero.
+    fn explain_inner_field(
+        &self,
+        owner: &Name<'_>,
+        path: &str,
+        inner: Part,
+        missing: &str,
+    ) -> String {
+        let types = &self.memory.types;
+        let kind = types.get(inner.kind);
+        // Lo que va antes del nombre que falta.
+        let start = missing.as_ptr().addr() - path.as_ptr().addr();
+        let place = format!("{owner}.{}", path[..start].trim_end_matches('.'));
+
+        if inner.simple.is_some() {
+            format!("«{place}» es de tipo «{}», que no tiene campos.", kind.name)
+        } else {
+            format!(
+                "«{place}» es una estructura «{}», que no tiene el campo «{missing}». Tiene {}.",
+                kind.name,
+                types.list_fields(kind)
+            )
+        }
+    }
+
+    /// Lo que se obtiene de un campo que es otra estructura: un puntero a esa parte del bloque.
+    fn point_to_part(&mut self, pointer: Pointer, address: u32, part: Part) -> Value {
+        self.memory.pointer_value(Pointer {
+            index: 0,
+            detail: Detail::Field(Field {
+                address,
+                kind: part.kind,
+            }),
+            own: None,
+            ..pointer
+        })
+    }
+
+    /// Lo que va antes del punto en `nombre.campo.campo`: si el campo es otra estructura, un puntero a ella, aunque el bloque
+    /// tenga propiedad, porque no se guarda en ningún sitio. Si no, lo que haya en él.
+    pub fn point_to_field(
+        &mut self,
+        object: Value,
+        field: MemberId,
+        name: Name<'_>,
+    ) -> Checked<Value> {
+        let (pointer, address, part) = self.locate_part(object, field, name)?;
+
+        if part.simple.is_some() {
+            return self.read_field(object, field, name);
+        }
+        self.memory.require_active(&pointer, name)?;
+        Ok(self.point_to_part(pointer, address, part))
+    }
+
+    /// Un campo que es otra estructura no se escribe ni se transfiere de una vez.
+    pub(super) fn require_simple_part(
+        &self,
+        part: &Part,
+        field: MemberId,
+        name: Name<'_>,
+    ) -> Checked<Type> {
+        part.simple.ok_or_else(|| {
+            let label = format!("{name}.{}", self.memory.types.member(field));
+
+            self.memory.explain_structure(part.kind, &label)
+        })
     }
 
     /// `nombre.campo`
     pub fn read_field(&mut self, object: Value, field: MemberId, name: Name<'_>) -> Checked<Value> {
-        let (pointer, address, _, part) = self.locate_part(object, field, name)?;
+        if let Some(value) = self.memory.quick_inner_field(object.into(), field) {
+            return Ok(value.value());
+        }
+
+        let (pointer, address, part) = self.locate_part(object, field, name)?;
 
         if self.memory.is_owned(&pointer) {
             self.memory.guard(&pointer, false, name)?;
         }
-        if let Some(item) = self.memory.load_item(&pointer, part.kind, address) {
+
+        let Some(kind) = part.simple else {
+            if self.memory.is_owned(&pointer) {
+                return Err(self.explain_loose_part(&pointer, field, name));
+            }
+            return Ok(self.point_to_part(pointer, address, part));
+        };
+
+        if let Some(item) = self.memory.load_item(&pointer, kind, address) {
             return Ok(self.item_value(item));
         }
 
@@ -677,12 +775,36 @@ impl Heap {
         value: Packed,
         name: Name<'_>,
     ) -> Checked<()> {
-        let (pointer, address, _, part) = self.locate_part(object, field, name)?;
+        if self.memory.quick_inner_store(object.into(), field, value) {
+            return Ok(());
+        }
+
+        let (pointer, address, part) = self.locate_part(object, field, name)?;
 
         if self.memory.is_owned(&pointer) {
             self.memory.guard(&pointer, true, name)?;
         }
-        self.store_item(pointer.block, part.kind, address, value)
+
+        let kind = self.require_simple_part(&part, field, name)?;
+
+        self.store_item(pointer.block, kind, address, value)
+    }
+
+    /// Por qué no se da un puntero a un campo de un bloque con propiedad.
+    fn explain_loose_part(&self, pointer: &Pointer, field: MemberId, name: Name<'_>) -> String {
+        let types = &self.memory.types;
+        let path = format!("{name}.{}", types.member(field));
+        let part = self.memory.kind_of(pointer).field(field);
+        // De una estructura, lo que se usa son sus campos.
+        let instead = match part {
+            Some(part) if part.simple.is_none() => format!(
+                "Usa sus campos, como en «{path}.{}»",
+                types.path_to(part.kind, 0, None)
+            ),
+            _ => format!("Usa «{path}» directamente"),
+        };
+
+        self.memory.explain_loose(pointer, name, Some(instead))
     }
 
     /// `Direccion(nombre.campo)`
@@ -692,32 +814,18 @@ impl Heap {
         field: MemberId,
         name: Name<'_>,
     ) -> Checked<Value> {
-        let (pointer, address, position, _) = self.locate_part(object, field, name)?;
+        let (pointer, address, part) = self.locate_part(object, field, name)?;
 
         if self.memory.is_owned(&pointer) {
-            let instead = format!(
-                "Usa «{name}.{}» directamente",
-                self.memory.types.member(field)
-            );
-
-            return Err(self.memory.explain_loose(&pointer, name, Some(instead)));
+            return Err(self.explain_loose_part(&pointer, field, name));
         }
-
-        let part = u16::try_from(position).expect("una estructura no tiene tantos campos");
-
-        Ok(self.memory.pointer_value(Pointer {
-            index: 0,
-            detail: Detail::Field(Field { address, part }),
-            own: None,
-            ..pointer
-        }))
+        Ok(self.point_to_part(pointer, address, part))
     }
 
     /// La función de un método, que tiene la estructura a la que apunta un puntero.
     pub fn find_method(&self, object: Value, method: MemberId, owner: Name<'_>) -> Checked<u32> {
         if let Some(pointer) = self.memory.view(object)
-            && matches!(pointer.detail, Detail::Inside | Detail::Stored(_))
-            && self.memory.ending_of(&pointer).is_none()
+            && self.memory.is_on_element(&pointer)
             && let Some(function) = self.memory.kind_of(&pointer).method(method)
         {
             return Ok(function);

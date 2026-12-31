@@ -12,6 +12,7 @@ use super::blocks::{Origin, Record};
 use super::bytes::Loaded;
 use super::loans::LoanRef;
 use super::pointers::{Cause, Detail, Ending, Holder, Link};
+use super::types::Part;
 use crate::value::{BlockRef, Packed, Plain, Value};
 
 /// Un bloque que se puede usar con un puntero, y el elemento al que apunta.
@@ -54,19 +55,54 @@ impl Memory {
         };
         let record = self.blocks.get(plain.block);
         let origin = self.blocks.origin(record.origin);
-        let is_allowed = record.is_alive()
+
+        self.is_allowed(record, origin, (plain.block, loan), is_write)
+            .then_some(Open {
+                plain,
+                loan,
+                record,
+                origin,
+            })
+    }
+
+    /// Si un bloque existe y se puede leer, o también cambiar, con el préstamo por el que se llega a él.
+    #[inline]
+    fn is_allowed(
+        &self,
+        record: &Record,
+        origin: &Origin,
+        (block, loan): (BlockRef, Option<LoanRef>),
+        is_write: bool,
+    ) -> bool {
+        record.is_alive()
             && (!origin.is_owned
                 || match loan {
                     None => self.loans.are_none_active() || !record.may_be_lent(is_write),
-                    Some(loan) => self.loans.allows(&self.blocks, loan, plain.block, is_write),
-                });
+                    Some(loan) => self.loans.allows(&self.blocks, loan, block, is_write),
+                })
+    }
 
-        is_allowed.then_some(Open {
-            plain,
-            loan,
-            record,
-            origin,
-        })
+    /// Un campo de la estructura que va dentro de otra, si es ahí adonde apunta un puntero: su bloque, su dirección, qué campo
+    /// es y el préstamo con el que se llega.
+    fn open_inner(
+        &self,
+        object: Packed,
+        field: MemberId,
+        is_write: bool,
+    ) -> Option<(BlockRef, u32, Part, Option<LoanRef>)> {
+        let pointer = self.pointers.get(object.as_tracked()?.0);
+        let inner = pointer.field().filter(|_| pointer.index == 0)?;
+        let part = *self.types.get(inner.kind).field(field)?;
+        let record = self.blocks.get(pointer.block);
+        let origin = self.blocks.origin(record.origin);
+        let way = (pointer.block, pointer.loan);
+
+        (!pointer.is_weak && self.is_allowed(record, origin, way, is_write)).then_some((
+            pointer.block,
+            inner.address + part.offset,
+            part,
+            pointer.loan,
+        ))
     }
 
     /// Un puntero del almacén que está en un elemento de su bloque, y su préstamo.
@@ -102,6 +138,13 @@ impl Memory {
         self.quick_element_field(object, 0.0, field)
     }
 
+    /// Lo mismo si `nodo` apunta a una estructura que va dentro de otra. Está fuera del camino más corto para no alargarlo.
+    pub(super) fn quick_inner_field(&self, object: Packed, field: MemberId) -> Option<Packed> {
+        let (_, address, part, loan) = self.open_inner(object, field, false)?;
+
+        self.quick_load(part.simple?, address, loan)
+    }
+
     /// `nombre[índice].campo`.
     #[inline]
     pub fn quick_element_field(
@@ -114,7 +157,7 @@ impl Memory {
         let part = self.types.get(open.origin.kind).field(field)?;
         let (address, _) = open.element(index)?;
 
-        self.quick_load(part.kind, address + part.offset, open.loan)
+        self.quick_load(part.simple?, address + part.offset, open.loan)
     }
 
     #[inline]
@@ -161,9 +204,32 @@ impl Memory {
         ) else {
             return false;
         };
-        let (block, kind, address) = (open.plain.block, part.kind, address + part.offset);
+        let Some(kind) = part.simple else {
+            return false;
+        };
+        let (block, address) = (open.plain.block, address + part.offset);
 
         self.quick_store(block, kind, address, value)
+    }
+
+    /// Lo mismo si `nodo` apunta a una estructura que va dentro de otra.
+    pub(super) fn quick_inner_store(
+        &mut self,
+        object: Packed,
+        field: MemberId,
+        value: Packed,
+    ) -> bool {
+        match self.open_inner(object, field, true) {
+            Some((
+                block,
+                address,
+                Part {
+                    simple: Some(kind), ..
+                },
+                _,
+            )) => self.quick_store(block, kind, address, value),
+            _ => false,
+        }
     }
 
     #[inline]
@@ -272,7 +338,7 @@ impl Memory {
         let part = self.types.get(open.origin.kind).field(field)?;
         let address = open.element(0.0)?.0 + part.offset;
 
-        match self.bytes.load(part.kind, address)? {
+        match self.bytes.load(part.simple?, address)? {
             Loaded::Pointer(Link::Null) => Some(Packed::NULL),
             Loaded::Pointer(Link::Plain(plain)) if self.can_move(plain.block) => {
                 let taken = Plain::new(plain.block, plain.index)?;

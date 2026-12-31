@@ -266,7 +266,7 @@ impl<'a> Generator<'a> {
             return self.assign(self.symbol_at(target.location), value);
         }
 
-        let purpose = Purpose::Place(holder_of(target));
+        let purpose = Purpose::Place(holder_of(self.names, target));
 
         self.write_place(target, |generator| generator.stored(value, purpose, None))
     }

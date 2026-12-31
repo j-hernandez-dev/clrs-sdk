@@ -301,6 +301,7 @@ impl<'a> Flow<'a> {
             }
             StatementKind::Return(value) => {
                 let fact = self.read(value, state, Use::Store);
+                let fact = self.check_loose(value, fact, state);
 
                 if let Some(owner) = fact.owner {
                     let name = self.index.symbol(owner).name.clone();
@@ -473,7 +474,11 @@ impl<'a> Flow<'a> {
                 field,
                 indexes,
             } => {
-                self.member(object, field, indexes, state, Access::Read);
+                let owner = self.member(object, field, indexes, state, Access::Read);
+
+                if indexes.is_empty() {
+                    return self.inner_structure(owner, &field.text);
+                }
                 self.read_all(indexes, state);
             }
             ExpressionKind::Number { .. }
@@ -518,7 +523,7 @@ impl<'a> Flow<'a> {
         let fact = self.read(value, state, Use::Store);
         let source = value.without_groups();
         let ExpressionKind::Variable(name) = &source.kind else {
-            return fact;
+            return self.check_loose(source, fact, state);
         };
         let Some(ownership) = fact
             .ownership
@@ -532,6 +537,38 @@ impl<'a> Flow<'a> {
                 name: name.clone(),
                 is_shared: ownership == Ownership::Shared,
                 is_place,
+            },
+            source.location,
+            state,
+        );
+        Fact {
+            held: fact.held,
+            ..UNKNOWN
+        }
+    }
+
+    /// `f = p.nacimiento`, si `nacimiento` va dentro de `p` y su bloque tiene dueño: el puntero podría quedar después de él.
+    fn check_loose(&mut self, value: &Expression, fact: Fact, state: &State) -> Fact {
+        let source = value.without_groups();
+        let ExpressionKind::Field { object, .. } = &source.kind else {
+            return fact;
+        };
+        let Some(ownership) = fact
+            .ownership
+            .filter(|ownership| fact.is_inner && *ownership != Ownership::Manual)
+        else {
+            return fact;
+        };
+        let first = fact
+            .held
+            .and_then(|held| self.fields_of(held).first())
+            .map_or_else(String::new, |field| format!(".{}", field.name.text));
+
+        self.report(
+            Kind::LooseField {
+                owner: object.without_groups().to_string(),
+                example: format!("{source}{first}"),
+                is_loan: matches!(ownership, Ownership::ReadLoan | Ownership::WriteLoan),
             },
             source.location,
             state,
@@ -675,7 +712,39 @@ impl<'a> Flow<'a> {
 
                 Fact { held, ..UNKNOWN }
             }
+            // La que va dentro de otra está en su mismo bloque: cambiarla es cambiarlo.
+            ExpressionKind::Field {
+                object,
+                field,
+                indexes,
+            } if indexes.is_empty() => {
+                let access = if self.field_types(None, &field.text).iter().any(is_structure) {
+                    access
+                } else {
+                    Access::Read
+                };
+                let owner = self.member(object, field, indexes, state, access);
+
+                self.inner_structure(owner, &field.text)
+            }
             _ => self.target(inside, state, access),
+        }
+    }
+
+    /// Lo que se sabe de un campo que es una estructura que va dentro de otra. De los demás campos no se sabe nada.
+    fn inner_structure(&self, owner: Fact, field: &str) -> Fact {
+        let kinds = self.field_types(owner.held, field);
+
+        match kinds.split_first() {
+            Some((first, others)) if kinds.iter().all(is_structure) => Fact {
+                held: others.iter().all(|other| other == first).then_some(*first),
+                ownership: owner.ownership,
+                site: owner.site,
+                is_inner: true,
+                is_nullable: false,
+                ..UNKNOWN
+            },
+            _ => UNKNOWN,
         }
     }
 
@@ -865,7 +934,13 @@ impl<'a> Flow<'a> {
         own.into_iter()
             .flat_map(|structure| &structure.fields)
             .filter(|field| field.name.text == name)
-            .filter_map(|field| Type::from_name(&field.value_type.text).map(Held::Type))
+            .filter_map(|field| {
+                let kind = &field.value_type;
+
+                Type::from_name(&kind.text)
+                    .map(Held::Type)
+                    .or_else(|| self.symbol_at(kind.location).map(Held::Structure))
+            })
             .collect()
     }
 
@@ -966,6 +1041,9 @@ impl<'a> Flow<'a> {
                 let fact = self.received(first, state);
 
                 self.read_all(rest, state);
+                if self.rejects_inner(name, first, &fact, state) {
+                    return UNKNOWN;
+                }
                 end(variable, &fact, Cause::Resized, place, state);
                 reserve(
                     state,
@@ -980,6 +1058,11 @@ impl<'a> Flow<'a> {
             }
             memory::CLONE | memory::SHARE | memory::WEAKEN => {
                 let fact = self.received(first, state);
+
+                if self.rejects_inner(name, first, &fact, state) {
+                    return UNKNOWN;
+                }
+
                 let ownership = match name {
                     memory::CLONE => fact.ownership.filter(|ownership| ownership.is_owner()),
                     memory::SHARE => Some(Ownership::Shared),
@@ -996,6 +1079,11 @@ impl<'a> Flow<'a> {
             }
             memory::LEND | memory::LEND_MUTABLE => {
                 let fact = self.received(first, state);
+
+                if self.rejects_inner(name, first, &fact, state) {
+                    return UNKNOWN;
+                }
+
                 let is_owner = fact.ownership == Some(Ownership::Owned);
 
                 Fact {
@@ -1026,10 +1114,14 @@ impl<'a> Flow<'a> {
                         !symbol.is(DeclaredKind::Structure) && !memory::is_type(&symbol.name)
                     });
 
-                if is_block {
-                    self.target(first, state, Access::Read);
+                let fact = if is_block {
+                    self.target(first, state, Access::Read)
                 } else {
-                    self.read(first, state, Use::Read);
+                    self.read(first, state, Use::Read)
+                };
+
+                if matches!(name, memory::SIZE | memory::COUNT_OWNERS) {
+                    self.rejects_inner(name, first, &fact, state);
                 }
                 self.read_all(rest, state);
                 UNKNOWN
@@ -1077,7 +1169,7 @@ impl<'a> Flow<'a> {
 
         let fact = self.read(value, state, Use::Read);
 
-        if !fact.is_null {
+        if !fact.is_null && !self.rejects_inner(memory::RELEASE, value, &fact, state) {
             let cause = if fact.ownership == Some(Ownership::Shared) {
                 Cause::Left
             } else {
@@ -1088,20 +1180,49 @@ impl<'a> Flow<'a> {
         }
     }
 
+    /// Avisa si una función que necesita un bloque entero recibe una estructura que va dentro de otra.
+    fn rejects_inner(
+        &mut self,
+        function: &str,
+        value: &Expression,
+        fact: &Fact,
+        state: &State,
+    ) -> bool {
+        let is_wrong = fact.is_inner && !fact.is_nullable;
+
+        if is_wrong {
+            self.report(
+                Kind::InnerBlock {
+                    name: value.without_groups().to_string(),
+                    function: function.to_owned(),
+                },
+                value.location,
+                state,
+            );
+        }
+        is_wrong
+    }
+
     /// `Direccion(datos[2])` o `Direccion(x.clave)`.
     fn address(&mut self, place: &'a Expression, state: &mut State) -> Fact {
-        let held = if let ExpressionKind::Index { name, indexes } = &place.kind {
+        if let ExpressionKind::Index { name, indexes } = &place.kind {
             let fact = self.target_variable(name.location, &name.text, state, Access::Read);
 
             self.read_all(indexes, state);
-            fact.held.filter(|_| indexes.len() == 1)
-        } else {
-            self.read(place, state, Use::Read);
-            None
-        };
+            return Fact {
+                held: fact.held.filter(|_| indexes.len() == 1),
+                is_nullable: false,
+                ..UNKNOWN
+            };
+        }
 
+        let fact = self.read(place, state, Use::Read);
+
+        // La de una estructura que va dentro de otra es lo mismo que ella.
+        if fact.is_inner {
+            return self.check_loose(place, fact, state);
+        }
         Fact {
-            held,
             is_nullable: false,
             ..UNKNOWN
         }
@@ -1186,6 +1307,10 @@ impl<'a> Flow<'a> {
     fn symbol_at(&self, place: Location) -> Option<SymbolId> {
         self.index.at(place)
     }
+}
+
+const fn is_structure(held: &Held) -> bool {
+    matches!(held, Held::Structure(_))
 }
 
 fn ended_kind(name: &str, ended: Ending, is_release: bool) -> Kind {

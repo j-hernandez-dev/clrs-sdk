@@ -64,14 +64,20 @@ impl Memory {
         text
     }
 
-    /// `Nodo`, `Entero32[5]` o `campo «clave»`.
+    /// `Nodo`, `Entero32[5]`, `campo «clave»` o, si es una estructura que va dentro de otra, `Fecha, campo «nacimiento»`.
     fn describe_shape(&self, pointer: &Pointer, count: i64) -> String {
+        let kind = self.kind_of(pointer);
+        let name = &kind.name;
+
         if let Some(field) = pointer.field() {
-            return format!("campo «{}»", self.part_name(pointer, field));
+            let place = format!("campo «{}»", self.part_name(pointer, field));
+
+            return if kind.simple.is_some() {
+                place
+            } else {
+                format!("{name}, {place}")
+            };
         }
-
-        let name = &self.kind_of(pointer).name;
-
         if count == 1 {
             name.clone()
         } else {
