@@ -320,7 +320,8 @@ impl Shaper<'_> {
             )
             .optional(
                 "documentation",
-                (!suggestion.documentation.is_empty()).then(|| markdown(&suggestion.documentation)),
+                (!suggestion.documentation.is_empty())
+                    .then(|| explained(suggestion.signature.as_deref(), &suggestion.documentation)),
             )
             .optional("sortText", suggestion.order.as_deref().map(quote));
 
@@ -352,16 +353,11 @@ impl Shaper<'_> {
     }
 
     pub fn explanation(&self, explanation: &Explanation) -> String {
-        let content = match &explanation.signature {
-            Some(signature) => format!(
-                "```{LANGUAGE}\n{signature}\n```\n\n{}",
-                explanation.documentation
-            ),
-            None => explanation.documentation.clone(),
-        };
-
         Object::new()
-            .field("contents", markdown(&content))
+            .field(
+                "contents",
+                explained(explanation.signature.as_deref(), &explanation.documentation),
+            )
             .field("range", self.range(explanation.location))
             .end()
     }
@@ -437,12 +433,23 @@ pub fn tag_suggestion(index: usize, suggestion: TagSuggestion) -> Suggestion {
     Suggestion {
         label: suggestion.text,
         kind,
+        signature: None,
         detail: String::new(),
         documentation: suggestion.documentation.to_owned(),
         order: Some(format!("0-{index:04}")),
         arguments: None,
         missing: None,
         replaces: Some((suggestion.start, suggestion.end)),
+    }
+}
+
+/// Una explicación. Lo que se escribe en CLRS va delante, y el editor le da color.
+fn explained(signature: Option<&str>, documentation: &str) -> String {
+    match signature {
+        Some(signature) => markdown(&format!(
+            "```{LANGUAGE}\n{signature}\n```\n\n{documentation}"
+        )),
+        None => markdown(documentation),
     }
 }
 
@@ -453,11 +460,19 @@ fn markdown(text: &str) -> String {
         .end()
 }
 
-pub fn call_help(help: &CallHelp) -> String {
-    let parameters = help.parameters.iter().map(|(name, documentation)| {
+/// `admits_places`: el editor admite el lugar de cada parámetro en la firma. Buscar su nombre se equivoca si también está en lo
+/// que va delante: la «n» de «Función».
+pub fn call_help(help: &CallHelp, admits_places: bool) -> String {
+    let parameters = help.parameters.iter().map(|parameter| {
+        let label = if admits_places {
+            list([parameter.place.start, parameter.place.end].map(|place| place.to_string()))
+        } else {
+            quote(&parameter.name)
+        };
+
         Object::new()
-            .text("label", name)
-            .field("documentation", markdown(documentation))
+            .field("label", label)
+            .field("documentation", markdown(&parameter.documentation))
             .end()
     });
     let signature = Object::new()

@@ -1,12 +1,16 @@
 //! Cómo se explica cada nombre, los del programa y los de las bibliotecas.
 
 use std::fmt::Write;
+use std::ops::Range;
 
 use catalog::memory::{Layout, Type};
-use catalog::{Cost, Help, Library, help_for};
+use catalog::values::{Kind as Value, name_kinds};
+use catalog::{Library, find_function, help_for};
 use clrsc::Token;
 
+use crate::document::Document;
 use crate::reading::{Name, NameId, NameKind, Reading};
+use crate::text::as_u32;
 
 /// Las palabras de CLRS y qué hace cada una.
 pub const WORDS: [(&str, &str); 17] = [
@@ -43,25 +47,21 @@ pub const WORDS: [(&str, &str); 17] = [
     ("NULO", "Representa la ausencia de un valor."),
 ];
 
-/// `Nombre(a, b[])`.
-pub fn signature_of(name: &Name) -> String {
-    signature(&name.text, &name.parameters)
-}
-
-fn signature(name: &str, parameters: &[String]) -> String {
-    format!("{name}({})", parameters.join(", "))
-}
-
 /// Dónde se declara algo.
 pub fn describe_place(name: &Name) -> String {
-    let file = name
-        .file
-        .as_ref()
-        .map_or_else(String::new, |file| format!("{file}, "));
+    let file = name.file.as_ref().map(ToString::to_string);
+
+    describe_place_in(file, name)
+}
+
+/// `file` dice en qué archivo. Nada, si es el documento y no hace falta decirlo.
+fn describe_place_in(file: Option<String>, name: &Name) -> String {
+    let file = file.map_or_else(String::new, |file| format!("{file}, "));
+    let place = name.token.location;
 
     format!(
-        "Definición: {file}línea {}.",
-        name.token.location.start_line
+        "Definición: {file}línea {}, columna {}.",
+        place.start_line, place.start_column
     )
 }
 
@@ -83,18 +83,7 @@ pub fn describe_name(reading: &Reading, name: &Name) -> String {
 
             format!("Estructura{file}.{size}")
         }
-        NameKind::Function => name.file.as_ref().map_or_else(
-            || "Función declarada en este documento.".to_owned(),
-            |file| format!("Función declarada en {file}."),
-        ),
-        NameKind::Method => {
-            let file = name
-                .file
-                .as_ref()
-                .map_or_else(String::new, |file| format!(", declarado en {file}"));
-
-            format!("Método de {owner}{file}.")
-        }
+        NameKind::Function | NameKind::Method => describe_function(reading, name).documentation,
         NameKind::Parameter if name.is_receiver => {
             format!("La estructura con la que se llamó a este método de {owner}.")
         }
@@ -136,62 +125,257 @@ fn describe_field(field: &Name) -> String {
     }
 }
 
-/// Un campo con su tipo, o un método con sus parámetros.
-fn describe_member(member: &Name) -> String {
-    if member.kind == NameKind::Method {
-        signature_of(member)
-    } else {
-        describe_field(member)
-    }
-}
-
 /// Los que tienen el mismo nombre pueden ser de varias estructuras, y distintos en cada una.
-pub fn describe_member_signature(members: &[&Name]) -> String {
-    let first = members[0];
-    let signature = describe_member(first);
+pub fn describe_field_signature(fields: &[&Name]) -> String {
+    let first = fields[0];
+    let signature = describe_field(first);
 
-    if members
+    if fields
         .iter()
-        .any(|member| describe_member(member) != signature)
+        .any(|field| describe_field(field) != signature)
     {
         first.text.clone()
-    } else if first.kind == NameKind::Method && members.len() == 1 {
-        format!("{}.{signature}", first.owner)
     } else {
         signature
     }
 }
 
-/// De qué estructuras son unos campos o unos métodos con el mismo nombre.
-pub fn describe_members(members: &[&Name]) -> String {
-    let kind = if members[0].kind == NameKind::Method {
-        "Método"
-    } else {
-        "Campo"
-    };
-    let describe = |member: &Name| format!("{}. {}", member.owner, describe_place(member));
+/// De qué estructuras son unos campos con el mismo nombre.
+pub fn describe_fields(fields: &[&Name]) -> String {
+    let describe = |field: &Name| format!("{}. {}", field.owner, describe_place(field));
 
-    if let [only] = members {
-        return format!("{kind} de {}", describe(only));
+    if let [only] = fields {
+        return format!("Campo de {}", describe(only));
     }
 
-    let mut text = format!("{kind} de {} estructuras:\n", members.len());
+    let mut text = format!("Campo de {} estructuras:\n", fields.len());
 
-    for member in members {
+    for field in fields {
         write!(
             text,
             "\n- `{}` de {}",
-            describe_member(member),
-            describe(member)
+            describe_field(field),
+            describe(field)
         )
         .expect("un texto siempre admite más");
     }
     text
 }
 
-/// Los parámetros que tienen en el mismo sitio todos los métodos con un nombre: cuál es se sabe al ejecutar.
-pub fn common_parameters(members: &[&Name]) -> Vec<String> {
-    let [first, others @ ..] = members else {
+/// Los nombres de una lectura.
+pub fn names_of<'a>(reading: &'a Reading, ids: &[NameId]) -> Vec<&'a Name> {
+    ids.iter().map(|&id| reading.name(id)).collect()
+}
+
+// ---- Funciones, procedimientos y métodos
+
+/// Cómo se llama a una función y qué se sabe de ella. Es lo mismo en una explicación, en una sugerencia y al escribir la
+/// llamada.
+#[derive(Debug)]
+pub struct Subprogram {
+    /// `Función Nombre(a, b) → Número`.
+    pub signature: String,
+    pub parameters: Vec<Parameter>,
+    /// Qué hace, qué devuelve y dónde se declara o de qué biblioteca es.
+    pub documentation: String,
+}
+
+/// Lo más ancho que se deja en una línea de una sugerencia: su panel es estrecho, y hay editores que cortan el código que no cabe.
+const NARROW: usize = 28;
+
+impl Subprogram {
+    /// La firma para un sitio estrecho. Si no cabe en una línea, lo que devuelve va en otra y, si hace falta, cada parámetro también.
+    pub fn narrow_signature(&self) -> String {
+        let fits = |text: &str| text.chars().count() <= NARROW;
+        let (call, returns) = self
+            .signature
+            .split_once(" → ")
+            .map_or((&*self.signature, None), |(call, returns)| {
+                (call, Some(returns))
+            });
+
+        if fits(&self.signature) {
+            return self.signature.clone();
+        }
+        if self.parameters.is_empty() || fits(call) {
+            return returns.map_or_else(
+                || call.to_owned(),
+                |returns| format!("{call}\n    → {returns}"),
+            );
+        }
+
+        let name = call.split_once('(').map_or(call, |(name, _)| name);
+        let parameters: Vec<_> = self
+            .parameters
+            .iter()
+            .map(|parameter| format!("    {}", parameter.name))
+            .collect();
+        let returns = returns.map_or_else(String::new, |returns| format!(" → {returns}"));
+
+        format!("{name}(\n{}\n){returns}", parameters.join(",\n"))
+    }
+}
+
+/// Un parámetro de una firma.
+#[derive(Debug)]
+pub struct Parameter {
+    /// Su nombre, con sus corchetes.
+    pub name: String,
+    /// Dónde está en la firma, en unidades de UTF-16.
+    pub place: Range<u32>,
+    /// Qué es, si no basta con su nombre.
+    pub help: Option<&'static str>,
+}
+
+/// Lo que hay que saber de una función para escribir su firma.
+struct Header<'a> {
+    /// La estructura de un método. Vacía, si puede ser de varias.
+    owner: Option<&'a str>,
+    name: &'a str,
+    parameters: &'a [String],
+    /// Las clases de valor que puede devolver. Nada, si no devuelve ninguno.
+    returns: Option<Vec<Value>>,
+}
+
+impl Header<'_> {
+    /// Cómo se llama lo que declara, y cómo se dice que se definió.
+    const fn kind(&self) -> (&'static str, &'static str) {
+        match (self.owner, &self.returns) {
+            (Some(_), _) => ("Método", "método definido"),
+            (None, Some(_)) => ("Función", "función definida"),
+            (None, None) => ("Procedimiento", "procedimiento definido"),
+        }
+    }
+
+    fn sign(&self) -> (String, Vec<Parameter>) {
+        let mut text = format!("{} ", self.kind().0);
+        let mut parameters = Vec::new();
+
+        if let Some(owner) = self.owner.filter(|owner| !owner.is_empty()) {
+            text += owner;
+            text.push('.');
+        }
+        text += self.name;
+        text.push('(');
+        for (index, name) in self.parameters.iter().enumerate() {
+            if index > 0 {
+                text += ", ";
+            }
+
+            let start = as_u32(text.encode_utf16().count());
+
+            text += name;
+            parameters.push(Parameter {
+                name: name.clone(),
+                place: start..as_u32(text.encode_utf16().count()),
+                help: None,
+            });
+        }
+        text.push(')');
+        if let Some(returns) = &self.returns {
+            text += " → ";
+            text += &name_kinds(returns);
+        }
+        (text, parameters)
+    }
+
+    fn describe_returns(&self) -> Option<String> {
+        self.returns.as_ref().map(|kinds| {
+            let hint = if kinds.is_empty() {
+                " Su tipo depende de cada llamada."
+            } else {
+                ""
+            };
+
+            format!("Devuelve: **{}**.{hint}", name_kinds(kinds))
+        })
+    }
+
+    /// `description` es qué hace, si se sabe, y `origin`, de dónde sale.
+    fn describe(&self, description: Option<&str>, origin: String) -> Subprogram {
+        let (signature, parameters) = self.sign();
+        let documentation = [
+            description.map(str::to_owned),
+            self.describe_returns(),
+            Some(origin),
+        ]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join("\n\n");
+
+        Subprogram {
+            signature,
+            parameters,
+            documentation,
+        }
+    }
+
+    fn describe_place(&self, name: &Name) -> String {
+        let file = name.file.as_ref().map_or_else(
+            || format!("{} en este documento", self.kind().1),
+            ToString::to_string,
+        );
+
+        describe_place_in(Some(file), name)
+    }
+}
+
+fn header_of<'a>(reading: &Reading, name: &'a Name) -> Header<'a> {
+    Header {
+        owner: (name.kind == NameKind::Method).then_some(&name.owner),
+        name: &name.text,
+        parameters: &name.parameters,
+        returns: reading.returned_by(name).map(|kinds| kinds.list()),
+    }
+}
+
+/// Una función o un método del programa.
+pub fn describe_function(reading: &Reading, name: &Name) -> Subprogram {
+    let header = header_of(reading, name);
+
+    header.describe(None, header.describe_place(name))
+}
+
+/// Los métodos con el mismo nombre de varias estructuras: a cuál se llama se sabe al ejecutar.
+pub fn describe_methods(reading: &Reading, methods: &[&Name]) -> Subprogram {
+    if let [only] = methods {
+        return describe_function(reading, only);
+    }
+
+    let parameters = common_parameters(methods);
+    let headers: Vec<_> = methods
+        .iter()
+        .map(|method| header_of(reading, method))
+        .collect();
+    let returns = &headers[0].returns;
+    let common = Header {
+        owner: Some(""),
+        name: &methods[0].text,
+        parameters: &parameters,
+        returns: headers
+            .iter()
+            .all(|header| header.returns == *returns)
+            .then(|| returns.clone())
+            .flatten(),
+    };
+    let mut origin = format!("Método de {} estructuras:\n", methods.len());
+
+    for (header, method) in headers.iter().zip(methods) {
+        write!(
+            origin,
+            "\n- `{}`. {}",
+            header.sign().0,
+            header.describe_place(method)
+        )
+        .expect("un texto siempre admite más");
+    }
+    common.describe(None, origin)
+}
+
+/// Los parámetros que tienen en el mismo sitio todos los métodos con un nombre.
+fn common_parameters(methods: &[&Name]) -> Vec<String> {
+    let [first, others @ ..] = methods else {
         return Vec::new();
     };
 
@@ -208,25 +392,22 @@ pub fn common_parameters(members: &[&Name]) -> Vec<String> {
         .collect()
 }
 
-/// Los nombres de una lectura.
-pub fn names_of<'a>(reading: &'a Reading, ids: &[NameId]) -> Vec<&'a Name> {
-    ids.iter().map(|&id| reading.name(id)).collect()
-}
+/// Una función de biblioteca. `origin` dice de cuál es.
+pub fn describe_library_function(name: &str, origin: String) -> Option<Subprogram> {
+    let help = help_for(name)?;
+    let parameters = library_parameters(name)?;
+    let header = Header {
+        owner: None,
+        name,
+        parameters: &parameters,
+        returns: help.returns.map(<[Value]>::to_vec),
+    };
+    let mut described = header.describe(Some(&help.documentation), origin);
 
-// ---- Las bibliotecas
-
-/// Qué hace una función de biblioteca, qué devuelve y cuánto cuesta.
-pub fn describe_library_function(help: &Help) -> String {
-    let text = format!("{}\n\nDevuelve: **{}**.", help.documentation, help.returns);
-
-    match help.cost {
-        None => text,
-        Some(Cost::Order(order)) => format!("{text} Costo declarado: **{order}**."),
-        Some(Cost::Work(formula, detail)) => format!(
-            "{text}\n\nCosto directo (modelo GUI): **{formula}**. {detail} No incluye espera humana, renderizado \
-             nativo ni el cuerpo de callbacks."
-        ),
+    for (parameter, help) in described.parameters.iter_mut().zip(&help.parameters) {
+        parameter.help = Some(help);
     }
+    Some(described)
 }
 
 /// A qué biblioteca pertenece algo, y si el archivo la incluye.
@@ -240,57 +421,59 @@ pub fn describe_library(library: Library, is_included: bool) -> String {
     format!("Biblioteca: `{}`{rest}", library.name())
 }
 
-/// La firma de la función a la que se llama.
-pub struct Signature {
-    pub label: String,
-    pub parameters: Vec<String>,
-    /// Qué es cada parámetro. Vacío, si basta con sus nombres.
-    pub parameter_help: &'static [String],
-    pub documentation: String,
+/// La función que nombra una llamada: la del programa o la de una biblioteca.
+pub fn describe_called(document: &Document, callee: &Token) -> Option<Subprogram> {
+    let reading = document.reading();
+
+    match find_called(reading, callee)? {
+        Called::Program(functions) => Some(describe_methods(reading, &functions)),
+        Called::Library(library) => describe_library_function(
+            reading.text(callee),
+            describe_library(library, document.has_library(library)),
+        ),
+    }
 }
 
-/// La firma de la función que nombra una llamada: la del programa o la de una biblioteca.
-pub fn find_signature(reading: &Reading, callee: &Token) -> Option<Signature> {
-    let text = reading.text(callee);
+/// Los parámetros de la función que nombra una llamada.
+pub fn parameters_of_called(reading: &Reading, callee: &Token) -> Option<Vec<String>> {
+    match find_called(reading, callee)? {
+        Called::Program(functions) => Some(common_parameters(&functions)),
+        Called::Library(_) => library_parameters(reading.text(callee)),
+    }
+}
 
+/// A qué se llama.
+enum Called<'a> {
+    /// A una función del programa, o a uno de estos métodos.
+    Program(Vec<&'a Name>),
+    /// A una función de esta biblioteca.
+    Library(Library),
+}
+
+fn find_called<'a>(reading: &'a Reading, callee: &Token) -> Option<Called<'a>> {
     if reading.is_member_name(callee) {
         let methods = names_of(reading, &reading.members_for(callee));
 
-        if methods.is_empty() {
-            return None;
-        }
-
-        let parameters = common_parameters(&methods);
-
-        return Some(Signature {
-            label: signature(text, &parameters),
-            parameters,
-            parameter_help: &[],
-            documentation: describe_members(&methods),
-        });
+        return (!methods.is_empty()).then_some(Called::Program(methods));
     }
-
     if let Some(name) = reading.find(callee) {
         let name = reading.name(name);
 
-        return (name.kind == NameKind::Function).then(|| Signature {
-            label: signature_of(name),
-            parameters: name.parameters.clone(),
-            parameter_help: &[],
-            documentation: describe_name(reading, name),
-        });
+        return (name.kind == NameKind::Function).then(|| Called::Program(vec![name]));
     }
 
-    let help = help_for(text)?;
+    let text = reading.text(callee);
 
-    Some(Signature {
-        label: help.signature.clone(),
-        parameters: catalog::find_function(text)?
+    find_function(text)?;
+    Library::of(text).map(Called::Library)
+}
+
+fn library_parameters(name: &str) -> Option<Vec<String>> {
+    Some(
+        find_function(name)?
             .parameters
             .iter()
             .map(|parameter| parameter.name.to_owned())
             .collect(),
-        parameter_help: &help.parameters,
-        documentation: describe_library_function(help),
-    })
+    )
 }

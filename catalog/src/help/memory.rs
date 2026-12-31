@@ -1,6 +1,7 @@
 //! Las ayudas de `clrs.lib.mem`.
 
 use super::{Entry, entry};
+use crate::values::Kind;
 
 pub(super) const ENTRIES: &[Entry] = &[
     entry(
@@ -13,8 +14,7 @@ pub(super) const ENTRIES: &[Entry] = &[
     .receiving(&[
         "Qué guarda cada elemento, como `Entero32`, o una estructura del programa.",
         "Cuántos elementos, no cuántos bytes. Sin ella, uno.",
-    ])
-    .returning("Puntero o NULO"),
+    ]),
     entry(
         "ReservarEnCero",
         "Lo mismo que `Reservar`, con todos sus elementos en cero, `FALSO` o `NULO`.",
@@ -22,8 +22,7 @@ pub(super) const ENTRIES: &[Entry] = &[
     .receiving(&[
         "Qué guarda cada elemento, como `Entero32`, o una estructura del programa.",
         "Cuántos elementos, no cuántos bytes. Sin ella, uno.",
-    ])
-    .returning("Puntero o NULO"),
+    ]),
     entry(
         "ReservarAlineado",
         "Lo mismo que `Reservar`, en una dirección múltiplo de `alineacion`.",
@@ -32,8 +31,7 @@ pub(super) const ENTRIES: &[Entry] = &[
         "Qué guarda cada elemento, como `Entero32`, o una estructura del programa.",
         "Cuántos elementos, no cuántos bytes.",
         "Una potencia de dos, como `64`.",
-    ])
-    .returning("Puntero o NULO"),
+    ]),
     entry(
         "Redimensionar",
         "Cambia el tamaño de un bloque y conserva los elementos que caben. Devuelve \
@@ -43,8 +41,7 @@ pub(super) const ENTRIES: &[Entry] = &[
     .receiving(&[
         "El puntero que devolvió la reserva.",
         "Cuántos elementos tendrá.",
-    ])
-    .returning("Puntero o NULO"),
+    ]),
     entry(
         "Liberar",
         "Libera un bloque. Después no se puede usar ningún puntero a él. Con `NULO` \
@@ -58,7 +55,7 @@ pub(super) const ENTRIES: &[Entry] = &[
          apunta a `datos[3]`.",
     )
     .receiving(&["Una posición de un bloque, como `datos[2]`, o un campo, como `nodo.clave`."])
-    .returning("Puntero"),
+    .returning(&[Kind::Pointer]),
     entry(
         "Tamano",
         "Los bytes que ocupa un tipo, una estructura o un bloque. Los de una \
@@ -124,8 +121,7 @@ pub(super) const ENTRIES: &[Entry] = &[
         "Un puntero al primer elemento donde se busca.",
         "El valor que se busca.",
         "Cuántos elementos, no cuántos bytes.",
-    ])
-    .returning("Puntero o NULO"),
+    ]),
     entry(
         "ReservarConPropiedad",
         "Reserva un bloque con un dueño: la variable donde se guarda, o un campo o \
@@ -140,7 +136,7 @@ pub(super) const ENTRIES: &[Entry] = &[
         "Qué guarda cada elemento, como `Entero32`, o una estructura del programa.",
         "Cuántos elementos, no cuántos bytes. Sin ella, uno.",
     ])
-    .returning("Puntero"),
+    .returning(&[Kind::Pointer]),
     entry(
         "Transferir",
         "Pasa la propiedad de un bloque a quien recibe el resultado. Después, la \
@@ -148,15 +144,13 @@ pub(super) const ENTRIES: &[Entry] = &[
          una posición queda en `NULO`. Con `NULO` devuelve `NULO`.\n\nEjemplo: \
          `Guardar(Transferir(a))`.",
     )
-    .receiving(&["La variable, el campo o la posición que tiene la propiedad."])
-    .returning("Puntero o NULO"),
+    .receiving(&["La variable, el campo o la posición que tiene la propiedad."]),
     entry(
         "Clonar",
         "Crea otro bloque con propiedad y el mismo contenido. También clona lo que el \
          bloque posee, como el resto de una lista. Con `NULO` devuelve `NULO`.",
     )
-    .receiving(&["Un bloque con propiedad."])
-    .returning("Puntero o NULO"),
+    .receiving(&["Un bloque con propiedad."]),
     entry(
         "Prestar",
         "Presta un bloque para leerlo, sin que cambie de dueño. Puede haber varios a \
@@ -165,16 +159,14 @@ pub(super) const ENTRIES: &[Entry] = &[
          `MostrarLista(Prestar(a))`. Para recorrer una lista: `actual = \
          Prestar(actual.siguiente)`.",
     )
-    .receiving(&["Un bloque con propiedad, algo que posee u otro préstamo."])
-    .returning("Puntero o NULO"),
+    .receiving(&["Un bloque con propiedad, algo que posee u otro préstamo."]),
     entry(
         "PrestarMutable",
         "Presta un bloque para leerlo y cambiarlo. Es el único mientras dura: ni \
          siquiera su dueño puede usarlo. Termina con la variable que lo guarda. Con \
          `NULO` devuelve `NULO`.\n\nEjemplo: `OrdenarLista(PrestarMutable(a))`.",
     )
-    .receiving(&["Un bloque con propiedad, algo que posee u otro préstamo."])
-    .returning("Puntero o NULO"),
+    .receiving(&["Un bloque con propiedad, algo que posee u otro préstamo."]),
     entry(
         "FinalizarPrestamo",
         "Termina un préstamo antes que su variable, para que el dueño pueda volver a \
@@ -192,7 +184,7 @@ pub(super) const ENTRIES: &[Entry] = &[
         "Qué guarda cada elemento, como `Entero32`, o una estructura del programa.",
         "Cuántos elementos, no cuántos bytes. Sin ella, uno.",
     ])
-    .returning("Puntero"),
+    .returning(&[Kind::Pointer]),
     entry(
         "Compartir",
         "Añade un dueño a un bloque compartido. Con `NULO` devuelve `NULO`.",
@@ -200,8 +192,7 @@ pub(super) const ENTRIES: &[Entry] = &[
     .receiving(&[
         "Un bloque de `ReservarCompartido`, por medio de un dueño, un préstamo o una \
          referencia débil.",
-    ])
-    .returning("Puntero o NULO"),
+    ]),
     entry(
         "ContarReferencias",
         "Cuántos dueños tiene un bloque compartido. Las referencias débiles no \
@@ -221,8 +212,7 @@ pub(super) const ENTRIES: &[Entry] = &[
     .receiving(&[
         "Un bloque de `ReservarCompartido`, por medio de un dueño, un préstamo o una \
          referencia débil.",
-    ])
-    .returning("Puntero o NULO"),
+    ]),
     entry(
         "EstaVigente",
         "`VERDAD` si el bloque al que apunta una referencia débil todavía existe. Con \

@@ -1,4 +1,5 @@
-//! Lo que el editor de la 3.0.0 hacía mal y aquí funciona. Lo demás es igual, y se comprueba en `testkit`.
+//! Lo que el editor de la 3.0.0 hacía mal y aquí funciona. La ayuda de las funciones está en `signatures.rs`, y lo demás, que es igual,
+//! se comprueba en `testkit`.
 
 use std::io;
 

@@ -307,6 +307,14 @@ impl<W: Write> Server<'_, W> {
                 "completionItem",
                 "snippetSupport",
             ]),
+            parameter_places: can(&[
+                "capabilities",
+                "textDocument",
+                "signatureHelp",
+                "signatureInformation",
+                "parameterInformation",
+                "labelOffsetSupport",
+            ]),
             explanations: can(&["initializationOptions", "explanations"]),
             program_changes: can(&["initializationOptions", "programChanges"]),
         };

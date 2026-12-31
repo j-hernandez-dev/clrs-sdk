@@ -19,6 +19,8 @@ use crate::json::{Value, list};
 pub struct Abilities {
     /// Sabe pasar de un argumento a otro al escribir una llamada.
     pub snippets: bool,
+    /// Admite el lugar de cada parámetro en la firma, y no sólo su nombre.
+    pub parameter_places: bool,
     /// Sabe enseñar una explicación: ver `docs/editors.md`.
     pub explanations: bool,
     /// Quiere saber cuándo cambia un programa por uno de los archivos que incluye.
@@ -60,9 +62,10 @@ pub fn answer(
         "textDocument/hover" => optional(
             explain(document, position).map(|explanation| shaper.explanation(&explanation)),
         ),
-        "textDocument/signatureHelp" => {
-            optional(explain_call(document, position).map(|help| call_help(&help)))
-        }
+        "textDocument/signatureHelp" => optional(
+            explain_call(document, position)
+                .map(|help| call_help(&help, abilities.parameter_places)),
+        ),
         "textDocument/inlayHint" => {
             let (first, last) = parameters
                 .get("range")

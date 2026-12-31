@@ -1,13 +1,14 @@
 //! Lo que se puede escribir en una posición.
 
 use std::collections::HashSet;
+use std::fmt::Write;
 
 use catalog::memory::{OFFSET, Type};
-use catalog::{Accepts, Library, find_function, gui, help_for, testing};
+use catalog::{Accepts, Library, find_function, gui, testing};
 
 use crate::describe::{
-    WORDS, common_parameters, describe_library, describe_library_function,
-    describe_member_signature, describe_members, describe_name, names_of, signature_of,
+    Subprogram, WORDS, describe_fields, describe_function, describe_library,
+    describe_library_function, describe_methods, describe_name, names_of,
 };
 use crate::document::Document;
 use crate::header::IncludePlace;
@@ -41,7 +42,9 @@ pub struct Suggestion {
     pub label: String,
     /// Qué es.
     pub kind: SuggestionKind,
-    /// Una línea que la describe.
+    /// Cómo se llama a una función, en CLRS.
+    pub signature: Option<String>,
+    /// Una línea que describe lo que no es una función.
     pub detail: String,
     /// La explicación.
     pub documentation: String,
@@ -74,6 +77,7 @@ impl Suggestion {
         Self {
             label: label.into(),
             kind,
+            signature: None,
             detail: detail.into(),
             documentation: documentation.into(),
             order: None,
@@ -88,14 +92,19 @@ impl Suggestion {
         self
     }
 
-    fn calling(mut self, parameters: &[String]) -> Self {
-        self.arguments = Some(
-            parameters
-                .iter()
-                .map(|parameter| parameter.replace("[]", ""))
-                .collect(),
-        );
-        self
+    /// Una función, que se escribe como una llamada.
+    fn calling(name: &str, kind: SuggestionKind, function: Subprogram) -> Self {
+        Self {
+            signature: Some(function.narrow_signature()),
+            arguments: Some(
+                function
+                    .parameters
+                    .iter()
+                    .map(|parameter| parameter.name.replace("[]", ""))
+                    .collect(),
+            ),
+            ..Self::new(name, kind, "", function.documentation)
+        }
     }
 
     /// Sólo su nombre: la llamada ya tiene sus paréntesis, o no se la llama.
@@ -254,21 +263,20 @@ fn missing_libraries(document: &Document, position: Position) -> Vec<(Library, E
 
 fn suggest_name(reading: &Reading, name: &Name, priority: u8) -> Suggestion {
     let (kind, detail) = match name.kind {
-        NameKind::Function => (SuggestionKind::Function, signature_of(name)),
-        NameKind::Parameter => (SuggestionKind::Parameter, "parámetro".to_owned()),
-        NameKind::Structure => (SuggestionKind::Structure, "estructura".to_owned()),
+        NameKind::Function => {
+            let function = describe_function(reading, name);
+
+            return Suggestion::calling(&name.text, SuggestionKind::Function, function)
+                .at(priority);
+        }
+        NameKind::Parameter => (SuggestionKind::Parameter, "parámetro"),
+        NameKind::Structure => (SuggestionKind::Structure, "estructura"),
         NameKind::Variable | NameKind::Field | NameKind::Method => {
-            (SuggestionKind::Variable, "variable implícita".to_owned())
+            (SuggestionKind::Variable, "variable implícita")
         }
     };
-    let suggestion =
-        Suggestion::new(&*name.text, kind, detail, describe_name(reading, name)).at(priority);
 
-    if kind == SuggestionKind::Function {
-        suggestion.calling(&name.parameters)
-    } else {
-        suggestion
-    }
+    Suggestion::new(&*name.text, kind, detail, describe_name(reading, name)).at(priority)
 }
 
 /// Un mismo nombre puede ser el campo, o el método, de varias estructuras.
@@ -289,6 +297,14 @@ fn suggest_members(reading: &Reading, members: &[NameId], priority: u8) -> Vec<S
     groups
         .into_iter()
         .map(|group| {
+            let text = &group[0].text;
+
+            if group[0].kind == NameKind::Method {
+                let methods = describe_methods(reading, &group);
+
+                return Suggestion::calling(text, SuggestionKind::Method, methods).at(priority);
+            }
+
             let mut owners: Vec<&str> = Vec::new();
 
             for member in &group {
@@ -296,26 +312,12 @@ fn suggest_members(reading: &Reading, members: &[NameId], priority: u8) -> Vec<S
                     owners.push(&member.owner);
                 }
             }
-
-            let owners = owners.join(", ");
-            let documentation = describe_members(&group);
-
-            if group[0].kind == NameKind::Method {
-                Suggestion::new(
-                    &*group[0].text,
-                    SuggestionKind::Method,
-                    format!("{} — método de {owners}", describe_member_signature(&group)),
-                    documentation,
-                )
-                .calling(&common_parameters(&group))
-            } else {
-                Suggestion::new(
-                    &*group[0].text,
-                    SuggestionKind::Field,
-                    format!("campo de {owners}"),
-                    documentation,
-                )
-            }
+            Suggestion::new(
+                &**text,
+                SuggestionKind::Field,
+                format!("campo de {}", owners.join(", ")),
+                describe_fields(&group),
+            )
             .at(priority)
         })
         .collect()
@@ -327,41 +329,22 @@ fn suggest_library_function(
     function: &catalog::Function,
     missing: Option<(Library, Edit)>,
 ) -> Option<Suggestion> {
-    let help = help_for(function.name)?;
-    let (documentation, priority) = if missing.is_none() {
-        (
-            format!(
-                "{}\n\n{}",
-                describe_library_function(help),
-                describe_library(library, true)
-            ),
-            priority::LIBRARY,
-        )
+    let mut origin = describe_library(library, missing.is_none());
+    let priority = if missing.is_none() {
+        priority::LIBRARY
     } else {
-        (
-            format!(
-                "Agrega `incluir \"{}\"` al inicio del archivo.\n\n{}",
-                library.name(),
-                describe_library_function(help)
-            ),
-            priority::MISSING_LIBRARY,
+        write!(
+            origin,
+            " Al elegirla se agrega `incluir \"{}\"` al inicio.",
+            library.name()
         )
+        .expect("un texto siempre admite más");
+        priority::MISSING_LIBRARY
     };
-    let parameters: Vec<_> = function
-        .parameters
-        .iter()
-        .map(|parameter| parameter.name.to_owned())
-        .collect();
+    let described = describe_library_function(function.name, origin)?;
 
     Some(Suggestion {
         missing,
-        ..Suggestion::new(
-            function.name,
-            SuggestionKind::Function,
-            format!("{} → {}", help.signature, help.returns),
-            documentation,
-        )
-        .at(priority)
-        .calling(&parameters)
+        ..Suggestion::calling(function.name, SuggestionKind::Function, described).at(priority)
     })
 }

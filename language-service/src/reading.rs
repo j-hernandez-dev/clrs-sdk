@@ -3,7 +3,11 @@
 //!
 //! Sigue las reglas de ámbito del compilador, y la sangría decide dónde termina cada bloque.
 
+mod files;
+mod graph;
+mod kinds;
 mod pointed;
+mod results;
 pub mod statements;
 
 use std::borrow::Cow;
@@ -16,7 +20,10 @@ use catalog::RECEIVER;
 use clrsc::{Token, TokenKind as Kind, is_empty_function};
 
 use crate::text::{Position, as_u32, indentation, start_of, touches};
-use pointed::PointedStructures;
+use files::Flows;
+pub use kinds::Kinds;
+use pointed::structures_before;
+use results::Results;
 use statements::{
     Call, WrittenParameter, is_assignment, is_field, is_method_header, read_calls, read_parameters,
     split_statements,
@@ -193,7 +200,9 @@ pub struct Reading {
     names: Vec<Name>,
     scopes: Vec<Scope>,
     files: Vec<IncludedReading>,
-    pointed: OnceCell<PointedStructures>,
+    /// Lo que se guarda en cada sitio del programa.
+    flows: OnceCell<Flows>,
+    results: OnceCell<Results>,
 }
 
 const INCLUDED: ScopeId = ScopeId(0);
@@ -213,7 +222,8 @@ impl Reading {
             names: Vec::new(),
             scopes: Vec::new(),
             files,
-            pointed: OnceCell::new(),
+            flows: OnceCell::new(),
+            results: OnceCell::new(),
         };
 
         reading.open_scope(None, 0, None);
@@ -454,10 +464,7 @@ impl Reading {
 
     /// Las estructuras a las que puede apuntar lo que hay delante de un punto. Si no se sabe nada, son todas.
     pub fn structures_before(&self, dot: &Token) -> Members {
-        let known = self
-            .pointed
-            .get_or_init(|| PointedStructures::new(self))
-            .before(self, dot);
+        let known = structures_before(self, self.flows(), dot);
         let all = self.structures();
         let (likely, others): (Vec<_>, Vec<_>) = all
             .iter()
@@ -479,6 +486,17 @@ impl Reading {
                 },
             }
         }
+    }
+
+    /// Qué puede devolver una función o un método. Nada, si no devuelve ningún valor.
+    pub fn returned_by(&self, function: &Name) -> Option<Kinds> {
+        self.results
+            .get_or_init(|| Results::new(self, self.flows()))
+            .of(self.origin(function))
+    }
+
+    fn flows(&self) -> &Flows {
+        self.flows.get_or_init(|| Flows::new(self))
     }
 
     /// Si lo que se escribe en una posición es el tipo de un campo.

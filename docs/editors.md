@@ -14,7 +14,7 @@ clrs lsp
 | --- | --- |
 | Errores y avisos, también de memoria, de pruebas y de lo que no se usa | `publishDiagnostics` |
 | Sugerencias: nombres, campos, tipos, funciones de las bibliotecas, palabras, rutas de `incluir` y `@etiquetas` | `completion` |
-| Explicación de lo que hay en una posición | `hover` |
+| [Explicación](#la-ayuda-de-una-función) de lo que hay en una posición | `hover` |
 | Ayuda de la llamada que se escribe, y el nombre de cada parámetro junto a su argumento | `signatureHelp`, `inlayHint` |
 | Ir a la declaración, buscar los usos, esquema y quién llama a quién | `definition`, `references`, `documentSymbol`, `callHierarchy` |
 | Cambiar un nombre | `prepareRename`, `rename` |
@@ -30,12 +30,45 @@ clrs lsp
 - **Los errores se publican al hacer una pausa** de 0.3 segundos, para que no aparezcan y desaparezcan con cada letra.
 - Los comentarios de requisitos, la complejidad y los diagramas no están aquí: siguen siendo de la extensión.
 
+## La ayuda de una función
+
+Es la misma en `hover`, en `completion` y en `signatureHelp`, para las funciones de las bibliotecas, las de los archivos incluidos y
+las del documento:
+
+````markdown
+```clrs-es
+Función Buscar(A, x) → Número o NULO
+```
+
+Devuelve: **Número o NULO**.
+
+Definición: función definida en este documento, línea 12, columna 1.
+````
+
+| Parte | Qué dice |
+| --- | --- |
+| Firma | `Función` si devuelve algo, `Procedimiento` si no, y `Método` si es de una estructura, que va delante de su nombre: `Método Persona.Crecer(n)` |
+| Descripción | Qué hace. Sólo la tienen las de las bibliotecas |
+| Devuelve | Si devuelve algo |
+| Definición o biblioteca | Dónde se declara, con su línea y su columna, o de qué biblioteca es. Un archivo se nombra desde el documento: `Definición: otro.clrs, línea 2, columna 1.` |
+
+- **Las clases son** `Número`, `Cadena`, `Lógico`, `Arreglo`, `Función`, `Puntero` y `NULO`. `Valor` puede ser cualquiera: depende de cada
+  llamada.
+- **La firma va como código de CLRS**, y ningún programa se puede escribir así: un editor puede darle sus propios colores.
+- **En una sugerencia, una firma larga ocupa varias líneas**, porque hay editores que cortan el código que no cabe. No se repite en
+  `detail`. Al lado de un nombre (`labelDetails`) sólo está la biblioteca que falta incluir.
+
+Lo que devuelve una función del programa se deduce, también con errores, de lo que se guarda en cada variable, de lo que le dan sus
+llamadas y, si nadie la llama, de cómo usa sus parámetros: en `n * 2`, `n` es un número. Si puede terminar sin un `retornar`, también da
+`NULO`. Leer una posición no lo añade, aunque fuera del arreglo lo dé.
+
 ## Lo que decide el editor
 
 | Qué | Cómo se pide |
 | --- | --- |
 | Escribir una llamada con sus argumentos marcados | `snippetSupport`, como en cualquier servidor. Sin ello, se escribe sólo el nombre |
 | Saber cuándo cambia un programa por uno de los archivos que incluye | `"initializationOptions": { "programChanges": true }`. Llega el aviso [`clrs/programChanged`](#lo-que-no-está-en-lsp) |
+| Recibir el lugar de cada parámetro en la firma, y no sólo su nombre | `labelOffsetSupport`, como en cualquier servidor |
 | Las explicaciones de lo que no se puede corregir solo | `"initializationOptions": { "explanations": true }`. Llegan como una acción con la orden `CLRS.explainCorrection`, y su argumento tiene `title`, `summary` y `guidance`. El editor las enseña como prefiera |
 | Vigilar las carpetas de los archivos incluidos | `didChangeWatchedFiles`, con `dynamicRegistration` y, si puede ser, `relativePatternSupport` |
 
@@ -55,7 +88,7 @@ Peticiones propias, por la misma conexión:
 | `clrs/functions`, con `text` | En qué función está el código de cada línea, también con errores: `[línea, función]`, que vale hasta el siguiente. Fuera de todas es `null`, y un método lleva delante su estructura |
 | `clrs/words`, con `text` | Las palabras con color: `[línea, columna, longitud, clase]`. La clase es `keyword`, `function`, `number` o `string` |
 | `clrs/tests`, con `text` | Las pruebas de un archivo, en `tests`: su función, cómo se lee, sus etiquetas, si tiene casos y dónde está. Si no se puede leer, `problem`, con el mensaje y la línea |
-| `clrs/catalog`, sin parámetros | Las bibliotecas, con sus funciones, y los tipos de la memoria: parámetros, lo que devuelven, qué hacen y cuánto cuestan |
+| `clrs/catalog`, sin parámetros | Las bibliotecas, con sus funciones, y los tipos de la memoria: parámetros, qué hacen y qué devuelven (`returns`, si devuelven algo). Con `neverReturns`, detienen el programa |
 
 - **Las que llevan `text`** no necesitan que el archivo esté abierto. `clrs/program` también lo admite: entonces contesta sobre ese
   texto, aunque el servidor todavía no sepa que cambió.
@@ -75,9 +108,10 @@ En un archivo de 1,000 líneas, desde que se cambia una letra hasta que llega la
 
 | Qué | Tiempo |
 | --- | ---: |
-| Explicación, ayuda de una llamada, declaración, usos | 3 ms |
+| Declaración y usos | 3 ms |
 | Formato y correcciones | 4 ms |
-| Sugerencias, colores y esquema | 6 ms |
+| Explicación, ayuda de una llamada, colores y esquema | 6 ms |
+| Sugerencias | 10 ms |
 | El árbol del programa, ya leído por JavaScript | 10 ms |
 
 La meta era menos de 50. El árbol preocupaba porque ocupa unas 30 veces más que su programa. Esto es lo que se tarda en
@@ -101,11 +135,13 @@ Todo parte de un `Document`: un texto analizado con los archivos que incluye. De
 - **La del compilador**, que da los errores y a qué se refiere cada nombre. Sirve para navegar, cambiar nombres y avisar. No
   existe si hay un error de sintaxis.
 - **La de `reading`**, que mira sólo los símbolos y la sangría, y responde igual con errores. Es la de las sugerencias, las
-  explicaciones y los colores. También deduce a qué estructuras puede apuntar cada variable, para ofrecer sólo sus campos.
+  explicaciones y los colores. También deduce a qué estructuras puede apuntar cada variable, para ofrecer sólo sus campos, y qué
+  devuelve cada función.
 
 | Archivos de `language-service` | Qué hacen |
 | --- | --- |
 | `reading`, `comments`, `header`, `tags` | Leer un texto a medio escribir, sus comentarios, su cabecera y las etiquetas de sus pruebas |
+| `reading/files`, `pointed`, `results`, `graph`, `kinds` | Lo que se guarda en cada sitio de todos los archivos: de ahí salen las estructuras a las que lleva un puntero y lo que devuelve cada función |
 | `suggestions`, `explanations`, `include_paths`, `coloring`, `describe` | Lo que se ofrece y se explica al escribir |
 | `navigation`, `outline`, `calls`, `renaming` | Lo que depende de a qué se refiere cada nombre |
 | `formatting`, `corrections` | Los cambios del texto |
@@ -114,4 +150,5 @@ Todo parte de un `Document`: un texto analizado con los archivos que incluye. De
 ## Comprobarlo
 
 [`editor.rs`](../testkit/tests/editor.rs) hace más de 10,000 preguntas sobre 330 programas, y exige las respuestas
-guardadas: [programas de referencia](reference-programs.md#el-editor).
+guardadas: [programas de referencia](reference-programs.md#el-editor). [`signatures.rs`](../language-service/tests/signatures.rs)
+comprueba la ayuda de las funciones y lo que se deduce de ellas.

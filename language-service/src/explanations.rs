@@ -1,13 +1,15 @@
 //! La explicación de lo que hay en una posición, la ayuda de una llamada y el nombre de cada parámetro.
 
+use std::ops::Range;
+
+use catalog::Library;
 use catalog::memory::Type;
-use catalog::{Library, help_for};
 use clrsc::{Location, TokenKind};
 
 use crate::describe::{
-    WORDS, describe_library, describe_library_function, describe_member_signature,
-    describe_members, describe_name, describe_place, describe_structure, find_signature, names_of,
-    signature_of,
+    Subprogram, WORDS, describe_called, describe_field_signature, describe_fields,
+    describe_function, describe_library, describe_library_function, describe_methods,
+    describe_name, describe_place, describe_structure, names_of, parameters_of_called,
 };
 use crate::document::Document;
 use crate::header::read_includes;
@@ -48,25 +50,28 @@ pub fn explain(document: &Document, position: Position) -> Option<Explanation> {
             location: word.location,
         })
     };
+    let explained_function =
+        |function: Subprogram| explained(function.signature, function.documentation);
 
     if word.kind == TokenKind::Identifier {
         if reading.is_member_name(&word) {
             let members = names_of(reading, &reading.members_for(&word));
 
-            return if members.is_empty() {
-                None
-            } else {
-                explained(
-                    describe_member_signature(&members),
-                    describe_members(&members),
-                )
+            return match members.first()?.kind {
+                NameKind::Method => explained_function(describe_methods(reading, &members)),
+                _ => explained(
+                    describe_field_signature(&members),
+                    describe_fields(&members),
+                ),
             };
         }
         if let Some(name) = reading.find(&word) {
             let name = reading.name(name);
             let signature = match name.kind {
+                NameKind::Function => {
+                    return explained_function(describe_function(reading, name));
+                }
                 NameKind::Structure => describe_structure(reading, name),
-                NameKind::Function => signature_of(name),
                 _ if name.is_receiver => name.text.clone(),
                 NameKind::Parameter => {
                     format!("parámetro {}", name.label.as_ref().unwrap_or(&name.text))
@@ -83,16 +88,14 @@ pub fn explain(document: &Document, position: Position) -> Option<Explanation> {
 
     if let Some(library) = Library::of(text) {
         let origin = describe_library(library, document.has_library(library));
-        let (signature, documentation) = match Type::from_name(text) {
-            Some(kind) => (format!("tipo {text}"), kind.help()),
-            None => {
-                let help = help_for(text)?;
 
-                (help.signature.clone(), describe_library_function(help))
-            }
+        return match Type::from_name(text) {
+            Some(kind) => explained(
+                format!("tipo {text}"),
+                format!("{}\n\n{origin}", kind.help()),
+            ),
+            None => explained_function(describe_library_function(text, origin)?),
         };
-
-        return explained(signature, format!("{documentation}\n\n{origin}"));
     }
 
     WORDS
@@ -120,39 +123,46 @@ fn explain_included_library(document: &Document, position: Position) -> Option<E
 /// Lo que se sabe de la llamada que se está escribiendo. Los textos son Markdown.
 #[derive(Debug, PartialEq, Eq)]
 pub struct CallHelp {
-    /// La función con sus parámetros.
+    /// Qué es, su nombre, sus parámetros y lo que devuelve.
     pub signature: String,
-    /// Qué hace.
+    /// Lo que se sabe de ella.
     pub documentation: String,
-    /// Cada parámetro y qué es.
-    pub parameters: Vec<(String, String)>,
+    /// Sus parámetros.
+    pub parameters: Vec<ParameterHelp>,
     /// El que se está escribiendo. Puede no existir.
     pub active: usize,
 }
 
+/// Un parámetro de la llamada que se está escribiendo.
+#[derive(Debug, PartialEq, Eq)]
+pub struct ParameterHelp {
+    /// Su nombre.
+    pub name: String,
+    /// Dónde está en la firma, en unidades de UTF-16.
+    pub place: Range<u32>,
+    /// Qué es.
+    pub documentation: String,
+}
+
 /// La ayuda de la llamada que se está escribiendo en una posición.
 pub fn explain_call(document: &Document, position: Position) -> Option<CallHelp> {
-    let reading = document.reading();
-    let call = reading.call_at(position)?;
-    let signature = find_signature(reading, &call.callee)?;
+    let call = document.reading().call_at(position)?;
+    let function = describe_called(document, &call.callee)?;
 
     Some(CallHelp {
-        parameters: signature
+        parameters: function
             .parameters
             .into_iter()
-            .enumerate()
-            .map(|(index, parameter)| {
-                let help = signature
-                    .parameter_help
-                    .get(index)
-                    .cloned()
-                    .unwrap_or_else(|| format!("Parámetro «{parameter}»."));
-
-                (parameter, help)
+            .map(|parameter| ParameterHelp {
+                documentation: parameter
+                    .help
+                    .map_or_else(|| format!("Parámetro «{}».", parameter.name), str::to_owned),
+                name: parameter.name,
+                place: parameter.place,
             })
             .collect(),
-        signature: signature.label,
-        documentation: signature.documentation,
+        signature: function.signature,
+        documentation: function.documentation,
         active: call.position,
     })
 }
@@ -174,11 +184,11 @@ pub fn parameter_hints(document: &Document, first: Position, last: Position) -> 
     let mut hints = Vec::new();
 
     for call in reading.calls() {
-        let Some(signature) = find_signature(reading, &call.callee) else {
+        let Some(parameters) = parameters_of_called(reading, &call.callee) else {
             continue;
         };
 
-        for (parameter, argument) in signature.parameters.iter().zip(call.arguments) {
+        for (parameter, argument) in parameters.iter().zip(call.arguments) {
             let Some(argument) = argument else {
                 continue;
             };

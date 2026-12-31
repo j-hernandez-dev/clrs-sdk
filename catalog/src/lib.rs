@@ -15,7 +15,7 @@ pub mod values;
 
 pub use accents::{fold, without_accents};
 pub use functions::{Accepts, Constant, Function, Parameter, Returns};
-pub use help::{Cost, Help, help_for};
+pub use help::{Help, help_for};
 pub use numbers::{grouped_text, is_space, number_text, read_number};
 
 use std::collections::HashMap;

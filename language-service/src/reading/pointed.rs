@@ -1,18 +1,20 @@
-//! A qué estructuras puede apuntar lo que se escribe, según lo que se guarda en cada variable, en cada campo y en cada
-//! parámetro, y lo que devuelve cada función. No sigue el orden en que ocurre: eso lo hacen los avisos de memoria. Responde
-//! también con errores en el programa, que es como está mientras se escribe.
+//! A qué estructuras puede apuntar lo que se escribe, según lo que se guarda en cada sitio. Los avisos de memoria siguen además el
+//! orden en que ocurre; aquí no hace falta.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::ops::Range;
 
 use catalog::Library;
 use catalog::memory::{self, Type};
 use clrsc::{Token, TokenKind as Kind};
 
-use super::statements::{is_assignment, read_calls};
-use super::{Name, NameId, NameKind, Origin, Reading};
+use super::files::{
+    Files, Flows, Place, Stored, Written, closing_of, find_outside, is_function, opening_of,
+    split_arguments, without_group,
+};
+use super::{NameKind, Origin, Reading};
 
-const RESERVES: [&str; 5] = [
+pub const RESERVES: [&str; 5] = [
     memory::RESERVE,
     memory::RESERVE_ZEROED,
     memory::RESERVE_ALIGNED,
@@ -20,7 +22,7 @@ const RESERVES: [&str; 5] = [
     memory::RESERVE_SHARED,
 ];
 /// Las que devuelven el mismo puntero que reciben, u otro a lo mismo.
-const SAME_POINTER: [&str; 8] = [
+pub const SAME_POINTER: [&str; 8] = [
     memory::TRANSFER,
     memory::CLONE,
     memory::LEND,
@@ -30,18 +32,6 @@ const SAME_POINTER: [&str; 8] = [
     memory::RESIZE,
     memory::ADDRESS,
 ];
-
-/// Un sitio donde se guarda algo.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-enum Place {
-    /// Una variable, un parámetro o lo que devuelve una función, por donde se declara.
-    Name(Origin),
-    /// El campo con ese nombre, de cualquier estructura.
-    Field(String),
-}
-
-/// Un trozo del texto de un archivo, por sus símbolos.
-type Written = (usize, Range<usize>);
 
 /// De dónde sale un valor.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -62,255 +52,51 @@ pub struct Pointed {
     pub is_complete: bool,
 }
 
-/// Lo que se guarda en cada sitio de un documento y de los archivos que incluye.
-#[derive(Debug)]
-pub struct PointedStructures {
-    /// Nada, si no se sabe qué se guarda.
-    sources: HashMap<Place, Vec<Option<Written>>>,
-}
+/// Las de lo que va delante de un punto del documento, siguiendo de dónde sale cada cosa.
+pub fn structures_before(document: &Reading, flows: &Flows, dot: &Token) -> Pointed {
+    let files = Files { document };
+    let statement = document.statement_with(dot).tokens.clone();
+    let written = (
+        0,
+        files.expression_before(0, &statement, document.index_of(dot)),
+    );
+    let mut found = Pointed {
+        structures: HashSet::new(),
+        is_complete: true,
+    };
+    let mut seen = HashSet::new();
+    let mut pending = files.read(&written);
 
-impl PointedStructures {
-    pub fn new(document: &Reading) -> Self {
-        let mut known = Self {
-            sources: HashMap::new(),
-        };
-
-        for file in 0..=document.files.len() {
-            Files { document }.collect(file, &mut known.sources);
-        }
-        known
-    }
-
-    /// Las de lo que va delante de un punto del documento, siguiendo de dónde sale cada cosa.
-    pub fn before(&self, document: &Reading, dot: &Token) -> Pointed {
-        let files = Files { document };
-        let statement = document.statement_with(dot).tokens.clone();
-        let written = (
-            0,
-            files.expression_before(0, &statement, document.index_of(dot)),
-        );
-        let mut found = Pointed {
-            structures: HashSet::new(),
-            is_complete: true,
-        };
-        let mut seen = HashSet::new();
-        let mut pending = files.read(&written);
-
-        while let Some(source) = pending.pop() {
-            match source {
-                Source::Unknown => found.is_complete = false,
-                Source::Structure(structure) => {
-                    found.structures.insert(structure);
+    while let Some(source) = pending.pop() {
+        match source {
+            Source::Unknown => found.is_complete = false,
+            Source::Structure(structure) => {
+                found.structures.insert(structure);
+            }
+            Source::Place(place) => match flows.places.get(&place) {
+                _ if seen.contains(&place) => {}
+                None => {
+                    found.is_complete = false;
+                    seen.insert(place);
                 }
-                Source::Place(place) => match self.sources.get(&place) {
-                    _ if seen.contains(&place) => {}
-                    None => {
-                        found.is_complete = false;
-                        seen.insert(place);
-                    }
-                    Some(stored) => {
-                        for written in stored {
-                            match written {
-                                Some(written) => pending.extend(files.read(written)),
-                                None => pending.push(Source::Unknown),
-                            }
+                Some(stored) => {
+                    for stored in stored {
+                        match stored {
+                            Stored::Written(written) => pending.extend(files.read(written)),
+                            // Lo que se escribe nunca es un puntero.
+                            Stored::Input => {}
+                            Stored::Unknown => pending.push(Source::Unknown),
                         }
-                        seen.insert(place);
                     }
-                },
-            }
+                    seen.insert(place);
+                }
+            },
         }
-        found
     }
+    found
 }
 
-/// El documento y los archivos que incluye. El cero es el documento.
-#[derive(Clone, Copy)]
-struct Files<'a> {
-    document: &'a Reading,
-}
-
-impl<'a> Files<'a> {
-    fn reading(self, file: usize) -> &'a Reading {
-        file.checked_sub(1)
-            .map_or(self.document, |index| &self.document.files[index].reading)
-    }
-
-    fn all(self) -> impl Iterator<Item = (usize, &'a Reading)> {
-        (0..=self.document.files.len()).map(move |file| (file, self.reading(file)))
-    }
-
-    /// Dónde se declara un nombre. Los de una lectura se cuentan desde ella.
-    fn origin(file: usize, name: &Name) -> Origin {
-        (
-            if name.source == 0 { file } else { name.source },
-            name.token.start,
-        )
-    }
-
-    fn structures(self) -> impl Iterator<Item = (usize, &'a Reading, &'a Name)> {
-        self.all().flat_map(|(file, reading)| {
-            reading
-                .structures()
-                .into_iter()
-                .map(move |structure| (file, reading, reading.name(structure)))
-        })
-    }
-
-    /// Un nombre del programa. Un archivo incluido se leyó solo: lo que él incluye está en otra lectura.
-    fn find(self, file: usize, token: &Token) -> Option<(usize, NameId)> {
-        let reading = self.reading(file);
-
-        reading.find(token).map(|name| (file, name)).or_else(|| {
-            let text = reading.text(token);
-
-            if Library::of(text).is_some() {
-                return None;
-            }
-            self.all()
-                .find_map(|(other, reading)| Some((other, reading.own(super::PROGRAM, text)?)))
-        })
-    }
-
-    fn name(self, (file, id): (usize, NameId)) -> &'a Name {
-        self.reading(file).name(id)
-    }
-
-    // ---- Lo que se guarda en algún sitio
-
-    fn collect(self, file: usize, sources: &mut HashMap<Place, Vec<Option<Written>>>) {
-        let reading = self.reading(file);
-        let mut add = |place: Place, written: Option<Written>| {
-            sources.entry(place).or_default().push(written);
-        };
-
-        for statement in &reading.statements {
-            let range = &statement.tokens;
-            let tokens = &reading.tokens[range.clone()];
-            let part = |start: usize, end: usize| (file, range.start + start..range.start + end);
-
-            if tokens[0].kind == Kind::Return {
-                if let Some(owner) = reading.scope(reading.scope(statement.scope).region).owner {
-                    add(
-                        Place::Name(Self::origin(file, reading.name(owner))),
-                        Some(part(1, tokens.len())),
-                    );
-                }
-            } else if let Some((_, name)) = statement.target {
-                let start = tokens
-                    .iter()
-                    .position(|token| token.kind == Kind::Assignment)
-                    .map_or(0, |index| index + 1);
-                let end = if is_assignment(tokens) {
-                    None
-                } else {
-                    tokens
-                        .iter()
-                        .position(|token| matches!(token.kind, Kind::To | Kind::Downto))
-                }
-                .unwrap_or(tokens.len());
-
-                add(
-                    Place::Name(Self::origin(file, reading.name(name))),
-                    Some(part(start, end.max(start))),
-                );
-            } else if statement.declares.is_none()
-                && let Some(position) = find_outside(tokens, |kind| kind == Kind::Assignment)
-                && position > 1
-                && tokens[position - 2].kind == Kind::Dot
-            {
-                add(
-                    Place::Field(reading.text(&tokens[position - 1]).to_owned()),
-                    Some(part(position + 1, tokens.len())),
-                );
-            }
-            if statement.declares.is_none() {
-                self.collect_calls(file, range, &mut add);
-            }
-        }
-    }
-
-    /// Lo que recibe cada parámetro.
-    fn collect_calls(
-        self,
-        file: usize,
-        range: &Range<usize>,
-        add: &mut impl FnMut(Place, Option<Written>),
-    ) {
-        let reading = self.reading(file);
-        let tokens = &reading.tokens[range.clone()];
-        let calls = read_calls(tokens).all;
-
-        for call in &calls {
-            let opening = reading.index_of(&call.callee) + 1;
-            let values = split_arguments(&reading.tokens[..range.end], opening);
-
-            for function in self.functions_called(file, &call.callee) {
-                let owner = self.reading(function.0);
-                let parameters = self
-                    .name(function)
-                    .parameter_names
-                    .iter()
-                    .map(|&id| owner.name(id))
-                    // `este` no está entre los argumentos.
-                    .filter(|name| !name.is_receiver);
-
-                // Lo que falta es NULO.
-                for (index, parameter) in parameters.enumerate().take(call.arguments.len()) {
-                    add(
-                        Place::Name(Self::origin(function.0, parameter)),
-                        Some((file, values.get(index).cloned().unwrap_or(opening..opening))),
-                    );
-                }
-            }
-        }
-
-        // Una función que se guarda o se pasa a otra: no se sabe con qué se la llama.
-        for token in tokens {
-            if token.kind != Kind::Identifier
-                || calls.iter().any(|call| call.callee.start == token.start)
-                || reading.is_member_name(token)
-            {
-                continue;
-            }
-            if let Some(name) = self.find(file, token) {
-                let owner = self.reading(name.0);
-
-                for &parameter in &self.name(name).parameter_names {
-                    add(
-                        Place::Name(Self::origin(name.0, owner.name(parameter))),
-                        None,
-                    );
-                }
-            }
-        }
-    }
-
-    fn functions_called(self, file: usize, callee: &Token) -> Vec<(usize, NameId)> {
-        let reading = self.reading(file);
-
-        if reading.is_member_name(callee) {
-            let text = reading.text(callee);
-
-            return self
-                .structures()
-                .flat_map(|(file, reading, structure)| {
-                    structure
-                        .methods
-                        .iter()
-                        .filter(|&&method| reading.name(method).text == text)
-                        .map(move |&method| (file, method))
-                })
-                .collect();
-        }
-        self.find(file, callee)
-            .filter(|&name| is_function(self.name(name)))
-            .into_iter()
-            .collect()
-    }
-
-    // ---- De dónde sale un valor
-
+impl Files<'_> {
     /// De dónde sale el valor de una expresión. Nada, si no es un puntero.
     fn read(self, (file, range): &Written) -> Vec<Source> {
         let file = *file;
@@ -534,80 +320,4 @@ impl<'a> Files<'a> {
             begin = index - 1;
         }
     }
-}
-
-const fn is_function(name: &Name) -> bool {
-    matches!(name.kind, NameKind::Function | NameKind::Method)
-}
-
-/// El primer símbolo de una clase que no está dentro de `()` ni de `[]`.
-fn find_outside(tokens: &[Token], accepts: impl Fn(Kind) -> bool) -> Option<usize> {
-    let mut index = 0;
-
-    while index < tokens.len() {
-        if accepts(tokens[index].kind) {
-            return Some(index);
-        }
-        if tokens[index].kind.opens_group() {
-            index = closing_of(tokens, index);
-        }
-        index += 1;
-    }
-    None
-}
-
-/// Dónde se cierra una apertura; si no se cierra, el final.
-fn closing_of(tokens: &[Token], start: usize) -> usize {
-    let mut depth = 0_i32;
-
-    for (index, token) in tokens.iter().enumerate().skip(start) {
-        depth += i32::from(token.kind.opens_group()) - i32::from(token.kind.closes_group());
-        if depth == 0 {
-            return index;
-        }
-    }
-    tokens.len()
-}
-
-/// Dónde se abre lo que se cierra en un lugar; si no se abre, el comienzo.
-fn opening_of(tokens: &[Token], end: usize) -> usize {
-    let mut depth = 0_i32;
-
-    for index in (0..=end).rev() {
-        let kind = tokens[index].kind;
-
-        depth += i32::from(kind.closes_group()) - i32::from(kind.opens_group());
-        if depth == 0 {
-            return index;
-        }
-    }
-    0
-}
-
-/// Los argumentos de la llamada cuyo paréntesis está en `opening`.
-fn split_arguments(tokens: &[Token], opening: usize) -> Vec<Range<usize>> {
-    let end = closing_of(tokens, opening);
-    let mut parts = Vec::new();
-    let mut start = opening + 1;
-
-    while start < end {
-        let comma = find_outside(&tokens[start..end], |kind| kind == Kind::Comma);
-        let stop = comma.map_or(end, |comma| start + comma);
-
-        parts.push(start..stop);
-        start = stop + 1;
-    }
-    parts
-}
-
-fn without_group(tokens: &[Token], range: Range<usize>) -> Range<usize> {
-    let mut inner = range;
-
-    while !inner.is_empty()
-        && tokens[inner.start].kind == Kind::LParen
-        && closing_of(&tokens[inner.clone()], 0) == inner.len() - 1
-    {
-        inner = inner.start + 1..inner.end - 1;
-    }
-    inner
 }

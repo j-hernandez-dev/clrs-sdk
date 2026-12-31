@@ -34,11 +34,37 @@ impl Kind {
             Self::Pointer => "un puntero",
         }
     }
+
+    /// Como se nombra en la firma de una función: «Número».
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Number => "Número",
+            Self::Text => "Cadena",
+            Self::Boolean => "Lógico",
+            Self::Null => "NULO",
+            Self::Array => "Arreglo",
+            Self::Function => "Función",
+            Self::Pointer => "Puntero",
+        }
+    }
 }
 
 /// «un número», «un número o una cadena», «un número, una cadena o NULO».
 pub fn describe_kinds(kinds: &[Kind]) -> String {
-    let names: Vec<_> = kinds.iter().map(|kind| kind.describe()).collect();
+    join(kinds, Kind::describe)
+}
+
+/// «Número», «Puntero o NULO», «Número, Cadena o NULO». Sin ninguna clase, «Valor»: puede ser cualquiera.
+pub fn name_kinds(kinds: &[Kind]) -> String {
+    if kinds.is_empty() {
+        "Valor".to_owned()
+    } else {
+        join(kinds, Kind::name)
+    }
+}
+
+fn join(kinds: &[Kind], name: impl Fn(Kind) -> &'static str) -> String {
+    let names: Vec<_> = kinds.iter().map(|&kind| name(kind)).collect();
 
     match names.as_slice() {
         [] => String::new(),

@@ -335,6 +335,30 @@ fn only_what_the_editor_can_do_is_offered() {
     );
 }
 
+/// Buscar el parámetro «n» en «Función Doble(n)» encontraría antes otra letra.
+#[test]
+fn a_parameter_is_marked_by_its_place_if_the_editor_admits_it() {
+    let uri = "file:///p/a.clrs";
+    let ask = |options: &str| {
+        let mut editor = Editor::open(options);
+
+        editor.open_document(uri, "Doble(n)\n    retornar n * 2\nescribir Doble(2)\n");
+
+        let answer = editor.ask("textDocument/signatureHelp", &at(uri, 2, 15));
+
+        assert_eq!(editor.close(), Some(0));
+        answer
+    };
+
+    assert!(ask("{}").contains(r#""label":"n""#));
+    assert!(
+        ask(
+            r#"{"capabilities":{"textDocument":{"signatureHelp":{"signatureInformation":{"parameterInformation":{"labelOffsetSupport":true}}}}}}"#
+        )
+        .contains(r#""label":[14,15]"#)
+    );
+}
+
 #[test]
 fn a_program_is_given_with_the_tree_of_each_file() {
     let folder = Folder::new();

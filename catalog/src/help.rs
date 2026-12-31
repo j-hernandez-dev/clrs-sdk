@@ -1,4 +1,4 @@
-//! Las ayudas de las bibliotecas: qué hace cada función, qué recibe, qué da y cuánto cuesta.
+//! Las ayudas de las bibliotecas: qué hace cada función, qué recibe y qué da.
 //!
 //! Van aparte de las tablas porque sólo las usa el editor: así un ejecutable no las lleva dentro.
 
@@ -13,30 +13,18 @@ use std::sync::LazyLock;
 
 use crate::gui::{COMMON_EVENTS, COMMON_PROPERTIES, Component, Moment};
 use crate::memory::Type;
+use crate::values::Kind;
 use crate::{Accepts, Library, Returns, find_function};
 
 /// La ayuda de una función. Los textos son Markdown.
 #[derive(Debug)]
 pub struct Help {
-    /// Cómo se llama a la función, con sus parámetros.
-    pub signature: String,
     /// Qué hace.
     pub documentation: String,
     /// Qué es cada parámetro. Vacío, si basta con sus nombres.
     pub parameters: Vec<String>,
-    /// Lo que devuelve.
-    pub returns: &'static str,
-    /// Cuánto cuesta. Nada, si no es parte del algoritmo o no se ha medido.
-    pub cost: Option<Cost>,
-}
-
-/// Lo que cuesta una función.
-#[derive(Debug, Clone, Copy)]
-pub enum Cost {
-    /// Con la notación O.
-    Order(&'static str),
-    /// El trabajo de una función gráfica: su fórmula y lo que cuenta.
-    Work(&'static str, &'static str),
+    /// Qué puede devolver. Nada, si no devuelve ningún valor; ninguna clase, si depende de lo que recibe.
+    pub returns: Option<&'static [Kind]>,
 }
 
 /// Una fila de las tablas de ayudas.
@@ -44,9 +32,8 @@ struct Entry {
     name: &'static str,
     documentation: &'static str,
     parameters: &'static [&'static str],
-    /// Vacío, si basta con la clase de valor que da.
-    returns: &'static str,
-    cost: Option<Cost>,
+    /// Nada, si basta con lo que dice la tabla de la función.
+    returns: Option<&'static [Kind]>,
 }
 
 const fn entry(name: &'static str, documentation: &'static str) -> Entry {
@@ -54,8 +41,7 @@ const fn entry(name: &'static str, documentation: &'static str) -> Entry {
         name,
         documentation,
         parameters: &[],
-        returns: "",
-        cost: None,
+        returns: None,
     }
 }
 
@@ -65,18 +51,8 @@ impl Entry {
         self
     }
 
-    const fn returning(mut self, returns: &'static str) -> Self {
-        self.returns = returns;
-        self
-    }
-
-    const fn costing(mut self, order: &'static str) -> Self {
-        self.cost = Some(Cost::Order(order));
-        self
-    }
-
-    const fn working(mut self, formula: &'static str, detail: &'static str) -> Self {
-        self.cost = Some(Cost::Work(formula, detail));
+    const fn returning(mut self, returns: &'static [Kind]) -> Self {
+        self.returns = Some(returns);
         self
     }
 }
@@ -104,11 +80,6 @@ pub fn help_for(name: &str) -> Option<&'static Help> {
 
 fn describe(library: Library, entry: &Entry) -> Option<Help> {
     let function = find_function(entry.name)?;
-    let names: Vec<_> = function
-        .parameters
-        .iter()
-        .map(|parameter| parameter.name)
-        .collect();
     let mut documentation = entry.documentation.to_owned();
     let mut parameters: Vec<_> = entry
         .parameters
@@ -126,31 +97,22 @@ fn describe(library: Library, entry: &Entry) -> Option<Help> {
     }
 
     Some(Help {
-        signature: format!("{}({})", entry.name, names.join(", ")),
         documentation,
         parameters,
-        returns: if entry.returns.is_empty() {
-            describe_returns(function.returns)
-        } else {
-            entry.returns
-        },
-        cost: entry
-            .cost
-            .or((library == Library::Standard).then_some(Cost::Order("O(1)"))),
+        returns: entry.returns.or(kinds_of(function.returns)),
     })
 }
 
-const fn describe_returns(returns: Returns) -> &'static str {
-    match returns {
-        Returns::Nothing => "sin valor",
-        Returns::Never => "no retorna",
-        Returns::Number => "Número",
-        Returns::Text => "Cadena",
-        Returns::Boolean => "Lógico",
-        Returns::Array => "Arreglo",
-        Returns::Pointer => "Puntero",
-        Returns::Unknown => "desconocido",
-    }
+const fn kinds_of(returns: Returns) -> Option<&'static [Kind]> {
+    Some(match returns {
+        Returns::Nothing | Returns::Never => return None,
+        Returns::Number => &[Kind::Number],
+        Returns::Text => &[Kind::Text],
+        Returns::Boolean => &[Kind::Boolean],
+        Returns::Array => &[Kind::Array],
+        Returns::Pointer => &[Kind::Pointer, Kind::Null],
+        Returns::Unknown => &[],
+    })
 }
 
 /// Las propiedades y los eventos de un componente.
@@ -284,6 +246,7 @@ impl Type {
 mod tests {
     use super::help_for;
     use crate::Library;
+    use crate::values::Kind;
 
     #[test]
     fn every_function_has_its_help() {
@@ -299,7 +262,8 @@ mod tests {
                     "{}",
                     function.name
                 );
-                for word in ["GTK", "Gtk", "Node"] {
+                // De lo que cuesta una función habla el análisis de complejidad.
+                for word in ["GTK", "Gtk", "Node", "costo", "Costo"] {
                     assert!(!help.documentation.contains(word), "{}", function.name);
                 }
             }
@@ -310,13 +274,27 @@ mod tests {
     fn a_component_lists_its_properties_and_events() {
         let help = help_for("Medidor").unwrap();
 
-        assert_eq!(help.signature, "Medidor(id, minimo, maximo)");
-        assert_eq!(help.returns, "sin valor");
+        assert_eq!(help.returns, None);
         assert_eq!(help.parameters[1], "Número. Límite inferior.");
         assert!(help.documentation.contains("- **nivel**: "));
         assert!(
             help.documentation
                 .contains("- **puntero_entro(id, x, y)**: ")
         );
+    }
+
+    #[test]
+    fn each_function_says_what_it_returns() {
+        for (name, returns) in [
+            ("Longitud", Some(&[Kind::Number][..])),
+            ("Reservar", Some(&[Kind::Pointer, Kind::Null])),
+            ("ReservarConPropiedad", Some(&[Kind::Pointer])),
+            ("AbrirArchivo", Some(&[Kind::Text, Kind::Null])),
+            ("Obtener", Some(&[])),
+            ("Liberar", None),
+            ("LanzarError", None),
+        ] {
+            assert_eq!(help_for(name).unwrap().returns, returns, "{name}");
+        }
     }
 }

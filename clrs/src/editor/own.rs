@@ -2,7 +2,8 @@
 //! panel de pruebas de la extensión.
 
 use catalog::memory::Type;
-use catalog::{Accepts, Cost, Library, help_for};
+use catalog::values::name_kinds;
+use catalog::{Accepts, Library, Returns, help_for};
 use clrsc::ast::File;
 use clrsc::{FileId, Program, read_file, read_fragment};
 use language_service::{
@@ -256,18 +257,16 @@ fn function(function: &catalog::Function) -> String {
     Object::new()
         .text("name", function.name)
         .list("parameters", parameters)
-        .optional("returns", help.map(|help| quote(help.returns)))
-        .optional("documentation", help.map(|help| quote(&help.documentation)))
         .optional(
-            "cost",
-            help.and_then(|help| help.cost).map(|cost| match cost {
-                Cost::Order(order) => Object::new().text("formula", order).end(),
-                Cost::Work(formula, detail) => Object::new()
-                    .text("formula", formula)
-                    .text("detail", detail)
-                    .end(),
-            }),
+            "returns",
+            help.and_then(|help| help.returns)
+                .map(|kinds| quote(&name_kinds(kinds))),
         )
+        .optional(
+            "neverReturns",
+            (function.returns == Returns::Never).then(|| "true".to_owned()),
+        )
+        .optional("documentation", help.map(|help| quote(&help.documentation)))
         .end()
 }
 

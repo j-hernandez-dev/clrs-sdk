@@ -82,7 +82,7 @@ Sus resultados se guardan aparte, en [`testkit/gui`](../testkit/gui/), sin que n
 ## El editor
 
 [`testkit/editor/`](../testkit/editor/) guarda 330 programas y más de 10,000 preguntas para [`clrs lsp`](editors.md), con la huella de cada
-respuesta. [`differences.rs`](../language-service/tests/differences.rs) comprueba aparte lo que ahí no se puede guardar.
+respuesta. Las de la ayuda de las funciones son [las de este SDK](editors.md#la-ayuda-de-una-función). [`differences.rs`](../language-service/tests/differences.rs) comprueba aparte lo que ahí no se puede guardar.
 
 ## El depurador
 

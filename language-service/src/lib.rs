@@ -30,7 +30,7 @@ pub use coloring::{ColorKind, ColorTrait, ColoredName, WordKind, color_names, co
 pub use corrections::{Correction, Guidance, correct};
 pub use document::Document;
 pub use explanations::{
-    CallHelp, Explanation, ParameterHint, explain, explain_call, parameter_hints,
+    CallHelp, Explanation, ParameterHelp, ParameterHint, explain, explain_call, parameter_hints,
 };
 pub use formatting::{FormatOptions, format};
 pub use include_paths::{FolderEntry, IncludeLink, include_links, suggest_paths};
