@@ -2,7 +2,7 @@
 // ignoran las pruebas, para explicar una diferencia, y sus etiquetas.
 //
 // Uso:
-//   node scripts/sdk/update-unicode.mjs [--check]
+//   node scripts/update-unicode.mjs [--check]
 //
 // Sólo hace falta para cambiar a otra versión de Unicode. Con `--check` no escribe nada: dice si
 // las tablas guardadas son las mismas. Con otra versión de Node.js pueden no serlo.
@@ -20,7 +20,7 @@ const tables = [
 ];
 
 for (const { name, file, count, bytes } of tables) {
-    const path = fileURLToPath(new URL(`../../sdk/${file}`, import.meta.url));
+    const path = fileURLToPath(new URL(`../${file}`, import.meta.url));
     const summary = `${count} caracteres, ${bytes.length} bytes, Unicode ${process.versions.unicode}`;
 
     if (process.argv.includes("--check")) {

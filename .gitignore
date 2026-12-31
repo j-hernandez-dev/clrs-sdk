@@ -1,0 +1,26 @@
+# Lo que se compila y lo que se empaqueta
+/target/
+/dist/
+
+# Lo que dejan las pruebas de GitHub
+/entrega/
+/extraido/
+
+# Variables locales, credenciales y certificados
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Registros y archivos temporales
+*.log
+*.tmp
+*.bak
+*~
+
+# Metadatos del sistema operativo
+.DS_Store
+Thumbs.db
+Desktop.ini

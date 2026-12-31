@@ -40,7 +40,7 @@ suma SHA-256.
 El de Windows es un programa propio, la pieza `instalador`. Usa los diálogos del sistema y la compresión que trae Windows: no necesita
 ninguna herramienta ni biblioteca de fuera. El de Linux son dos guiones.
 
-| Archivo de `sdk/instalador` | Qué hace |
+| Archivo de `instalador` | Qué hace |
 | --- | --- |
 | `src/installation.rs` | Instalar y quitar, con preguntas o sin ellas |
 | `src/folder.rs` | Pone y quita los archivos. `instalado.txt` es la lista de los que son suyos |
@@ -58,23 +58,31 @@ El instalador se abre desde la carpeta de descargas, así que sólo carga biblio
 ## Crearlo
 
 ```powershell
-node scripts/sdk/package-sdk.mjs
+node scripts/package-sdk.mjs
 ```
 
-Deja en `dist/sdk` el paquete del sistema en el que se ejecuta y su suma. Sirve para probarlo. Los que se publican los crea GitHub.
+Deja en `dist` el paquete del sistema en el que se ejecuta y su suma. Sirve para probarlo. Los que se publican los crea GitHub.
 
 ## Comprobarlo
 
-En cada cambio del SDK, [`sdk.yml`](../../.github/workflows/sdk.yml) crea los dos paquetes, los instala, usa `clrs`, vuelve a instalar
+En cada cambio del SDK, [`sdk.yml`](../.github/workflows/sdk.yml) crea los dos paquetes, los instala, usa `clrs`, vuelve a instalar
 con `clrs` abierto y lo quita. En Linux lo hace en Ubuntu 22.04, Debian 12 y Fedora recién instalados, y comprueba que en Ubuntu 20.04,
 que es anterior, se explique por qué no funciona. Los paquetes quedan guardados en esa ejecución.
 
+## Los números de versión
+
+El primero es el del lenguaje, y lo comparten el SDK y la extensión. Lo demás avanza por separado: la extensión 4.3.1 puede funcionar con
+el SDK 4.1.0. La extensión acepta cualquier 4.x desde un
+[mínimo](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/extension/sdk.md#qué-versiones-sirven), así que un cambio que rompa lo que ella
+usa sólo puede ir en la 5.0.0.
+
 ## Publicar una versión
 
-1. Pon la versión en [`sdk/Cargo.toml`](../../sdk/Cargo.toml) y haz el commit.
-2. Crea y sube la etiqueta `sdk-v<versión>`, como `sdk-v4.0.0-beta.1`. Las de la extensión empiezan por `v`.
-3. GitHub crea los paquetes, los prueba en los dos sistemas y prepara un **borrador** de la publicación, marcado como beta, con los
-   paquetes, `SHA256SUMS` y el texto de [`publicacion.md`](../../sdk/descarga/publicacion.md).
+1. Pon la versión en [`Cargo.toml`](../Cargo.toml) y haz el commit.
+2. Crea y sube la etiqueta `v<versión>`, como `v4.0.0-beta.1`.
+3. GitHub crea los paquetes, los prueba en los dos sistemas y prepara un **borrador** de la publicación con los
+   paquetes, `SHA256SUMS` y el texto de [`publicacion.md`](../descarga/publicacion.md).
+   Si la versión lleva guion, como las beta, la marca como previa.
 4. Revisa el borrador y publícalo.
 5. Actualiza la página de descarga con los datos de esa versión.
 
@@ -82,5 +90,5 @@ La página no está en el repositorio. A partir de su plantilla y de los dos paq
 los tamaños y las sumas:
 
 ```powershell
-node scripts/sdk/prepare-release.mjs <carpeta con los paquetes> --page <plantilla.html>
+node scripts/prepare-release.mjs <carpeta con los paquetes> --page <plantilla.html>
 ```

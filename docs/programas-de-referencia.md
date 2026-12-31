@@ -37,7 +37,7 @@ llevan una sesión de depuración, y `tests`, en los archivos `.prueba.clrs`.
 
 ## Los casos guardados
 
-Están en [`sdk/pruebas/casos/`](../../sdk/pruebas/casos/), con un archivo por grupo y un programa por línea:
+Están en [`pruebas/casos/`](../pruebas/casos/), con un archivo por grupo y un programa por línea:
 
 | Grupo | Programas | Contenido |
 | --- | ---: | --- |
@@ -65,7 +65,6 @@ Node, y el SDK tendrá su propio límite, con sus propias pruebas.
 ## Comparar con el SDK
 
 ```powershell
-cd sdk
 cargo run --package pruebas
 ```
 
@@ -77,7 +76,7 @@ pasos, las paradas y los resultados de sus pruebas.
 
 ## Los programas con ventanas
 
-Sus resultados necesitan GTK, así que se guardan aparte, en [`sdk/pruebas/ventanas`](../../sdk/pruebas/ventanas/). Se
+Sus resultados necesitan GTK, así que se guardan aparte, en [`pruebas/ventanas`](../pruebas/ventanas/). Se
 grabaron con la 3.0.0 y GTK 4.22 en Windows, sin que nadie usara las ventanas:
 
 | Archivo | Qué guarda |
@@ -94,7 +93,7 @@ propósito:
 | La respuesta a `cerrar` da algo que no es un valor lógico, y fue el programa quien cerró la ventana | Se detiene un poco después: aún ejecuta lo que sigue a `Cerrar` | Se detiene en ese momento |
 | Un cálculo largo con una ventana abierta | La ventana no responde hasta que termina | Sigue respondiendo |
 
-Cada bloque del plan añade su parte a `evaluate`, en [`lib.rs`](../../sdk/pruebas/src/lib.rs), y anota en
+Cada bloque del plan añade su parte a `evaluate`, en [`lib.rs`](../pruebas/src/lib.rs), y anota en
 `FINISHED` los resultados y grupos que termina.
 
 ## Lo que se comparó con más programas
@@ -161,7 +160,7 @@ línea, cuentas, mensajes, y condiciones con toda clase de operaciones. No hay n
 ## El editor
 
 Lo que contesta [`clrs lsp`](editores.md) se compara con lo que veía el editor de la 3.0.0: los proveedores de la propia
-extensión, con un VS Code simulado. [`preguntas.jsonl`](../../sdk/pruebas/editor/) guarda 330 programas y más de 10,000
+extensión, con un VS Code simulado. [`preguntas.jsonl`](../pruebas/editor/) guarda 330 programas y más de 10,000
 preguntas, con la huella de cada respuesta. Entre los programas de referencia y otros al azar, enteros y a medio escribir, se
 compararon además más de un millón de respuestas. Sólo quedan estas diferencias, a propósito:
 

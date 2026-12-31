@@ -1,6 +1,6 @@
 //! Los cuatro componentes que no tenía la 3.0.0: `SelectorColor`, `BotonMenu`, `BarraEstado` y `Medidor`.
 //!
-//! No hay con qué compararlos, así que se comprueban con lo que dice su diseño, `docs/sdk/componentes-nuevos.md`.
+//! No hay con qué compararlos, así que se comprueban con lo que dice su diseño, `docs/componentes-nuevos.md`.
 
 use clrs_vm::gui::{Callback, Datum, Model, Notice, Outcome, Problem};
 

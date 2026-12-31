@@ -1,7 +1,7 @@
 # El bytecode de CLRS y su máquina virtual
 
 El bytecode es el código intermedio que genera clrsc y ejecuta CLRS VM. Qué es y qué no es está en el
-[plan](plan-4.0.md#5-el-bytecode-de-clrs); aquí se explica cómo es por dentro.
+[plan](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/plan-4.0.md#5-el-bytecode-de-clrs); aquí se explica cómo es por dentro.
 
 ## Un ejemplo
 
@@ -63,7 +63,7 @@ clrs bytecode programa.clrs
   mientras se ejecuta.
 
 Las instrucciones, con lo que hace cada una, están en
-[`instruction.rs`](../../sdk/bytecode/src/instruction.rs).
+[`instruction.rs`](../bytecode/src/instruction.rs).
 
 ## La propiedad
 

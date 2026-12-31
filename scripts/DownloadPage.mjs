@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { readSums, sumOf } from "./Checksums.mjs";
 
-const REPOSITORY = "https://github.com/j-hernandez-dev/clrs-kit-esp";
+const REPOSITORY = "https://github.com/j-hernandez-dev/clrs-sdk";
 const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
 /** Cómo se llama el paquete de cada sistema. */
@@ -12,8 +12,8 @@ export const PACKAGES = Object.freeze({
     linux: version => `clrs-sdk-${version}-linux-x64.tar.gz`
 });
 
-/** La etiqueta de Git con la que se publica una versión. Las de la extensión empiezan por `v`. */
-export const tagOf = version => `sdk-v${version}`;
+/** La etiqueta de Git con la que se publica una versión. */
+export const tagOf = version => `v${version}`;
 
 /**
  * Lo que hay que saber de una versión para publicarla.

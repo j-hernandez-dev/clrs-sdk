@@ -1,6 +1,6 @@
 //! Compara la biblioteca gráfica con lo que hizo la 3.0.0 con GTK.
 //!
-//! Se grabó con GTK 4.22 en Windows. Cómo, y qué guarda cada archivo, se explica en `docs/sdk/programas-de-referencia.md`.
+//! Se grabó con GTK 4.22 en Windows. Cómo, y qué guarda cada archivo, se explica en `docs/programas-de-referencia.md`.
 
 use pruebas::components::{compare, compare_program};
 

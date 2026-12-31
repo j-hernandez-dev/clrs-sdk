@@ -2,7 +2,7 @@
 //!
 //! - cada pieza sólo usa las que tiene permitidas;
 //! - toda dependencia externa está aprobada, con una licencia compatible con MIT;
-//! - nada del SDK usa archivos de fuera de `sdk/`.
+//! - nada usa archivos de fuera de este repositorio.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -77,14 +77,14 @@ const EXTERNAL: &[(&str, &str, &str)] = &[
 fn sdk() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
-        .expect("clrs está dentro de sdk")
+        .expect("clrs está dentro del repositorio")
         .to_path_buf()
 }
 
-/// Las carpetas de `sdk/` que tienen un `Cargo.toml`.
+/// Las carpetas de la raíz que tienen un `Cargo.toml`.
 fn existing_pieces() -> BTreeSet<String> {
     fs::read_dir(sdk())
-        .expect("sdk se puede leer")
+        .expect("la raíz se puede leer")
         .map(|entry| entry.expect("la carpeta se puede leer"))
         .filter(|entry| entry.path().join("Cargo.toml").is_file())
         .map(|entry| entry.file_name().to_string_lossy().into_owned())
@@ -137,11 +137,11 @@ fn violations(piece: &str, manifest: &str) -> Vec<String> {
         .collect()
 }
 
-/// Si una ruta relativa a `directory` sale de `sdk/`.
+/// Si una ruta relativa a `directory` sale del repositorio.
 fn leaves_the_sdk(directory: &Path, relative: &str) -> bool {
     let mut depth = directory
         .strip_prefix(sdk())
-        .expect("la carpeta está en sdk")
+        .expect("la carpeta está en el repositorio")
         .components()
         .count();
 
@@ -255,7 +255,7 @@ fn the_check_finds_each_kind_of_violation() {
 
     assert!(leaves_the_sdk(
         &source,
-        "../../../src/ast/core/NodeTypes.js"
+        "../../../clrs-kit-esp/package.json"
     ));
     assert!(!leaves_the_sdk(&source, "../../pruebas/hola.clrs"));
     assert_eq!(

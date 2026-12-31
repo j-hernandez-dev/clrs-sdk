@@ -19,7 +19,7 @@ use crate::json::{Value, list};
 pub struct Abilities {
     /// Sabe pasar de un argumento a otro al escribir una llamada.
     pub snippets: bool,
-    /// Sabe enseñar una explicación: ver `docs/sdk/editores.md`.
+    /// Sabe enseñar una explicación: ver `docs/editores.md`.
     pub explanations: bool,
     /// Quiere saber cuándo cambia un programa por uno de los archivos que incluye.
     pub program_changes: bool,

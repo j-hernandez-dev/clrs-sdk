@@ -1,10 +1,10 @@
 // Reúne los avisos de licencia de todo lo que llevan dentro `clrs` y los ejecutables que exporta.
 //
 // Uso:
-//   node scripts/sdk/update-notices.mjs [--check]
+//   node scripts/update-notices.mjs [--check]
 //
 // Escribe `base.txt`, lo que lleva cualquier ejecutable, y `ventanas.txt`, lo que añaden los que usan ventanas, en
-// `sdk/clrs/avisos`. Hay que repetirlo al cambiar una dependencia o la versión de Rust. Con `--check` no escribe nada: dice si
+// `clrs/avisos`. Hay que repetirlo al cambiar una dependencia o la versión de Rust. Con `--check` no escribe nada: dice si
 // los guardados son los mismos. `CARGO` y `RUSTC` indican otros que los del PATH.
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -13,11 +13,11 @@ import { fileURLToPath } from "node:url";
 
 import { readApacheLicense, readRustNotices } from "./RustNotices.mjs";
 
-const SDK = fileURLToPath(new URL("../../sdk/", import.meta.url));
+const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const SYSTEMS = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu"];
 /** La pieza de la que dependen las ventanas. Lo demás lo usa cualquier ejecutable. */
 const WINDOWS = "ventanas";
-const ROOT = "clrs";
+const PROGRAM = "clrs";
 
 /** Letras y otros archivos con licencia propia dentro de una dependencia. */
 const INSIDE = {
@@ -35,7 +35,7 @@ for (const system of SYSTEMS) {
     const { packages: list, resolve } = JSON.parse(execFileSync(
         process.env.CARGO ?? "cargo",
         ["metadata", "--format-version", "1", "--locked", "--filter-platform", system],
-        { cwd: SDK, encoding: "utf8", maxBuffer: 1 << 28 }
+        { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 28 }
     ));
     const nodes = new Map(resolve.nodes.map(node => [node.id, node]));
 
@@ -43,16 +43,16 @@ for (const system of SYSTEMS) {
 
     const idOf = name => list.find(item => item.name === name && item.source === null).id;
 
-    linkedWith(idOf(ROOT), nodes, idOf(WINDOWS)).forEach(id => base.add(id));
+    linkedWith(idOf(PROGRAM), nodes, idOf(WINDOWS)).forEach(id => base.add(id));
     linkedWith(idOf(WINDOWS), nodes).forEach(id => windows.add(id));
 }
 
 const sysroot = execFileSync(process.env.RUSTC ?? "rustc", ["--print", "sysroot"], { encoding: "utf8" }).trim();
 const rust = readRustNotices(sysroot);
 const apache = readApacheLicense(sysroot);
-const own = readFileSync(path.join(SDK, "../LICENSE"), "utf8").trim();
-const data = readFileSync(path.join(SDK, "AVISOS.md"), "utf8");
-const inter = readFileSync(path.join(SDK, "ventanas/letras/Inter-OFL.txt"), "utf8").trim();
+const own = readFileSync(path.join(ROOT, "LICENSE"), "utf8").trim();
+const data = readFileSync(path.join(ROOT, "AVISOS.md"), "utf8");
+const inter = readFileSync(path.join(ROOT, "ventanas/letras/Inter-OFL.txt"), "utf8").trim();
 const files = {
     "base.txt": [
         "AVISOS DE LICENCIA\n\nEste programa lleva dentro CLRS VM, la máquina virtual de CLRS, y lo que ella usa. Sus licencias piden " +
@@ -70,7 +70,7 @@ const files = {
 let isSame = true;
 
 for (const [name, sections] of Object.entries(files)) {
-    const file = path.join(SDK, ROOT, "avisos", name);
+    const file = path.join(ROOT, PROGRAM, "avisos", name);
     const text = `${sections.join(`\n\n${SEPARATOR}\n`)}\n\n`;
 
     if (process.argv.includes("--check")) {
@@ -84,7 +84,7 @@ for (const [name, sections] of Object.entries(files)) {
     }
 }
 if (!isSame) {
-    console.error("Vuelve a crearlos con: node scripts/sdk/update-notices.mjs");
+    console.error("Vuelve a crearlos con: node scripts/update-notices.mjs");
     process.exitCode = 1;
 }
 

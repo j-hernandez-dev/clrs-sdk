@@ -1,6 +1,6 @@
 //! Los textos sin sus acentos, para saber si dos sólo se distinguen por ellos.
 //!
-//! Los datos están en `accents.bin`, que crea `scripts/sdk/update-unicode.mjs`.
+//! Los datos están en `accents.bin`, que crea `scripts/update-unicode.mjs`.
 
 use std::collections::HashMap;
 use std::sync::LazyLock;

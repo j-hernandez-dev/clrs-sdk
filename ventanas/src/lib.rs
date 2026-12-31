@@ -8,7 +8,7 @@
 //! - `pane` es lo que hay dentro de una ventana, y `keys`, sus teclas.
 //! - `system` abre las ventanas en la pantalla, y `offscreen` las dibuja en una imagen, para las pruebas.
 //!
-//! Cómo encaja todo se explica en `docs/sdk/ventanas.md`.
+//! Cómo encaja todo se explica en `docs/ventanas.md`.
 
 mod icons;
 mod keys;

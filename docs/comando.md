@@ -33,7 +33,7 @@ clrs programa.clrs
 ## Lo que se ve al ejecutar
 
 Es lo mismo que en la 3.0.0, letra por letra: el encabezado, los errores, el resumen de las pruebas y el estado al final.
-[`terminal.txt`](../../sdk/clrs/tests/terminal.txt) tiene 22 casos con lo que escribía ella, y además se compararon más de 2,000
+[`terminal.txt`](../clrs/tests/terminal.txt) tiene 22 casos con lo que escribía ella, y además se compararon más de 2,000
 de los [programas de referencia](programas-de-referencia.md).
 
 - Los errores van a la salida de errores; lo demás, a la normal.
@@ -75,7 +75,7 @@ quiera.
 
 ## Por dentro
 
-| Archivo de `sdk/clrs/src` | Qué hace |
+| Archivo de `clrs/src` | Qué hace |
 | --- | --- |
 | `arguments.rs`, `help.rs` | La orden que se pide, y la ayuda |
 | `orders/` | Cada orden |
@@ -92,16 +92,16 @@ quiera.
   se busca.
 - **Que Windows abra o no una consola** es un número de su cabecera. `clrs-ventanas` no la abre, y `exportar` lo cambia si el
   programa lee datos.
-- **El icono** está en [`icono/`](../../sdk/clrs/icono/). [`build.rs`](../../sdk/clrs/build.rs) lo pone en los ejecutables de
+- **El icono** está en [`icono/`](../clrs/icono/). [`build.rs`](../clrs/build.rs) lo pone en los ejecutables de
   Windows sin necesitar el compilador de recursos de Microsoft.
 
 ### Los avisos
 
-Están en [`avisos/`](../../sdk/clrs/avisos/): los de cualquier ejecutable y los que añaden las ventanas. Los reúne un guion,
+Están en [`avisos/`](../clrs/avisos/): los de cualquier ejecutable y los que añaden las ventanas. Los reúne un guion,
 que recorre lo que se enlaza en los dos sistemas:
 
 ```powershell
-node scripts/sdk/update-notices.mjs
+node scripts/update-notices.mjs
 ```
 
 Hay que repetirlo al cambiar una dependencia o la versión de Rust. Si se olvida, GitHub avisa.

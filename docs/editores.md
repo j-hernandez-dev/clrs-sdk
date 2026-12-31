@@ -2,7 +2,7 @@
 
 `clrs lsp` es un servidor: un editor lo abre y le pide ayuda sobre los programas que tiene abiertos. Hablan por LSP
 (*Language Server Protocol*), el protocolo común para eso, por la entrada y la salida del comando. La extensión de VS Code
-[lo usa](../extension/sdk.md#las-ayudas-del-editor); cualquier otro editor con LSP puede hacerlo también.
+[lo usa](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/extension/sdk.md#las-ayudas-del-editor); cualquier otro editor con LSP puede hacerlo también.
 
 ```text
 clrs lsp
@@ -98,8 +98,8 @@ espera más que antes.
 
 | Pieza | Qué hace |
 | --- | --- |
-| [`servicio-lenguaje`](../../sdk/servicio-lenguaje/src/lib.rs) | Sabe qué contestar, sin saber de protocolos |
-| [`clrs/src/editor/`](../../sdk/clrs/src/editor.rs) | Habla LSP: guarda los documentos abiertos y da a cada respuesta la forma que espera un editor |
+| [`servicio-lenguaje`](../servicio-lenguaje/src/lib.rs) | Sabe qué contestar, sin saber de protocolos |
+| [`clrs/src/editor/`](../clrs/src/editor.rs) | Habla LSP: guarda los documentos abiertos y da a cada respuesta la forma que espera un editor |
 
 Todo parte de un `Document`: un texto analizado con los archivos que incluye. De él hay dos lecturas:
 
@@ -118,6 +118,6 @@ Todo parte de un `Document`: un texto analizado con los archivos que incluye. De
 
 ## Comprobarlo
 
-[`editor.rs`](../../sdk/pruebas/tests/editor.rs) hace las más de 10,000 preguntas guardadas de la 3.0.0, sobre 330 programas, y
+[`editor.rs`](../pruebas/tests/editor.rs) hace las más de 10,000 preguntas guardadas de la 3.0.0, sobre 330 programas, y
 exige las mismas respuestas. Las diferencias, todas a propósito, están en
 [programas de referencia](programas-de-referencia.md#el-editor).

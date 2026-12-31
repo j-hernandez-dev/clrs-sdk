@@ -1,6 +1,6 @@
 # Ensayo de ventanas con egui
 
-**Estado:** terminado, en Windows y en Linux. Es el bloque 3 del [plan](plan-4.0.md#8-bloques).
+**Estado:** terminado, en Windows y en Linux. Es el bloque 3 del [plan](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/plan-4.0.md#8-bloques).
 
 **Conclusión: egui sirve.** Lo difícil funciona en los dos sistemas, el aspecto es el
 [aprobado](apariencia-gui.md) y las ventanas son más rápidas y ligeras que con GTK. No hace falta probar Iced.

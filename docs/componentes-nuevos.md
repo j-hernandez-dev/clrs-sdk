@@ -1,11 +1,11 @@
 # Componentes nuevos de `clrs.lib.gui` en la 4.0.0
 
-**Estado:** programados en el SDK. Son el bloque 12 del [plan](plan-4.0.md#8-bloques). Con ellos, los 44 componentes de la
+**Estado:** programados en el SDK. Son el bloque 12 del [plan](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/plan-4.0.md#8-bloques). Con ellos, los 44 componentes de la
 3.0.0 pasan a ser **48**. Falta [lo que harán otros bloques](#5-qué-más-hay-que-hacer).
 
 Con los [temas](apariencia-gui.md#3-temas), son las únicas excepciones al
-[lenguaje congelado](plan-4.0.md#3-reglas-del-trabajo). Siguen las
-[reglas de la API](../gui/library-3.0.md#1-reglas-de-la-api) actual: un estado es una propiedad, un aviso es un
+[lenguaje congelado](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/plan-4.0.md#3-reglas-del-trabajo). Siguen las
+[reglas de la API](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/gui/library-3.0.md#1-reglas-de-la-api) actual: un estado es una propiedad, un aviso es un
 evento y el constructor tiene un número fijo de argumentos.
 
 | Componente | Para qué sirve | Elemento de la norma |

@@ -2,7 +2,7 @@
 
 `clrs dap` ejecuta los programas que pide un editor y los detiene donde haga falta. Hablan por DAP (*Debug Adapter Protocol*), el
 protocolo común para eso, por la entrada y la salida del comando. La extensión de VS Code
-[lo usa](../extension/sdk.md) para ejecutar, depurar y probar; cualquier otro editor con DAP puede hacerlo también.
+[lo usa](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/extension/sdk.md) para ejecutar, depurar y probar; cualquier otro editor con DAP puede hacerlo también.
 
 ```text
 clrs dap
@@ -10,7 +10,7 @@ clrs dap
 
 ## Qué ofrece
 
-Lo mismo que el [depurador de la 3.0.0](../tooling/debugger.md):
+Lo mismo que el [depurador de la 3.0.0](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/tooling/debugger.md):
 
 - **Puntos de interrupción**, con una condición, en cuáles de las veces cuentan o con un mensaje en lugar de detenerse. Se pueden
   cambiar con el programa en marcha. Uno puesto donde no hay ninguna instrucción pasa a la siguiente.
@@ -95,7 +95,7 @@ entonces sólo pasa los mensajes de un lado a otro: quien depura es siempre el p
 La 3.0.0 usaba dos archivos, uno para las órdenes y otro para lo que ocurría, y los miraba cada pocos milisegundos. Ahora un
 programa detenido espera sin gastar nada, y las órdenes le llegan en el momento.
 
-| Archivo de `sdk/clrs/src/debugger` | Qué hace |
+| Archivo de `clrs/src/debugger` | Qué hace |
 | --- | --- |
 | `client.rs` | Los mensajes |
 | `launch.rs`, `sources.rs` | Lo que se pide ejecutar, los archivos del programa y dónde se puede detener cada uno |
@@ -114,9 +114,9 @@ Detener el programa, calcular las condiciones y saber qué variables se ven es c
 
 ## Comprobarlo
 
-[`debugger.rs`](../../sdk/clrs/tests/debugger.rs) repite los ensayos del depurador de la 3.0.0 con un editor simulado, que abre
+[`debugger.rs`](../clrs/tests/debugger.rs) repite los ensayos del depurador de la 3.0.0 con un editor simulado, que abre
 la terminal o no sabe hacerlo. Los de programas con ventanas están en
-[`debugging_windows.rs`](../../sdk/pruebas/tests/debugging_windows.rs), con una persona simulada.
+[`debugging_windows.rs`](../pruebas/tests/debugging_windows.rs), con una persona simulada.
 
 Su conversación se comparó además con la del adaptador de la 3.0.0. Las diferencias, todas a propósito, están en
 [programas de referencia](programas-de-referencia.md#el-depurador).

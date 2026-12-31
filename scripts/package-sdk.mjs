@@ -1,7 +1,7 @@
 // Crea el instalador de CLRS SDK para el sistema en el que se ejecuta, y su suma SHA-256.
 //
 // Uso:
-//   node scripts/sdk/package-sdk.mjs [--output dist/sdk]
+//   node scripts/package-sdk.mjs [--output dist]
 //
 // En Windows da `clrs-sdk-<versión>-windows-x64.exe`; en Linux, `clrs-sdk-<versión>-linux-x64.tar.gz`. Usa `cargo`, o el que diga la
 // variable CARGO. Los que se publican los crea GitHub: ver `.github/workflows/sdk.yml`.
@@ -14,7 +14,7 @@ import { parseArgs } from "node:util";
 
 import { describeSum, sumOf } from "./Checksums.mjs";
 
-const SDK = fileURLToPath(new URL("../../sdk/", import.meta.url));
+const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const IS_WINDOWS = process.platform === "win32";
 const SUFFIX = IS_WINDOWS ? ".exe" : "";
 const CARGO = process.env.CARGO ?? "cargo";
@@ -24,7 +24,7 @@ const REMOVING = IS_WINDOWS
     : "Para quitarlo:\n\n  sh ~/.local/share/clrs-sdk/desinstalar.sh";
 
 const { values: options } = parseArgs({
-    options: { output: { type: "string", default: fileURLToPath(new URL("../../dist/sdk", import.meta.url)) } }
+    options: { output: { type: "string", default: path.join(ROOT, "dist") } }
 });
 
 if (!IS_WINDOWS && process.platform !== "linux") {
@@ -32,7 +32,7 @@ if (!IS_WINDOWS && process.platform !== "linux") {
     process.exit(2);
 }
 
-const version = /^version = "(.+)"$/mu.exec(readFileSync(path.join(SDK, "Cargo.toml"), "utf8"))[1];
+const version = /^version = "(.+)"$/mu.exec(readFileSync(path.join(ROOT, "Cargo.toml"), "utf8"))[1];
 const name = `clrs-sdk-${version}-${IS_WINDOWS ? "windows" : "linux"}-x64`;
 const output = path.resolve(options.output);
 const temporary = mkdtempSync(path.join(os.tmpdir(), "clrs-sdk-paquete-"));
@@ -56,10 +56,10 @@ try {
 /** Compila como se publica. Da la carpeta donde queda. */
 function build(args, environment = {}) {
     execFileSync(CARGO, ["build", "--release", "--locked", ...args], {
-        cwd: SDK, stdio: "inherit", env: { ...process.env, ...environment }
+        cwd: ROOT, stdio: "inherit", env: { ...process.env, ...environment }
     });
 
-    return path.join(process.env.CARGO_TARGET_DIR ?? path.join(SDK, "target"), "release");
+    return path.join(process.env.CARGO_TARGET_DIR ?? path.join(ROOT, "target"), "release");
 }
 
 /** Lo que se instala. */
@@ -73,8 +73,8 @@ function collect(folder, target) {
     }
 
     const notices = execFileSync(path.join(target, `clrs${SUFFIX}`), ["--licencias"], { encoding: "utf8", maxBuffer: 2 ** 26 });
-    const license = readFileSync(new URL("../../LICENSE", import.meta.url), "utf8");
-    const readme = readFileSync(path.join(SDK, "instalador/LEEME.txt"), "utf8").replace("{{version}}", version).replace("{{quitar}}", REMOVING);
+    const license = readFileSync(path.join(ROOT, "LICENSE"), "utf8");
+    const readme = readFileSync(path.join(ROOT, "instalador/LEEME.txt"), "utf8").replace("{{version}}", version).replace("{{quitar}}", REMOVING);
 
     writeText(path.join(folder, "LICENCIAS.txt"), `CLRS SDK ${version}\n\n${license.trim()}\n\n\n${notices.trim()}\n`);
     writeText(path.join(folder, "LEEME.txt"), readme);
@@ -104,7 +104,7 @@ function packWindows(folder) {
 
 function packLinux(folder) {
     for (const script of ["instalar.sh", "desinstalar.sh"]) {
-        copyFileSync(path.join(SDK, "instalador/linux", script), path.join(folder, script));
+        copyFileSync(path.join(ROOT, "instalador/linux", script), path.join(folder, script));
         chmodSync(path.join(folder, script), 0o755);
     }
 

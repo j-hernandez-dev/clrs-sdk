@@ -1,7 +1,7 @@
 # Las ventanas del SDK
 
 Cómo ejecuta y muestra el SDK los programas con `clrs.lib.gui`. Qué hace cada función está en el
-[catálogo de la API](../gui/api-catalog.md), y cómo se ve cada cosa, en [apariencia](apariencia-gui.md).
+[catálogo de la API](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/gui/api-catalog.md), y cómo se ve cada cosa, en [apariencia](apariencia-gui.md).
 
 ## Quién hace qué
 
@@ -34,7 +34,7 @@ El orden es el de la 3.0.0, y se comparó con ella y con GTK:
 - **`cerrar`, `activar_enlace` y `tecla_presionada` se deciden en el momento**, porque la respuesta puede oponerse.
 - **En una prueba**, la función sigue cuando ya se atendió todo lo que provocó.
 
-Está en [`machine/windows.rs`](../../sdk/clrs-vm/src/machine/windows.rs).
+Está en [`machine/windows.rs`](../clrs-vm/src/machine/windows.rs).
 
 ## Cómo se dibuja
 
@@ -61,7 +61,7 @@ egui dibuja, pero no reparte el espacio ni decide el aspecto:
 - **Los archivos** se eligen con el diálogo del sistema: el de Windows o el del escritorio de Linux, por su portal.
 - **El tema** sale del sistema. En Linux se pide al portal; si no contesta, es el oscuro.
 - **Un programa sin ventanas no las paga.** Windows carga las bibliotecas gráficas sólo al abrir la primera ventana. Lo
-  prepara [`enlace.rs`](../../sdk/ventanas/enlace.rs), que usa el `build.rs` de cada programa.
+  prepara [`enlace.rs`](../ventanas/enlace.rs), que usa el `build.rs` de cada programa.
 
 ## Probarlas
 
@@ -85,7 +85,7 @@ ver
 ```
 
 `ver` escribe lo que recibiría un lector de pantalla. Las órdenes están en
-[`windows.rs`](../../sdk/pruebas/src/windows.rs).
+[`windows.rs`](../pruebas/src/windows.rs).
 
 | Prueba de `pruebas/tests` | Qué comprueba |
 | --- | --- |

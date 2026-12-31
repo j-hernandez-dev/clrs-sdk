@@ -4,7 +4,7 @@
 [las ventanas del SDK](ventanas.md).
 
 El diseño es uno solo para los 48 componentes, igual en Windows y en Linux: los 44 de la
-[biblioteca 3.0](../gui/library-3.0.md), que se escriben igual, y los
+[biblioteca 3.0](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/gui/library-3.0.md), que se escriben igual, y los
 [cuatro nuevos](componentes-nuevos.md).
 
 ## 1. Qué es del sistema y qué es nuestro
@@ -132,7 +132,7 @@ programa avisa en la terminal y se ve una figura neutra.
 | Personas, correo y equipo | `avatar-default`, `mail-send`, `send-to`, `x-office-calendar`, `preferences-system-time`, `preferences-system`, `system-run`, `system-shutdown`, `network-wireless`, `network-server`, `web-browser`, `weather-clear`, `weather-clear-night` |
 
 Algunos tienen además otros nombres habituales, como `folder-open` o `system-search`. Todos están en
-[`icons.rs`](../../sdk/ventanas/src/icons.rs).
+[`icons.rs`](../ventanas/src/icons.rs).
 
 ## 7. Movimiento
 

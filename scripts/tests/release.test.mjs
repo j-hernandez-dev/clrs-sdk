@@ -5,13 +5,13 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { describeSum, readSums, sumOf } from "../scripts/sdk/Checksums.mjs";
-import { describeRelease, fill, largestPicture, PACKAGES, tagOf } from "../scripts/sdk/DownloadPage.mjs";
+import { describeSum, readSums, sumOf } from "../Checksums.mjs";
+import { describeRelease, fill, largestPicture, PACKAGES, tagOf } from "../DownloadPage.mjs";
 
 /** El texto con el que se publica CLRS SDK, con dos paquetes de mentira. */
 
-const SDK = fileURLToPath(new URL("../sdk/", import.meta.url));
-const read = name => readFileSync(path.join(SDK, name), "utf8");
+const ROOT = fileURLToPath(new URL("../../", import.meta.url));
+const read = name => readFileSync(path.join(ROOT, name), "utf8");
 const VERSION = /^version = "(.+)"$/mu.exec(read("Cargo.toml"))[1];
 
 function createPackages(t) {
@@ -58,7 +58,7 @@ test("las sumas se leen como las escriben sha256sum y este guion", () => {
 });
 
 test("el icono de la página es el dibujo más grande del de los programas", () => {
-    const picture = largestPicture(readFileSync(path.join(SDK, "clrs/icono/clrs.ico")));
+    const picture = largestPicture(readFileSync(path.join(ROOT, "clrs/icono/clrs.ico")));
 
     assert.deepEqual([picture.readUInt32BE(16), picture.subarray(1, 4).toString("latin1")], [256, "PNG"]);
 });

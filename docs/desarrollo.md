@@ -1,7 +1,7 @@
 # Desarrollo del CLRS SDK
 
-El SDK es un proyecto de Rust independiente, en [`sdk/`](../../sdk/). No necesita Node.js ni nada de la
-extensión. Su alcance y sus bloques están en el [plan](plan-4.0.md).
+El SDK es un proyecto de Rust. No necesita Node.js ni nada de
+[CLRS Kit](https://github.com/j-hernandez-dev/clrs-kit-esp), la extensión de VS Code, que lo usa como cualquier otro editor. Su alcance y sus bloques están en el [plan](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/plan-4.0.md).
 
 ## Piezas
 
@@ -17,17 +17,16 @@ extensión. Su alcance y sus bloques están en el [plan](plan-4.0.md).
 | `pruebas` | Compara el SDK con la 3.0.0 en miles de [programas de referencia](programas-de-referencia.md) | Todas |
 | `catalogo` | Funciones y tipos de las bibliotecas, sus ayudas, y cómo se nombran y se escriben los valores | Nada |
 
-[`boundaries.rs`](../../sdk/clrs/tests/boundaries.rs) comprueba esta tabla. También falla si una pieza usa un
-archivo de fuera de `sdk/` o una dependencia externa que no esté aprobada en él. Antes de aprobar una se
+[`boundaries.rs`](../clrs/tests/boundaries.rs) comprueba esta tabla. También falla si una pieza usa un
+archivo de fuera del repositorio o una dependencia externa que no esté aprobada en él. Antes de aprobar una se
 revisa que su licencia, y las de lo que trae, sean compatibles con MIT.
 
 ## Compilar y probar
 
-Con [Rust](https://www.rust-lang.org/tools/install) instalado, `rustup` toma de `sdk/rust-toolchain.toml` la
+Con [Rust](https://www.rust-lang.org/tools/install) instalado, `rustup` toma de `rust-toolchain.toml` la
 versión exacta. En Windows hacen falta además las herramientas de C++ de Visual Studio.
 
 ```powershell
-cd sdk
 cargo test --workspace
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
@@ -37,17 +36,17 @@ cargo run --package clrs -- programa.clrs
 Para usarlo como se publica, `cargo build --release --package clrs` deja en `target/release` los tres programas que van
 juntos: `clrs`, `clrs-consola` y `clrs-ventanas`.
 
-En Windows, las bibliotecas de C van dentro de cada programa. Lo pide [`.cargo/config.toml`](../../sdk/.cargo/config.toml): sin
+En Windows, las bibliotecas de C van dentro de cada programa. Lo pide [`.cargo/config.toml`](../.cargo/config.toml): sin
 eso, en un equipo recién instalado no se abriría ninguno.
 
 GitHub hace lo mismo en Windows y en Ubuntu 22.04, con
-[`sdk.yml`](../../.github/workflows/sdk.yml). Además crea los [instaladores](descarga.md), los prueba, exporta un programa y lo
+[`sdk.yml`](../.github/workflows/sdk.yml). Además crea los [instaladores](descarga.md), los prueba, exporta un programa y lo
 ejecuta en un Windows y en un Linux recién instalados, que no tienen nada más. Se usa el Ubuntu más antiguo que ofrece porque un programa
 compilado en un Linux reciente puede no abrir en uno anterior.
 
 ## Cómo analiza un programa clrsc
 
-`analyze`, en [`lib.rs`](../../sdk/clrsc/src/lib.rs), recibe un archivo y da el programa y sus errores: lo lee, lo
+`analyze`, en [`lib.rs`](../clrsc/src/lib.rs), recibe un archivo y da el programa y sus errores: lo lee, lo
 une con los que incluye y busca lo que fallaría siempre. También da un `Index`, que dice a qué se refiere cada nombre: es lo que
 usan los editores para navegar. Analiza 1000 líneas en unos 3.5 ms; la 3.0.0, en unos 45, y
 90 la primera vez.
@@ -69,7 +68,7 @@ Va por pasos y se detiene en el primero que falla.
   esperaba. Algunas decisiones miran hasta tres símbolos antes de empezar: así el error señala el mismo lugar que
   en la 3.0.0.
 - **Árbol.** Es más simple que el de la 3.0.0, que guardaba un `para` como tres operaciones.
-  [`tree.rs`](../../sdk/clrs/src/tree.rs), en `clrs`, lo escribe con la forma de entonces, que es la que reciben los
+  [`tree.rs`](../clrs/src/tree.rs), en `clrs`, lo escribe con la forma de entonces, que es la que reciben los
   diagramas y la que se compara.
 - **Niveles.** Un programa admite 5000, uno dentro de otro; también cuentan las operaciones seguidas, como
   `a + b + c`. Al pasar el límite da un error claro. Quien usa clrsc envuelve su trabajo en `with_deep_stack`,
@@ -121,7 +120,7 @@ Va por pasos y se detiene en el primero que falla.
   programa normal no lleva nada de eso, y por eso no va más lento. Con pruebas no se llama a `Principal`: al terminar da las
   funciones `Probar…` y `Casos…`.
 
-[`watch.rs`](../../sdk/clrsc/src/watch.rs) lee lo que se escribe en un punto de interrupción: su condición, en cuáles de las veces
+[`watch.rs`](../clrsc/src/watch.rs) lee lo que se escribe en un punto de interrupción: su condición, en cuáles de las veces
 cuenta y su mensaje. Rechaza lo que podría cambiar el programa, como llamar a una de sus funciones.
 
 Cómo se ejecutan y se muestran los programas con ventanas está en [las ventanas del SDK](ventanas.md).
@@ -129,26 +128,26 @@ Cómo se ejecutan y se muestran los programas con ventanas está en [las ventana
 ## Cómo ejecuta CLRS VM las bibliotecas
 
 El bytecode nombra las funciones de biblioteca que usa el programa, y CLRS VM las busca al empezar. Cuántos datos recibe cada
-una está en `catalogo`; lo que hace, en [`library.rs`](../../sdk/clrs-vm/src/library.rs) y su carpeta. Una función es una
+una está en `catalogo`; lo que hace, en [`library.rs`](../clrs-vm/src/library.rs) y su carpeta. Una función es una
 entrada de esa tabla: su nombre, de qué clase debe ser su primer dato y el código. Las más sencillas llevan además un
 camino corto, que da el resultado sin preparar nada cuando los datos son los normales.
 
-- **Matemáticas.** Cada sistema puede dar otra última cifra en `Seno` o `LogaritmoN`. [`math.rs`](../../sdk/clrs-vm/src/math.rs)
+- **Matemáticas.** Cada sistema puede dar otra última cifra en `Seno` o `LogaritmoN`. [`math.rs`](../clrs-vm/src/math.rs)
   tiene los mismos cálculos que la 3.0.0, así que el resultado es igual en todos los equipos, hasta la última cifra.
 - **Orden alfabético.** `Ordenar` usa siempre el del español, aunque el equipo esté en otro idioma. Los datos están en
-  `collation.bin`, que se crea con `node scripts/sdk/update-unicode.mjs`. Sólo hay que repetirlo para cambiar a
+  `collation.bin`, que se crea con `node scripts/update-unicode.mjs`. Sólo hay que repetirlo para cambiar a
   otra versión de Unicode.
 - **Archivos.** Una ruta sin carpeta parte de la que indica `Environment`; si no indica ninguna, de aquella en la que se
   abrió el programa.
 - **Números al azar.** Son distintos cada vez. `Environment` admite una semilla, que los repite.
 
-Parte de esto viene de otros autores. Sus licencias están en [`AVISOS.md`](../../sdk/AVISOS.md), y las de todo lo que lleva
+Parte de esto viene de otros autores. Sus licencias están en [`AVISOS.md`](../AVISOS.md), y las de todo lo que lleva
 dentro cada programa, en sus [avisos](comando.md#los-avisos).
 
 ### La memoria
 
-Cómo se comporta está en el [diseño de la biblioteca](../memory/library-3.0.md). En la máquina virtual,
-[`memory/`](../../sdk/clrs-vm/src/memory/) es un asignador de memoria de verdad, que comprueba cada acceso:
+Cómo se comporta está en el [diseño de la biblioteca](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/memory/library-3.0.md). En la máquina virtual,
+[`memory/`](../clrs-vm/src/memory/) es un asignador de memoria de verdad, que comprueba cada acceso:
 
 | Archivo | Qué hace |
 | --- | --- |
@@ -173,8 +172,8 @@ Cómo se comporta está en el [diseño de la biblioteca](../memory/library-3.0.m
 
 ### Las pruebas
 
-Cómo se escriben está en el [diseño de la biblioteca](../testing/library-3.0.md). En la máquina virtual están en
-[`testing/`](../../sdk/clrs-vm/src/testing/):
+Cómo se escriben está en el [diseño de la biblioteca](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/testing/library-3.0.md). En la máquina virtual están en
+[`testing/`](../clrs-vm/src/testing/):
 
 | Archivo | Qué hace |
 | --- | --- |
@@ -190,7 +189,7 @@ Cómo se escriben está en el [diseño de la biblioteca](../testing/library-3.0.
   algo que se agotó. `AfirmarError` sólo atrapa los primeros.
 - **Atrapar un error termina lo que quedó a medias**, igual que si cada función hubiera acabado. Las funciones de un programa
   que usa `AfirmarError` llevan apuntado en qué instrucciones tiene dueños cada bloque de código; no cuesta nada mientras no
-  haya un error. Está en [`guards.rs`](../../sdk/clrs-vm/src/machine/guards.rs).
+  haya un error. Está en [`guards.rs`](../clrs-vm/src/machine/guards.rs).
 
 Los acentos que se ignoran al explicar una diferencia, y al leer las etiquetas de una prueba, están en el catálogo, en
 `accents.bin`, que crea también `update-unicode.mjs`.
@@ -198,9 +197,9 @@ Los acentos que se ignoran al explicar una diferencia, y al leer las etiquetas d
 ### Seguir un programa
 
 El diagrama necesita los pasos de un programa, y el depurador, detenerlo. En los dos casos se compila con `steps` y se da a
-CLRS VM un `Following`, que recibe lo que va pasando. Está en [`following/`](../../sdk/clrs-vm/src/following/) y en dos archivos
-de la máquina, [`machine/following.rs`](../../sdk/clrs-vm/src/machine/following.rs) y
-[`machine/evaluation.rs`](../../sdk/clrs-vm/src/machine/evaluation.rs), que calcula las condiciones.
+CLRS VM un `Following`, que recibe lo que va pasando. Está en [`following/`](../clrs-vm/src/following/) y en dos archivos
+de la máquina, [`machine/following.rs`](../clrs-vm/src/machine/following.rs) y
+[`machine/evaluation.rs`](../clrs-vm/src/machine/evaluation.rs), que calcula las condiciones.
 
 - **Pasos.** Cada instrucción, y cada función que empieza o termina. Se anotan los primeros 100,000, y 10,000 de cada prueba;
   después el programa sigue sin ellos.
@@ -216,6 +215,19 @@ de la máquina, [`machine/following.rs`](../../sdk/clrs-vm/src/machine/following
   a la persona también se puede pausar.
 
 Cómo le llega todo eso a un editor está en [depurar desde un editor](depurador.md).
+
+## Un cambio que también necesita la extensión
+
+CLRS Kit prueba con una versión concreta del SDK, que está en su
+[`integral-corpus.yml`](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/.github/workflows/integral-corpus.yml). Así un cambio
+de aquí no la rompe sin avisar:
+
+1. Se hace y se sube aquí, con sus pruebas.
+2. En la extensión se cambia esa versión por el commit nuevo, junto con lo que lo use.
+3. Si la extensión deja de funcionar con un SDK anterior, sube además la
+   [versión mínima](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/extension/sdk.md#qué-versiones-sirven).
+
+Con las dos carpetas una junto a otra, las pruebas de la extensión usan el SDK que haya compilado aquí.
 
 ## Convenciones
 

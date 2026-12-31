@@ -17,4 +17,4 @@ En esta carpeta:
 
 {{quitar}}
 
-https://github.com/j-hernandez-dev/clrs-kit-esp
+https://github.com/j-hernandez-dev/clrs-sdk
