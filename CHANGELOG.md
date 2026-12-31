@@ -26,3 +26,4 @@ First version, 4.0.0-beta.1. Here, 3.0.0 is the previous implementation of the l
 - In the SDK, memory warnings always show where the block was released, moved or lent, and warnings no longer disappear when two blocks declare a function with the same name.
 - `EstablecerTema` now takes `"sistema"` (the default), `"claro"` or `"oscuro"`, and `ObtenerTema` returns one of them. `EstablecerModoTema` and `ObtenerModoTema` do not exist in the SDK.
 - JavaScript names such as `parseInt`, `Math` or `process`, which worked in 3.0.0 only because programs ran on Node.js, do not exist in the SDK.
+- New logo. `clrs` and the installer carry it; the programs that people export, and their windows, carry only its hexagon, so they are not taken for the SDK.

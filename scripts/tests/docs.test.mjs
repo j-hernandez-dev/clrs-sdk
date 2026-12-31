@@ -5,7 +5,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
-const documents = ["README.md", "NOTICES.md", ...readdirSync(path.join(ROOT, "docs")).map(name => `docs/${name}`)];
+const documents = ["README.md", "NOTICES.md", ...readdirSync(path.join(ROOT, "docs")).filter(name => name.endsWith(".md")).map(name => `docs/${name}`)];
 
 /** El texto sin sus ejemplos de código, que pueden llevar almohadillas y corchetes. */
 const read = file => readFileSync(file, "utf8").replace(/^```[^]*?^```/gmu, "");
@@ -19,7 +19,7 @@ test("los enlaces de los documentos llevan a algo que existe", () => {
     const broken = documents.flatMap(name => {
         const file = path.join(ROOT, name);
 
-        return [...read(file).matchAll(/\]\(([^)\s]+)\)/gu)].map(([, link]) => link).filter(link => {
+        return [...read(file).matchAll(/\]\(([^)\s]+)\)|\bsrc(?:set)?="([^"]+)"/gu)].map(([, link, image]) => link ?? image).filter(link => {
             if (/^https?:/u.test(link)) { return false; }
 
             const [target, anchor] = decodeURIComponent(link).split("#");

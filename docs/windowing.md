@@ -55,7 +55,7 @@ egui dibuja, pero no reparte el espacio ni decide el aspecto:
 - **OpenGL o wgpu.** Se prueba primero OpenGL, que ocupa menos memoria. `CLRS_NO_OPENGL=1` obliga a usar wgpu.
 - **La barra de título** la dibuja el sistema, menos en GNOME con Wayland, donde la dibuja CLRS. `CLRS_OWN_TITLE_BAR=1`
   obliga a dibujarla en cualquier sistema.
-- **El icono** es el de CLRS, y está en `icon/`. En Wayland no se ve: ahí sale del programa instalado, y no hay ninguno.
+- **El icono** es el hexágono de los programas hechos con CLRS, el mismo que llevan al exportarlos, y está en `icon/`. En Wayland no se ve: ahí sale del programa instalado, y no hay ninguno.
 - **La letra** es Inter, que va dentro del programa. Los caracteres que no tiene, como los japoneses, los árabes o los emojis,
   se toman del sistema la primera vez que hacen falta.
 - **Los archivos** se eligen con el diálogo del sistema: el de Windows o el del escritorio de Linux, por su portal.

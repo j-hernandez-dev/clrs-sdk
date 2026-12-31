@@ -118,6 +118,33 @@ fn only_a_program_with_windows_carries_them() {
     ));
 }
 
+/// El SDK lleva el icono principal, y lo que hace cada persona con él, el suyo.
+#[cfg(windows)]
+#[test]
+fn an_exported_program_has_its_own_icon() {
+    let folder = Folder::new();
+    // De cada uno, su dibujo más grande, que es el último.
+    let picture = |name: &str| {
+        let icon = std::fs::read(format!("{}/icon/{name}.ico", env!("CARGO_MANIFEST_DIR")))
+            .expect("está el icono");
+
+        icon[icon.len() - 4096..].to_vec()
+    };
+    let (own, exported) = (picture("clrs"), picture("program"));
+    let has = |file: &[u8], picture: &[u8]| file.windows(picture.len()).any(|part| part == picture);
+    let sdk = std::fs::read(env!("CARGO_BIN_EXE_clrs")).expect("está clrs");
+
+    assert!(has(&sdk, &own) && !has(&sdk, &exported));
+    for source in [
+        "escribir 1\n",
+        "incluir \"clrs.lib.gui\"\nEtiqueta(\"a\", \"b\")\n",
+    ] {
+        let program = folder.read(&export(&folder, source));
+
+        assert!(has(&program, &exported) && !has(&program, &own));
+    }
+}
+
 #[test]
 fn a_base_alone_explains_itself() {
     for base in [

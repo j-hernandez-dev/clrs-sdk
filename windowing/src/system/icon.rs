@@ -1,4 +1,4 @@
-//! El icono de las ventanas: el de CLRS.
+//! El icono de las ventanas: el de los programas hechos con CLRS, que no es el del SDK.
 
 use std::sync::OnceLock;
 
@@ -9,7 +9,7 @@ use winit::window::Icon;
 pub fn small() -> Option<Icon> {
     static OWN: OnceLock<Option<Icon>> = OnceLock::new();
 
-    OWN.get_or_init(|| read(include_bytes!("../../icon/clrs-32.png")))
+    OWN.get_or_init(|| read(include_bytes!("../../icon/program-32.png")))
         .clone()
 }
 
@@ -17,7 +17,7 @@ pub fn small() -> Option<Icon> {
 pub fn large() -> Option<Icon> {
     static OWN: OnceLock<Option<Icon>> = OnceLock::new();
 
-    OWN.get_or_init(|| read(include_bytes!("../../icon/clrs-128.png")))
+    OWN.get_or_init(|| read(include_bytes!("../../icon/program-128.png")))
         .clone()
 }
 

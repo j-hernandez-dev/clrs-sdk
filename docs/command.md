@@ -92,8 +92,9 @@ quiera.
   se busca.
 - **Que Windows abra o no una consola** es un número de su cabecera. `clrs-gui` no la abre, y `exportar` lo cambia si el
   programa lee datos.
-- **El icono** está en [`icon/`](../clrs/icon/). [`build.rs`](../clrs/build.rs) lo pone en los ejecutables de
-  Windows sin necesitar el compilador de recursos de Microsoft.
+- **Los iconos** están en [`icon/`](../clrs/icon/). `clrs.ico`, con el logotipo de CLRS, es el de `clrs` y el del instalador.
+  `program.ico`, sólo con su hexágono, es el de los programas exportados: son de quien los escribió, y no se confunden con el SDK.
+  [`build.rs`](../clrs/build.rs) los pone en los ejecutables de Windows sin necesitar el compilador de recursos de Microsoft.
 
 ### Los avisos
 

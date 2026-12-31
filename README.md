@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/wordmark-dark.png">
+  <img src="docs/images/wordmark-light.png" alt="CLRS" width="400">
+</picture>
+
 # CLRS SDK
 
 El compilador y la máquina virtual de **CLRS**, un lenguaje para aprender algoritmos inspirado en el pseudocódigo de *Introducción a los
