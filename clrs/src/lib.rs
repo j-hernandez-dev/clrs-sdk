@@ -5,7 +5,7 @@
 //!   en ella.
 //! - `editor` atiende a un editor por LSP, y `debugger`, por DAP. `transport` separa los mensajes, `json` es como se escriben y
 //!   `tree`, el árbol de un programa.
-//! - `package` pone un programa dentro de un ejecutable y lo saca de él.
+//! - `package` pone un programa dentro de un ejecutable y lo saca de él. `portable` cambia lo que Windows mira de uno.
 //! - `exported` es lo que hace un ejecutable al abrirlo.
 //! - `system` es lo que hay que pedir a cada sistema.
 //!
@@ -19,6 +19,7 @@ pub mod faults;
 pub mod files;
 pub mod json;
 pub mod package;
+pub mod portable;
 pub mod results;
 pub mod stage;
 pub mod style;

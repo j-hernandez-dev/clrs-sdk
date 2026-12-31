@@ -6,7 +6,8 @@ pub use components::*;
 
 use crate::functions::Accepts::{
     Choice, Component as Identifier, Function as FunctionName, Integer, NonEmptyText,
-    NonEmptyTexts, Number, OptionalComponent, PositiveNumber, Row, Text, Texts, Value,
+    NonEmptyTexts, Number, OptionalComponent, OptionalNonEmptyText, PositiveNumber, Row, Text,
+    Texts, Value,
 };
 use crate::functions::{Function, Returns, function, parameter};
 
@@ -16,6 +17,10 @@ pub const CONNECT: &str = "Conectar";
 pub const SET_THEME: &str = "EstablecerTema";
 /// Dice qué colores se eligieron.
 pub const GET_THEME: &str = "ObtenerTema";
+/// Elige el icono de las ventanas y del ejecutable.
+pub const SET_ICON: &str = "EstablecerIconoAplicacion";
+/// Dice qué icono se eligió.
+pub const GET_ICON: &str = "ObtenerIconoAplicacion";
 /// Crea un medidor. Su rango no puede estar vacío.
 pub const METER: &str = "Medidor";
 /// Consulta una propiedad.
@@ -609,4 +614,10 @@ pub(crate) const FUNCTIONS: &[Function] = &[
         Returns::Nothing,
     ),
     function("ObtenerTema", &[], Returns::Text),
+    function(
+        SET_ICON,
+        &[parameter("archivo", OptionalNonEmptyText)],
+        Returns::Nothing,
+    ),
+    function(GET_ICON, &[], Returns::Unknown),
 ];

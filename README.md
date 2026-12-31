@@ -1,7 +1,9 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/wordmark-dark.png">
-  <img src="docs/images/wordmark-light.png" alt="CLRS" width="400">
-</picture>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/wordmark-dark.png">
+    <img src="docs/images/wordmark-light.png" alt="CLRS" width="400">
+  </picture>
+</p>
 
 ---
 

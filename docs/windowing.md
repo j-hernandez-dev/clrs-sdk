@@ -42,6 +42,7 @@ egui dibuja, pero no reparte el espacio ni decide el aspecto:
 | --- | --- |
 | `layout.rs` | El lugar de cada componente, según cuatro medidas: mínimo, natural, expandir y alinear |
 | `theme.rs`, `icons.rs` | Los colores, las medidas, la letra y los iconos |
+| `app_icon.rs` | La imagen que un programa usa como icono |
 | `view.rs` y su carpeta | El dibujo y el uso de cada componente. Da una lista de cosas que hacer, y no cambia nada |
 | `pane.rs` | Lo que hay dentro de una ventana: dibuja, hace lo que pidió la persona y despierta al programa |
 | `keys.rs` | Los nombres de las teclas, y quién se entera de cada una |
@@ -53,7 +54,9 @@ egui dibuja, pero no reparte el espacio ni decide el aspecto:
 - **OpenGL o wgpu.** Se prueba primero OpenGL, que ocupa menos memoria. `CLRS_NO_OPENGL=1` obliga a usar wgpu.
 - **La barra de título** la dibuja el sistema, menos en GNOME con Wayland, donde la dibuja CLRS. `CLRS_OWN_TITLE_BAR=1`
   obliga a dibujarla en cualquier sistema.
-- **El icono** es el hexágono de los programas hechos con CLRS, el mismo que llevan al exportarlos, y está en `icon/`. En Wayland no se ve: ahí sale del programa instalado, y no hay ninguno.
+- **El icono** es el que elige el programa: [`app_icon.rs`](../windowing/src/app_icon.rs) abre la imagen y la ajusta a cada tamaño. Si no
+  elige ninguno, es el hexágono de los programas hechos con CLRS, el mismo que llevan al exportarlos, que está en `icon/`. En Wayland no se
+  ve: ahí sale del programa instalado, y no hay ninguno.
 - **La letra** es Inter, que va dentro del programa. Los caracteres que no tiene, como los japoneses, los árabes o los emojis,
   se toman del sistema la primera vez que hacen falta.
 - **Los archivos** se eligen con el diálogo del sistema: el de Windows o el del escritorio de Linux, por su portal.

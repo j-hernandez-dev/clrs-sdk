@@ -18,7 +18,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use clrs_vm::gui::{Datum, Screen, Shared};
+use clrs_vm::gui::{ChosenIcon, Datum, Screen, Shared};
 use egui_winit::accesskit_winit;
 use winit::application::ApplicationHandler;
 use winit::event::{StartCause, WindowEvent};
@@ -27,6 +27,7 @@ use winit::window::WindowId;
 
 use crate::pane::{Subject, is_blocked, wanted};
 use graphics::Graphics;
+use icon::Icons;
 use window::{SystemWindow, Wanted};
 
 /// Las ventanas de un programa, en la pantalla.
@@ -183,6 +184,23 @@ struct Program {
     is_told: Arc<AtomicBool>,
     /// Los diálogos de archivos abiertos.
     files: HashMap<u64, files::Asking>,
+    /// Los iconos de sus ventanas, y cuándo los eligió. Nada, si todavía no se han preparado.
+    icons: Option<(u32, Arc<Icons>)>,
+}
+
+impl Program {
+    /// Los iconos que quiere ahora. Una imagen sólo se abre al elegirla.
+    fn icons(&mut self, chosen: &ChosenIcon) -> Arc<Icons> {
+        match &self.icons {
+            Some((revision, icons)) if *revision == chosen.revision => Arc::clone(icons),
+            _ => {
+                let icons = Icons::of(chosen);
+
+                self.icons = Some((chosen.revision, Arc::clone(&icons)));
+                icons
+            }
+        }
+    }
 }
 
 /// Lo que maneja las ventanas de todos los programas.
@@ -218,19 +236,21 @@ impl Host {
 
     /// Hace que en la pantalla haya lo que dice un programa.
     fn update(&mut self, events: &ActiveEventLoop, program: u64) {
-        let Some(own) = self.programs.get(&program) else {
+        let Some(own) = self.programs.get_mut(&program) else {
             return;
         };
         let shared = Arc::clone(&own.shared);
 
         own.is_told.store(false, Ordering::Release);
 
+        let chosen = shared.lock().icon.clone();
+        let icons = own.icons(&chosen);
         let wanted: Vec<_> = {
             let model = shared.lock();
 
             wanted(&model)
                 .into_iter()
-                .map(|subject| Wanted::new(&model, subject, is_blocked(&model, subject)))
+                .map(|subject| Wanted::new(&model, subject, is_blocked(&model, subject), &icons))
                 .collect()
         };
         let mut at = 0;
@@ -386,6 +406,7 @@ impl ApplicationHandler<Notice> for Host {
                         shared,
                         is_told,
                         files: HashMap::new(),
+                        icons: None,
                     },
                 );
                 self.update(events, program);

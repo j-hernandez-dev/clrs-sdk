@@ -12,7 +12,7 @@ publish.workspace = true
 clrs-vm.workspace = true
 egui = { version = "=0.38.1", default-features = false }
 epaint_default_fonts = "=0.38.1"
-image = { version = "=0.25.10", default-features = false, features = ["bmp", "gif", "jpeg", "png"] }
+image = { version = "=0.25.10", default-features = false, features = ["bmp", "gif", "ico", "jpeg", "png"] }
 resvg = { version = "=0.50.0", default-features = false }
 # Las ventanas del sistema.
 egui_system_font_provider = "=0.38.1"

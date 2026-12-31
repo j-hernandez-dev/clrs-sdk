@@ -153,7 +153,7 @@ mod tests {
                 count += 1;
             }
         }
-        assert_eq!(count, 181);
+        assert_eq!(count, 183);
         assert_eq!(Library::of("Entero32"), Some(Library::Memory));
         assert_eq!(Library::of("Nodo"), None);
     }

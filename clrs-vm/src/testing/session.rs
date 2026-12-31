@@ -448,6 +448,7 @@ impl<'p> Session<'_, 'p> {
                 }),
                 screen: self.settings.screen,
                 today: self.settings.today,
+                icons: Vec::new(),
             },
             Stop {
                 expired: Some(self.watch.expired()),

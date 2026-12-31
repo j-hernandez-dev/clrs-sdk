@@ -13,6 +13,7 @@ use winit::event_loop::ActiveEventLoop;
 use winit::window::{Fullscreen, Window, WindowAttributes, WindowButtons, WindowId};
 
 use super::graphics::{Canvas, Graphics};
+use super::icon::Icons;
 use super::keyboard::{Held, told};
 use super::{Notice, Proxy};
 use crate::pane::{Frame, KeyPress, Pane, Sizes, Subject, alert_of};
@@ -36,10 +37,11 @@ pub struct Wanted {
     presented: u32,
     is_blocked: bool,
     theme: Theme,
+    icons: Arc<Icons>,
 }
 
 impl Wanted {
-    pub fn new(model: &Model, subject: Subject, is_blocked: bool) -> Self {
+    pub fn new(model: &Model, subject: Subject, is_blocked: bool, icons: &Arc<Icons>) -> Self {
         let base = Self {
             subject,
             parent: None,
@@ -53,6 +55,7 @@ impl Wanted {
             presented: 0,
             is_blocked,
             theme: model.theme,
+            icons: Arc::clone(icons),
         };
 
         match subject {
@@ -373,6 +376,9 @@ impl SystemWindow {
             if !wanted.is_blocked {
                 window.focus_window();
             }
+        }
+        if !Arc::ptr_eq(&wanted.icons, &old.icons) {
+            set_icons(window, &wanted.icons);
         }
         if wanted.size != old.size {
             // Se da el tamaño nuevo al dibujarla, que es cuando se sabe.
@@ -730,8 +736,8 @@ fn for_system(
 
     let attributes = attributes
         .with_class_name("CLRS")
-        .with_window_icon(super::icon::small())
-        .with_taskbar_icon(super::icon::large());
+        .with_window_icon(wanted.icons.small.clone())
+        .with_taskbar_icon(wanted.icons.large.clone());
     let owner = parent
         .and_then(|parent| parent.window_handle().ok())
         .and_then(|handle| match handle.as_raw() {
@@ -760,13 +766,27 @@ fn for_system(
     let attributes = WindowAttributesExtWayland::with_name(attributes, "clrs", "clrs");
     // En Wayland el icono sale de la ficha del programa instalado, y aquí no hay ninguna.
     let attributes = WindowAttributesExtX11::with_name(attributes, "clrs", "clrs")
-        .with_window_icon(super::icon::large());
+        .with_window_icon(wanted.icons.large.clone());
 
     if wanted.is_dialog {
         attributes.with_x11_window_type(vec![WindowType::Dialog])
     } else {
         attributes
     }
+}
+
+/// Cambia los iconos de una ventana abierta.
+#[cfg(windows)]
+fn set_icons(window: &Window, icons: &Icons) {
+    use winit::platform::windows::WindowExtWindows;
+
+    window.set_window_icon(icons.small.clone());
+    window.set_taskbar_icon(icons.large.clone());
+}
+
+#[cfg(not(windows))]
+fn set_icons(window: &Window, icons: &Icons) {
+    window.set_window_icon(icons.large.clone());
 }
 
 /// En Windows, una ventana que espera a otra ni siquiera recibe las pulsaciones.

@@ -25,6 +25,7 @@ First version, 4.0.0-beta.1.
 - The SDK has an installer for Windows and another for Linux. Both install only for the current user, without administrator rights, say what they will change before doing it, can update while an editor is using `clrs`, and remove everything they added. GitHub builds the packages, installs, uses and removes them on both systems, and prepares each release as a draft with its SHA-256 sums. The first version is 4.0.0-beta.1.
 - In the SDK, a program with windows can be paused while it waits for a person, and each answer to an event keeps its own calls and variables.
 - Memory warnings show where the block was released, moved or lent.
+- `EstablecerIconoAplicacion("logo.png")` gives a program its own icon: in its windows, in the taskbar and, on Windows, in the executable that `clrs exportar` creates, which carries the picture inside. It takes PNG, JPEG, GIF, BMP, ICO or SVG of any size and fits it to each place. A file that cannot be used leaves the icon of CLRS. `ObtenerIconoAplicacion` returns the one in use, or `NULO`. `Imagen` also opens ICO files.
 - `EstablecerTema` takes `"sistema"` (the default), `"claro"` or `"oscuro"`, and `ObtenerTema` returns one of them.
 - `clrs` and the installer carry the logo; the programs that people export, and their windows, carry only its hexagon, so they are not taken for the SDK.
 - The rules of the language and of its libraries for windows, tests and memory are documented in `docs/`.

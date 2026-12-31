@@ -78,16 +78,33 @@ fn read_size(path: &Path) -> Option<[f32; 2]> {
         return Some([width as f32, height as f32]);
     }
 
-    let size = read_drawing(path)?.size();
+    let size = open_drawing(path)?.size();
 
     Some([size.width().ceil(), size.height().ceil()])
 }
 
-/// Un SVG. No busca otros archivos: sólo dibuja lo que contiene.
-fn read_drawing(path: &Path) -> Option<usvg::Tree> {
-    let data = std::fs::read(path).ok()?;
+fn open_drawing(path: &Path) -> Option<usvg::Tree> {
+    read_drawing(&std::fs::read(path).ok()?)
+}
 
-    usvg::Tree::from_data(&data, &usvg::Options::default()).ok()
+/// Un SVG. No busca otros archivos: sólo dibuja lo que contiene.
+pub fn read_drawing(content: &[u8]) -> Option<usvg::Tree> {
+    usvg::Tree::from_data(content, &usvg::Options::default()).ok()
+}
+
+/// Dibuja un SVG con esa medida. El color queda multiplicado por su opacidad.
+pub fn draw(drawing: &usvg::Tree, [width, height]: [usize; 2]) -> Option<tiny_skia::Pixmap> {
+    let mut canvas =
+        tiny_skia::Pixmap::new(u32::try_from(width).ok()?, u32::try_from(height).ok()?)?;
+
+    #[allow(clippy::cast_precision_loss, reason = "ninguna imagen es tan grande")]
+    let scale = tiny_skia::Transform::from_scale(
+        width as f32 / drawing.size().width(),
+        height as f32 / drawing.size().height(),
+    );
+
+    resvg::render(drawing, scale, &mut canvas.as_mut());
+    Some(canvas)
 }
 
 fn read(path: &Path, size: [usize; 2]) -> Option<ColorImage> {
@@ -106,18 +123,8 @@ fn read(path: &Path, size: [usize; 2]) -> Option<ColorImage> {
         ));
     }
 
-    let drawing = read_drawing(path)?;
-    let [width, height] = size;
-    let mut canvas =
-        tiny_skia::Pixmap::new(u32::try_from(width).ok()?, u32::try_from(height).ok()?)?;
+    let canvas = draw(&open_drawing(path)?, size)?;
 
-    #[allow(clippy::cast_precision_loss, reason = "ninguna imagen es tan grande")]
-    let scale = tiny_skia::Transform::from_scale(
-        width as f32 / drawing.size().width(),
-        height as f32 / drawing.size().height(),
-    );
-
-    resvg::render(&drawing, scale, &mut canvas.as_mut());
     Some(ColorImage::from_rgba_premultiplied(size, canvas.data()))
 }
 

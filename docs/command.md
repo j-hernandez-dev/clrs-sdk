@@ -64,7 +64,17 @@ Hay dos bases, que van junto a `clrs`:
   desde una terminal. Si falla sin tener una, el error sale en una ventana.
 - **Los archivos que use el programa**, como las imágenes, hay que entregarlos con él. Sus rutas parten de la carpeta desde la
   que se abre.
+- **Su icono** es el que elige el programa o, si no elige ninguno, el hexágono de CLRS: [ver abajo](#el-icono).
 - **No lleva firma.** Windows puede avisar la primera vez de que no conoce a quien lo hizo.
+
+### El icono
+
+Un programa con ventanas elige el suyo con [`EstablecerIconoAplicacion("logo.png")`](gui-api.md#92-el-icono-del-programa). Al exportarlo,
+la imagen va dentro del ejecutable, así que no hay que entregarla con él. En Windows es además el icono del archivo, con todos los tamaños
+que usa el sistema.
+
+`exportar` no ejecuta el programa: busca la ruta escrita en esa llamada, un texto o una variable a la que sólo se le da uno. Si hay
+varias, el archivo lleva la primera que sirve. Dice cuál es o, si no puede usarla, por qué lleva el icono de CLRS.
 
 ### Licencias
 
@@ -84,16 +94,19 @@ quiera.
 | `terminal.rs` | La consola de un programa. La comparten `clrs` y los ejecutables |
 | `editor/`, `debugger/` | Los servidores para editores: [`lsp`](editors.md#cómo-está-hecho) y [`dap`](debugger.md#cómo-está-hecho) |
 | `package.rs`, `exported.rs` | Poner un programa dentro de un ejecutable, y lo que hace éste al abrirlo |
+| `portable.rs` | Lo que Windows mira de un ejecutable: si abre una consola y qué icono tiene |
 | `system.rs` | Lo que se pide a cada sistema: los colores, la interrupción y la consola |
 | `bin/` | Las dos bases |
 
-- **El programa va al final del ejecutable**, con su longitud y una marca. El sistema no lo mira, y al abrirlo es lo primero que
-  se busca.
+- **El programa va al final del ejecutable**, detrás de las imágenes de sus iconos y con sus longitudes y una marca. El sistema no lo
+  mira, y al abrirlo es lo primero que se busca.
 - **Que Windows abra o no una consola** es un número de su cabecera. `clrs-gui` no la abre, y `exportar` lo cambia si el
   programa lee datos.
 - **Los iconos** están en [`icon/`](../clrs/icon/). `clrs.ico`, con el logotipo de CLRS, es el de `clrs` y el del instalador.
   `program.ico`, sólo con su hexágono, es el de los programas exportados: son de quien los escribió, y no se confunden con el SDK.
   [`build.rs`](../clrs/build.rs) los pone en los ejecutables de Windows sin necesitar el compilador de recursos de Microsoft.
+- **El icono propio de un programa** se pone sin pedírselo a Windows: sus recursos pasan a una sección nueva, al final del ejecutable. Va
+  también el manifiesto, porque Windows no abre un programa si no está con los demás.
 
 ### Los avisos
 

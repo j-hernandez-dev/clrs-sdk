@@ -1,6 +1,6 @@
-//! Los cuatro componentes que no tenía la 3.0.0: `SelectorColor`, `BotonMenu`, `BarraEstado` y `Medidor`.
+//! Lo que no tenía la 3.0.0: `SelectorColor`, `BotonMenu`, `BarraEstado`, `Medidor` y el icono del programa.
 //!
-//! No hay con qué compararlos, así que se comprueban con lo que dice su diseño, `docs/new-components.md`.
+//! No hay con qué compararlo, así que se comprueba con lo que dice su diseño: `docs/new-components.md` y `docs/gui-api.md`.
 
 use clrs_vm::gui::{Callback, Datum, Model, Notice, Outcome, Problem};
 
@@ -37,6 +37,49 @@ fn told(model: &mut Model) -> Vec<Vec<Datum>> {
             _ => None,
         })
         .collect()
+}
+
+/// Una imagen que no se puede usar deja el icono de CLRS, y el programa puede saberlo.
+#[test]
+fn an_icon_is_a_picture_that_exists() {
+    let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../windowing/icon");
+    let mut model = Model::new(Some(folder.into()), [2000, 1, 1], false);
+    let mut choose = |file: Datum| {
+        call(&mut model, "EstablecerIconoAplicacion", &[file]).expect("se puede elegir");
+        call(&mut model, "ObtenerIconoAplicacion", &[]).expect("se puede consultar")
+    };
+
+    assert_eq!(choose(text("program-32.png")), text("program-32.png"));
+    for unusable in [
+        text("no-existe.png"),
+        text("../Cargo.toml"),
+        text("."),
+        Datum::Null,
+    ] {
+        assert_eq!(choose(text("program-128.png")), text("program-128.png"));
+        assert_eq!(choose(unusable), Datum::Null);
+    }
+
+    let mut model = self::model();
+
+    assert_eq!(
+        call(&mut model, "ObtenerIconoAplicacion", &[]),
+        Ok(Datum::Null)
+    );
+    for wrong in [text(""), Datum::Number(1.0)] {
+        assert_eq!(
+            call(&mut model, "EstablecerIconoAplicacion", &[wrong]),
+            Err(Problem::InvalidArgument)
+        );
+    }
+
+    // La que lleva dentro un ejecutable no necesita su archivo.
+    model.carry(vec![("logo.png".to_owned(), b"imagen"[..].into())]);
+    call(&mut model, "EstablecerIconoAplicacion", &[text("logo.png")]).unwrap();
+    assert_eq!(
+        call(&mut model, "ObtenerIconoAplicacion", &[]),
+        Ok(text("logo.png"))
+    );
 }
 
 const CALLBACK: Callback = Callback {

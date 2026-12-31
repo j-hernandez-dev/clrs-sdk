@@ -2,11 +2,11 @@
 
 use std::process::ExitCode;
 
-use bytecode::Program;
+use catalog::gui::SET_ICON;
 use clrs_vm::gui::{Datum, Model, Outcome, Screen, Shared};
 use clrs_vm::{Environment, run};
 
-use crate::package::own_program;
+use crate::package::{Icons, Package, own_package};
 use crate::system::join_console;
 use crate::terminal::Terminal;
 
@@ -27,8 +27,8 @@ pub struct Base<'a> {
 pub fn run_own(base: &Base<'_>) -> ExitCode {
     // Uno con ventanas no abre una consola, pero si se inició desde una, escribe en ella.
     let is_heard = join_console();
-    let program = match own_program() {
-        Ok(Some(program)) => program,
+    let package = match own_package() {
+        Ok(Some(package)) => package,
         Ok(None) => {
             eprintln!(
                 "Este archivo no lleva ningún programa: es una pieza de CLRS SDK, o está incompleto."
@@ -54,16 +54,17 @@ pub fn run_own(base: &Base<'_>) -> ExitCode {
         let _ = terminal.output.flush();
         return ExitCode::SUCCESS;
     }
-    execute(&program, base, is_heard)
+    execute(package, base, is_heard)
 }
 
-fn execute(program: &Program, base: &Base<'_>, is_heard: bool) -> ExitCode {
+fn execute(Package { program, icons }: Package, base: &Base<'_>, is_heard: bool) -> ExitCode {
     let mut terminal = Terminal::default();
     let result = run(
-        program,
+        &program,
         Environment {
             screen: base.screen,
             today: base.today,
+            icons: icons.clone(),
             ..Environment::new(&mut terminal)
         },
     );
@@ -81,11 +82,11 @@ fn execute(program: &Program, base: &Base<'_>, is_heard: bool) -> ExitCode {
             }
         }
         Err(error) => {
-            let report = error.report(program);
+            let report = error.report(&program);
 
             eprintln!("{report}");
             if !is_heard && let Some(screen) = base.screen {
-                show_alert(screen, base.today, &report);
+                show_alert(screen, base.today, icons, &report);
             }
             ExitCode::from(error.exit_code())
         }
@@ -93,12 +94,17 @@ fn execute(program: &Program, base: &Base<'_>, is_heard: bool) -> ExitCode {
 }
 
 /// Muestra en una ventana el error de un programa que se abrió sin consola: si no, se cerraría sin decir nada.
-fn show_alert(screen: &dyn Screen, today: [i32; 3], report: &str) {
+fn show_alert(screen: &dyn Screen, today: [i32; 3], icons: Icons, report: &str) {
     let (heading, detail) = report.split_once("\n\n").unwrap_or((report, ""));
     let text = |text: &str| Datum::Text(text.to_owned());
     let detail: Vec<_> = detail.lines().map(str::trim).collect();
     let mut model = Model::new(None, today, true);
+    let icon = icons.first().map_or(Datum::Null, |(file, _)| text(file));
+
+    model.carry(icons);
+
     let orders = [
+        (SET_ICON, vec![icon]),
         (
             "DialogoAlerta",
             vec![text("error"), text(heading.trim_start_matches("✕ "))],

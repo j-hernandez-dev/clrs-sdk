@@ -1,7 +1,7 @@
 //! `clrs exportar`.
 //!
 //! El ejecutable es una copia de CLRS VM con el programa dentro. Hay dos bases, que están junto a `clrs`: la de los programas
-//! con ventanas pesa mucho más, y los demás no la necesitan.
+//! con ventanas pesa mucho más, y los demás no la necesitan. Su icono es el que elige el programa: ver `look`.
 
 use std::env::consts::EXE_SUFFIX;
 use std::fs;
@@ -11,10 +11,12 @@ use std::process::ExitCode;
 use bytecode::{Instruction, Program};
 use catalog::Library;
 use clrs::faults::{Purpose, show_problem};
-use clrs::package::{attach, show_console};
+use clrs::package::{Package, attach};
+use clrs::portable::{set_icon, show_console};
 use clrs::style::Style;
 
 use super::compile::prepare_to_deliver;
+use super::look::Look;
 use super::{create, short, size_text};
 use crate::FAILURE;
 
@@ -31,21 +33,27 @@ pub fn start(path: &Path, output: Option<PathBuf>) -> ExitCode {
         },
         with_suffix,
     );
+    let look = Look::of(&program, source.path.parent().unwrap_or(Path::new("")));
     let created = if output == source.path {
         Err(
             "El ejecutable no puede llamarse como el programa. Indica otro nombre con «--salida»."
                 .to_owned(),
         )
     } else {
-        build(&program).and_then(|bytes| {
+        let package = Package {
+            program,
+            icons: look.carried(),
+        };
+
+        build(&package, &look).and_then(|bytes| {
             create(&output, &bytes, true)?;
-            Ok(bytes.len())
+            Ok((bytes.len(), package.program))
         })
     };
 
     match created {
-        Ok(size) => {
-            show_created(&output, size, &program);
+        Ok((size, program)) => {
+            show_created(&output, size, &program, &look);
             ExitCode::SUCCESS
         }
         Err(problem) => {
@@ -69,7 +77,8 @@ fn with_suffix(path: PathBuf) -> PathBuf {
     path.into()
 }
 
-fn build(program: &Program) -> Result<Vec<u8>, String> {
+fn build(package: &Package, look: &Look) -> Result<Vec<u8>, String> {
+    let program = &package.program;
     let has_windows = uses_windows(program);
     let name = format!(
         "clrs-{}{EXE_SUFFIX}",
@@ -91,7 +100,21 @@ fn build(program: &Program) -> Result<Vec<u8>, String> {
     {
         show_console(&mut bytes);
     }
-    attach(&mut bytes, program);
+    if cfg!(windows)
+        && let Some((_, icon)) = look.first()
+    {
+        let is_changed = icon
+            .to_ico()
+            .is_some_and(|icon| set_icon(&mut bytes, &icon));
+
+        // La base la hizo el SDK, así que se entiende.
+        if !is_changed {
+            return Err(format!(
+                "No se pudo cambiar el icono de {name}. Vuelve a instalar CLRS SDK."
+            ));
+        }
+    }
+    attach(&mut bytes, package);
     Ok(bytes)
 }
 
@@ -110,7 +133,7 @@ fn has(program: &Program, is_wanted: impl Fn(&Instruction) -> bool) -> bool {
         .any(is_wanted)
 }
 
-fn show_created(path: &Path, size: usize, program: &Program) {
+fn show_created(path: &Path, size: usize, program: &Program, look: &Look) {
     let style = Style::output();
     let name = path.file_name().unwrap_or_default().to_string_lossy();
     let system = if cfg!(windows) { "Windows" } else { "Linux" };
@@ -131,10 +154,39 @@ fn show_created(path: &Path, size: usize, program: &Program) {
     {
         println!("  Lo que muestra con «escribir» sólo se ve si se abre desde una terminal.");
     }
+    show_look(look, style);
     println!(
         "{}",
         style.soft(&format!(
             "  Lleva dentro las licencias de lo que usa: {name} --licencias"
         ))
     );
+}
+
+/// Dice de dónde sale el icono, o por qué no es el que se pidió.
+fn show_look(look: &Look, style: Style) {
+    let owner = if cfg!(windows) {
+        "Su icono"
+    } else {
+        // Un ejecutable de Linux no tiene ninguno.
+        "El icono de sus ventanas"
+    };
+
+    if let Some((file, _)) = look.first() {
+        println!("  {owner} es {file}, y lo lleva dentro.");
+    }
+    for file in &look.unusable {
+        println!(
+            "{}",
+            style.alert(&format!(
+                "  «{file}» no se puede usar como icono: no existe, o no es una imagen PNG, JPEG, GIF, BMP, ICO o SVG."
+            ))
+        );
+    }
+    if look.is_computed && look.first().is_none() {
+        println!(
+            "  Lleva el icono de CLRS: la ruta del suyo se calcula al ejecutarlo. Para que lo lleve, escríbela en \
+             EstablecerIconoAplicacion."
+        );
+    }
 }

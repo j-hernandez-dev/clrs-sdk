@@ -2,6 +2,7 @@
 
 use std::collections::{HashMap, VecDeque};
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use catalog::gui::{self as catalogue, Child, Kind, Moment, Profile, SET_THEME};
 use catalog::{Accepts, find_function};
@@ -12,6 +13,7 @@ use super::content::{Content, ImageSource, MISSING_ICON};
 use super::datum::{Admitted, AsDatum, Datum, choice_datum};
 use super::dialogs::{FileAction, OpenDialog};
 use super::events::{DefaultAction, Notice, Request};
+use super::images::{ChosenIcon, IconPicture};
 use super::{Problem, Written, images};
 
 /// Todos los componentes de un programa.
@@ -22,6 +24,10 @@ pub struct Model {
     places: HashMap<String, usize>,
     /// Los colores que pidió el programa.
     pub theme: Theme,
+    /// El icono que pidió.
+    pub icon: ChosenIcon,
+    /// Las imágenes que lleva dentro un ejecutable para sus iconos, por el archivo que nombra el programa.
+    carried: Vec<(String, Arc<[u8]>)>,
     /// La carpeta de donde parten las rutas de sus imágenes. Nada, si es la del proceso.
     folder: Option<PathBuf>,
     today: [i32; 3],
@@ -76,6 +82,8 @@ impl Model {
             components: Vec::new(),
             places: HashMap::new(),
             theme: Theme::System,
+            icon: ChosenIcon::default(),
+            carried: Vec::new(),
             folder,
             today,
             has_screen,
@@ -94,6 +102,11 @@ impl Model {
             is_awake: false,
             failure: None,
         }
+    }
+
+    /// Las imágenes que el ejecutable lleva dentro para los iconos del programa.
+    pub fn carry(&mut self, icons: Vec<(String, Arc<[u8]>)>) {
+        self.carried = icons;
     }
 
     /// Todos los componentes, también los que ya se cerraron.
@@ -204,6 +217,15 @@ impl Model {
                 return Ok(Outcome::NOTHING);
             }
             catalogue::GET_THEME => return Ok(Outcome::Value(choice_datum(self.theme))),
+            catalogue::SET_ICON => {
+                self.choose_icon(arguments[0].optional_text());
+                return Ok(Outcome::NOTHING);
+            }
+            catalogue::GET_ICON => {
+                let usable = self.icon.picture.as_ref().and(self.icon.file.clone());
+
+                return Ok(Outcome::Value(usable.datum()));
+            }
             _ => {}
         }
 
@@ -289,16 +311,37 @@ impl Model {
 
     /// Lo que muestra una imagen. Una que no se puede abrir enseña el icono de que falta.
     fn open_image(&self, path: &str) -> ImageSource {
+        self.find_image(path).map_or_else(
+            || ImageSource::Icon(MISSING_ICON.to_owned()),
+            ImageSource::File,
+        )
+    }
+
+    /// Un archivo con una imagen.
+    fn find_image(&self, path: &str) -> Option<PathBuf> {
         let path = self
             .folder
             .as_ref()
             .map_or_else(|| PathBuf::from(path), |folder| folder.join(path));
 
-        if images::is_image(&path) {
-            ImageSource::File(path)
-        } else {
-            ImageSource::Icon(MISSING_ICON.to_owned())
-        }
+        images::is_image(&path).then_some(path)
+    }
+
+    /// La que lleva dentro el ejecutable vale más que un archivo: es con la que se creó.
+    fn choose_icon(&mut self, file: Option<String>) {
+        let picture = file.as_deref().and_then(|file| {
+            self.carried
+                .iter()
+                .find(|(name, _)| name == file)
+                .map(|(_, picture)| IconPicture::Carried(Arc::clone(picture)))
+                .or_else(|| self.find_image(file).map(IconPicture::File))
+        });
+
+        self.icon = ChosenIcon {
+            file,
+            picture,
+            revision: self.icon.revision.wrapping_add(1),
+        };
     }
 
     // ---- Propiedades

@@ -10,8 +10,8 @@ use std::path::Path;
 use clrs::json::{Kind, Object, Value, list, parse, quote};
 use testkit::fingerprint;
 
-/// Lo que no es igual a propósito: hablaba de GTK, o cambió con los componentes nuevos y los temas.
-const CHANGED: [&str; 15] = [
+/// Lo que no es igual a propósito: hablaba de GTK, o cambió con los componentes nuevos, los temas y el icono.
+const CHANGED: [&str; 17] = [
     "SelectorColor",
     "BotonMenu",
     "BarraEstado",
@@ -20,6 +20,8 @@ const CHANGED: [&str; 15] = [
     "ObtenerTema",
     "EstablecerModoTema",
     "ObtenerModoTema",
+    "EstablecerIconoAplicacion",
+    "ObtenerIconoAplicacion",
     "VentanaAplicacion",
     "Imagen",
     "Anexar",

@@ -24,7 +24,7 @@ La API GUI debe conservar estas reglas:
 10. Los nombres públicos de propiedades y eventos se escriben en español, en minúsculas y con `_`.
 11. Las funciones se escriben en español y en PascalCase, como `CampoEntrada`.
 12. Cómo está hecho cada componente por dentro no se ve desde CLRS.
-13. La apariencia la da el [tema](#9-temas), y no cada componente.
+13. La apariencia la da el [tema](#91-temas), y no cada componente.
 14. Si el programa no elige un tema, se usa el del sistema.
 
 ---
@@ -467,7 +467,9 @@ Para `tecla_presionada`, si la función devuelve `VERDAD`, la tecla no llega a n
 
 ---
 
-# 9. Temas
+# 9. Temas e icono
+
+## 9.1 Temas
 
 Un tema vale para todas las ventanas del programa. Los componentes no tienen propiedades de color, letra ni borde.
 
@@ -482,6 +484,30 @@ escribir ObtenerTema()
 | `ObtenerTema()` | Da el que se eligió. Al empezar, `"sistema"`, que sigue al del equipo |
 
 Cómo se ve cada uno está en la [apariencia](gui-appearance.md#3-temas).
+
+## 9.2 El icono del programa
+
+```clrs
+EstablecerIconoAplicacion("logo.png")
+escribir ObtenerIconoAplicacion()
+```
+
+| Función | Qué hace |
+|---|---|
+| `EstablecerIconoAplicacion(archivo)` | Elige la imagen. Con `NULO` vuelve al icono de CLRS. Se puede llamar en cualquier momento, también con las ventanas abiertas |
+| `ObtenerIconoAplicacion()` | Da el archivo que se eligió, o `NULO` si el programa tiene el icono de CLRS |
+
+La misma imagen vale para todo el programa:
+
+- **Sus ventanas:** arriba a la izquierda, en la barra de tareas y al cambiar de una ventana a otra. En Linux con Wayland no se ve: ahí el
+  icono es el del programa instalado.
+- **El ejecutable** que crea `clrs exportar`, en Windows. [Cómo sabe cuál es](command.md#el-icono).
+
+Puede ser PNG, JPEG, GIF, BMP, ICO o SVG, de cualquier tamaño: se ajusta sola a los que pide cada sitio. Si no es cuadrada, se ve entera
+en el centro, con lo demás transparente. Un cuadrado de 256 píxeles o más, o un SVG, es lo que mejor queda.
+
+Si el archivo no existe o no es una de esas imágenes no es un error: queda el icono de CLRS, `ObtenerIconoAplicacion` da `NULO` y sale un
+aviso en la terminal. La ruta parte de la carpeta del programa, como la de `Imagen`.
 
 ---
 
@@ -1136,7 +1162,7 @@ archivo : Cadena
 | `icono` | Cadena o Nulo | RW |
 | `tamano_pixel` | Entero `>= -1` | RW |
 
-`archivo` e `icono` son fuentes alternativas.
+`archivo` e `icono` son fuentes alternativas. `archivo` puede ser PNG, JPEG, GIF, BMP, ICO o SVG.
 
 Establecer una nueva fuente reemplaza la anterior. Asignar `Nulo` a `icono` sólo quita un icono: no borra la imagen de un archivo, que se retira con `LimpiarImagen`.
 
@@ -2475,12 +2501,14 @@ Los dos primeros ocurren sólo si cambió su valor, una vez por cambio y con el 
 | `ElegirCarpeta` | DialogoArchivo |
 | `ElegirCarpetas` | DialogoArchivo |
 
-Las funciones globales de tema quedan fuera de esta tabla porque no operan sobre un componente:
+Las funciones globales quedan fuera de esta tabla porque no operan sobre un componente:
 
 | Función global | Propósito |
 |---|---|
 | `EstablecerTema(nombre)` | Elegir `"sistema"`, `"claro"` u `"oscuro"` |
 | `ObtenerTema()` | Consultar cuál se eligió |
+| `EstablecerIconoAplicacion(archivo)` | Elegir el icono del programa, o `NULO` para el de CLRS |
+| `ObtenerIconoAplicacion()` | Consultar cuál se eligió |
 
 ---
 

@@ -10,6 +10,7 @@ mod windows;
 use std::cmp::Ordering;
 use std::io;
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering as Order};
 
 use bytecode::{
@@ -93,6 +94,8 @@ pub struct Environment<'a> {
     pub screen: Option<&'a dyn Screen>,
     /// La fecha de hoy: año, mes y día.
     pub today: [i32; 3],
+    /// Las imágenes que un ejecutable lleva dentro para los iconos de su programa, por el archivo que nombra.
+    pub icons: Vec<(String, Arc<[u8]>)>,
 }
 
 impl<'a> Environment<'a> {
@@ -105,6 +108,7 @@ impl<'a> Environment<'a> {
             following: None,
             screen: None,
             today: [2000, 1, 1],
+            icons: Vec::new(),
         }
     }
 }
@@ -288,11 +292,13 @@ impl<'a> Machine<'a> {
     ) -> Result<Self, RuntimeError> {
         let Linked { program, library } = program;
         let gui = if Gui::is_used(program) {
-            let model = Model::new(
+            let mut model = Model::new(
                 environment.folder.clone(),
                 environment.today,
                 environment.screen.is_some(),
             );
+
+            model.carry(environment.icons);
 
             Some(
                 Gui::open(model, environment.screen, program.is_test).map_err(|message| {

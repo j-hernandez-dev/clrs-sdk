@@ -2,6 +2,7 @@
 
 pub mod compile;
 pub mod export;
+mod look;
 pub mod run;
 pub mod test;
 

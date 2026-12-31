@@ -12,7 +12,7 @@ mod lists;
 mod measure;
 mod menus;
 mod meter;
-mod pictures;
+pub mod pictures;
 mod pieces;
 mod ranges;
 mod status;

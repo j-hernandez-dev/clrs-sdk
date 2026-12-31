@@ -29,6 +29,7 @@ pub use content::*;
 pub use datum::Datum;
 pub use dialogs::{FileAction, OpenDialog};
 pub use events::{DefaultAction, Notice, Request};
+pub use images::{ChosenIcon, IconPicture};
 pub use model::{Model, Outcome, argument_problem, check_arguments};
 pub use person::{Key, Pointer, Press};
 pub use problem::Problem;

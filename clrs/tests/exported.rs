@@ -9,6 +9,11 @@ use support::{Folder, clrs, run, text};
 
 /// Exporta un programa. Da cómo se llama su ejecutable.
 fn export(folder: &Folder, source: &str) -> String {
+    export_told(folder, source).0
+}
+
+/// Lo mismo, con lo que se dice de él.
+fn export_told(folder: &Folder, source: &str) -> (String, String) {
     folder.write("programa.clrs", source);
 
     let output = run(
@@ -18,8 +23,10 @@ fn export(folder: &Folder, source: &str) -> String {
     let name = format!("programa{EXE_SUFFIX}");
 
     assert!(output.status.success(), "{}", text(&output.stderr));
-    assert!(text(&output.stdout).starts_with(&format!("✓ Se creó {name} (")));
-    name
+    let told = text(&output.stdout);
+
+    assert!(told.starts_with(&format!("✓ Se creó {name} (")));
+    (name, told)
 }
 
 /// Lo mueve solo a otra carpeta, y lo prepara para ejecutarlo sin nada de lo que hay en el equipo.
@@ -143,6 +150,43 @@ fn an_exported_program_has_its_own_icon() {
 
         assert!(has(&program, &exported) && !has(&program, &own));
     }
+}
+
+/// Una imagen cualquiera: la del icono de los programas.
+const PICTURE: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../windowing/icon/program-128.png"
+);
+
+#[test]
+fn an_exported_program_says_where_its_icon_comes_from() {
+    let folder = Folder::new();
+
+    std::fs::copy(PICTURE, folder.path().join("logo.png")).expect("se puede copiar");
+    folder.write("nota.txt", "no es una imagen");
+    for (chosen, says) in [
+        ("\"logo.png\"", " es logo.png, y lo lleva dentro."),
+        ("\"nota.txt\"", "«nota.txt» no se puede usar como icono"),
+        ("\"falta.png\"", "«falta.png» no se puede usar como icono"),
+        (
+            "\"logo\" + \".png\"",
+            "la ruta del suyo se calcula al ejecutarlo",
+        ),
+    ] {
+        let (_, told) = export_told(
+            &folder,
+            &format!("incluir \"clrs.lib.gui\"\nEstablecerIconoAplicacion({chosen})\n"),
+        );
+
+        assert!(told.contains(says), "{chosen}: {told}");
+    }
+
+    let (_, told) = export_told(
+        &folder,
+        "incluir \"clrs.lib.gui\"\nEstablecerTema(\"claro\")\n",
+    );
+
+    assert!(!told.contains("icono"), "{told}");
 }
 
 #[test]
@@ -287,6 +331,35 @@ mod in_windows {
     }
 
     #[test]
+    fn an_executable_with_its_own_icon_opens() {
+        let folder = Folder::new();
+
+        std::fs::copy(PICTURE, folder.path().join("logo.png")).expect("se puede copiar");
+
+        let name = export(
+            &folder,
+            "incluir \"clrs.lib.gui\"\nEstablecerIconoAplicacion(\"logo.png\")\n",
+        );
+        let executable = Executable(folder.read(&name));
+        // Una sección más que su base, donde están ahora sus recursos.
+        let base = Executable(std::fs::read(env!("CARGO_BIN_EXE_clrs-gui")).unwrap());
+        let resources = |executable: &Executable| executable.number(executable.header() + 24 + 128);
+
+        assert_eq!(
+            executable.short(executable.header() + 6),
+            base.short(base.header() + 6) + 1
+        );
+        assert!(resources(&executable) > resources(&base));
+
+        // Windows no abre uno con los recursos mal puestos.
+        let (_other, mut command) = alone(&folder, &name);
+        let output = run(command.arg("--licencias"), "");
+
+        assert!(output.status.success());
+        assert!(text(&output.stdout).contains("CLRS SDK"));
+    }
+
+    #[test]
     fn a_console_only_opens_if_it_is_needed() {
         let folder = Folder::new();
         let gui = "incluir \"clrs.lib.gui\"\nEtiqueta(\"a\", \"b\")\n";
@@ -314,9 +387,14 @@ mod in_windows {
 #[ignore = "abre ventanas de verdad"]
 fn an_executable_with_windows_works_alone() {
     let folder = Folder::new();
+
+    std::fs::copy(PICTURE, folder.path().join("logo.png")).expect("se puede copiar");
+
+    // Lleva dentro la imagen de su icono.
     let name = export(
         &folder,
-        "incluir \"clrs.lib.gui\"\nPrincipal()\n    Ventana(\"v\", \"Exportado\")\n    Etiqueta(\"e\", \"Hola\")\n    \
+        "incluir \"clrs.lib.gui\"\nPrincipal()\n    EstablecerIconoAplicacion(\"logo.png\")\n    escribir \
+         ObtenerIconoAplicacion()\n    Ventana(\"v\", \"Exportado\")\n    Etiqueta(\"e\", \"Hola\")\n    \
          Contener(\"v\", \"e\")\n    Mostrar(\"v\")\n    escribir \"abierta\"\n    Cerrar(\"v\")\n    escribir \"cerrada\"\n",
     );
     let other = Folder::new();
@@ -327,6 +405,6 @@ fn an_executable_with_windows_works_alone() {
     let output = run(&mut Command::new(place), "");
 
     assert_eq!(text(&output.stderr), "");
-    assert_eq!(text(&output.stdout), "abierta\ncerrada\n");
+    assert_eq!(text(&output.stdout), "logo.png\nabierta\ncerrada\n");
     assert!(output.status.success());
 }
