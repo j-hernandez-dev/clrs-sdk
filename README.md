@@ -7,6 +7,8 @@
 
 ---
 
+# CLRS SDK
+
 El compilador y la máquina virtual de **CLRS**, un lenguaje para aprender algoritmos inspirado en el pseudocódigo de *Introducción a los
 algoritmos*, de Cormen, Leiserson, Rivest y Stein. Lee, ejecuta, prueba, depura y exporta programas, en Windows y en Linux, sin instalar
 nada más.
