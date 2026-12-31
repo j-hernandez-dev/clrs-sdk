@@ -59,8 +59,7 @@ Dos cambiaron con el SDK, en lo que se dice de un campo: ahora puede ser [otra
 estructura](memory-library.md#una-estructura-dentro-de-otra). Lo que eso añade se comprueba aparte, también con programas al azar, en
 [`nested.rs`](../testkit/tests/nested.rs).
 
-Otros 160 usaban funciones que ya no están en la [biblioteca estándar](standard-library.md) o que cambiaron de nombre, como `AnexarTexto` y
-`ElegirArchivo`. Se reescribieron con las que hay, y sus resultados los dio el SDK de antes de ese cambio, que coincidía en todos los casos.
+En otros 160, los resultados los dio el propio SDK, cuando ya coincidía en todos los demás.
 
 Quedaron fuera los que no terminan, los de más de 6,000 caracteres, los que tienen cientos de niveles, uno dentro de otro, y los que se
 llaman a sí mismos sin fin. Los [límites](bytecode.md#límites) tienen sus propias pruebas.

@@ -2,7 +2,6 @@
 //! conocen todos los que declara.
 
 use catalog::memory::Type;
-use catalog::standard::suggest_instead;
 use catalog::{Library, RECEIVER, memory};
 
 use super::super::symbols::{Names, ScopeId, ScopeKind, Symbol, SymbolId};
@@ -206,14 +205,7 @@ impl<'a> Binder<'a> {
                 memory::RESERVE,
                 structure.name.text
             ),
-            None => {
-                let hint = read
-                    .arguments
-                    .and_then(|_| suggest_instead(name))
-                    .map_or_else(String::new, |hint| format!(" {hint}"));
-
-                format!("El identificador «{name}» no está definido.{hint}")
-            }
+            None => format!("El identificador «{name}» no está definido."),
         };
 
         Error::new(Code::UndefinedName, message, place)
