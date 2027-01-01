@@ -186,6 +186,14 @@ impl Console for Terminal {
         self.output.write_parts(&[line, "\n"])
     }
 
+    fn write_error(&mut self, line: &str) -> io::Result<()> {
+        // Lo que ya se escribió va antes.
+        self.output.flush()?;
+        // Si nadie la lee, el programa sigue.
+        let _ = io::stderr().write_all(format!("{line}\n").as_bytes());
+        Ok(())
+    }
+
     fn read_line(&mut self) -> io::Result<Option<String>> {
         self.prompt()?;
         read_line()

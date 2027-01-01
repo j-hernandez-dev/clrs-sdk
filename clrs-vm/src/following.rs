@@ -69,7 +69,12 @@ pub enum TraceEvent {
     /// Sigue.
     Continued,
     /// Lo que escribe una prueba mientras se depura.
-    Output(String),
+    Output {
+        /// Una o varias líneas, sin el salto del final.
+        text: String,
+        /// Si va a la salida de errores.
+        is_error: bool,
+    },
 }
 
 /// Un paso de un programa.

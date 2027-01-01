@@ -15,6 +15,7 @@ mod captures;
 mod endings;
 mod expressions;
 mod following;
+mod guards;
 mod owners;
 mod places;
 mod statements;
@@ -25,7 +26,7 @@ use std::collections::{HashMap, HashSet};
 
 use bytecode::{FunctionId, LibraryId, Line, MemberId, Note, NoteId, PointKind, TextId, TypeId};
 use catalog::memory::Type;
-use catalog::standard::WALKERS;
+use catalog::standard::{TRY, callers};
 use catalog::testing::ASSERT_ERROR;
 use catalog::{Library, grouped_text};
 
@@ -36,8 +37,9 @@ use crate::semantics::symbols::{Names, SymbolId};
 use crate::semantics::{Meaning, Pace};
 use builder::Builder;
 use captures::Captures;
+use guards::{assert_error, attempt};
 use owners::{Owners, uses_function, uses_memory};
-use testing::{Coverage, assert_error};
+use testing::Coverage;
 use walks::{Needs, walk};
 
 /// Cuántos parámetros admite una función y cuántos índices seguidos, una posición.
@@ -71,7 +73,7 @@ pub(crate) fn generate(
     let names = &meaning.names;
     // Las que escribe el compilador van después de todas las demás.
     let written: Vec<_> = std::iter::once(ASSERT_ERROR)
-        .chain(WALKERS)
+        .chain(callers())
         .filter(|name| uses_function(names, &meaning.usages, name))
         .collect();
     let first_written = meaning.usages.functions.len() + 1;
@@ -123,17 +125,17 @@ pub(crate) fn generate(
 
     for name in written {
         let text = generator.text(name);
-        let function = if name == ASSERT_ERROR {
-            assert_error(text)
-        } else {
-            walk(
+        let function = match name {
+            ASSERT_ERROR => assert_error(text),
+            TRY => attempt(text),
+            _ => walk(
                 name,
                 text,
                 Needs {
                     checks_stop: generator.is_test(),
                     checks_owners: generator.program.uses_memory,
                 },
-            )
+            ),
         };
 
         generator.program.functions.push(function);
@@ -168,8 +170,7 @@ struct Generator<'a> {
     notes: HashMap<Note, NoteId>,
     /// Las funciones de biblioteca que ya usa.
     library: HashMap<SymbolId, LibraryId>,
-    /// Las funciones de biblioteca que llaman a otra, por su nombre: son del programa, y las escribe el compilador. Con
-    /// `AfirmarError`, el programa puede seguir después de un error.
+    /// Las funciones de biblioteca que llaman a otra, por su nombre: son del programa, y las escribe el compilador.
     written: HashMap<&'static str, FunctionId>,
     /// Nada, si no se mide.
     coverage: Option<Coverage>,

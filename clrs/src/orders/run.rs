@@ -6,7 +6,6 @@ use std::process::ExitCode;
 use clrs::faults::Purpose;
 use clrs::files;
 use clrs::stage::Stage;
-use clrs::style::Status;
 use clrs::system::on_interrupt;
 use clrsc::CompileOptions;
 
@@ -32,9 +31,5 @@ pub fn start(path: &Path) -> ExitCode {
 
         move || stage.cancel()
     });
-    if stage.run(&program, None, None) == Status::Correct {
-        ExitCode::SUCCESS
-    } else {
-        ExitCode::from(FAILURE)
-    }
+    ExitCode::from(stage.run(&program, None, None).exit_code())
 }

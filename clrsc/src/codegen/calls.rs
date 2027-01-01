@@ -2,7 +2,7 @@
 
 use bytecode::{Count, FunctionId, Instruction, Register};
 use catalog::memory::{ADDRESS, OFFSET, TRANSFER};
-use catalog::standard::{APPEND, FILL, INSERT, arguments_given};
+use catalog::standard::{APPEND, FILL, INSERT, received_argument};
 use catalog::{Library, find_function};
 
 use super::builder::Held;
@@ -41,7 +41,7 @@ impl Generator<'_> {
                 match symbol.library {
                     Some(Library::Gui) => true,
                     // La función que recibe puede provocar algo.
-                    Some(_) if arguments_given(&symbol.name).is_some() => true,
+                    Some(_) if received_argument(&symbol.name).is_some() => true,
                     Some(_) => find_function(&symbol.name).is_some_and(|function| function.waits),
                     None => !symbol.is_only_function() || pace.follows(id),
                 }

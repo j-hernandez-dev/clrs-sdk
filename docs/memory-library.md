@@ -434,7 +434,7 @@ Qué hace cada función con un bloque que tiene dueño:
 | Quedarse sin memoria | Cuánto pidió, cuánto usa ya el programa y cuánto puede usar. |
 
 Un error puede ocurrir a mitad de una instrucción, como en `F(Crear(1), A[i])`. Lo que ya se había creado o prestado no lo guarda
-nadie todavía. Normalmente el programa termina ahí. Si lo atrapa `AfirmarError`, eso se libera y sus préstamos terminan, como
+nadie todavía. Normalmente el programa termina ahí. Si lo atrapan `Intentar` o `AfirmarError`, eso se libera y sus préstamos terminan, como
 en Rust. Lo que ya tenía quien la llamó se conserva. Un bloque de la memoria manual sigue reservado, como en C.
 
 ## 7. Préstamos

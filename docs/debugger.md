@@ -51,7 +51,7 @@ El panel de pruebas y los diagramas necesitan más que un depurador. Sólo se en
 | `clrs/testStarted` | Empieza una prueba | `name` y `case` |
 | `clrs/testFinished` | Termina una | `status`, `message`, `place`, `output` y `duration`. Con `coverage`, `[punto, veces, veces que no]`. Con `steps`, los suyos |
 | `clrs/notRun` | El archivo de pruebas tiene errores | `problems`, con su mensaje y su lugar |
-| `clrs/finished` | Justo antes de `terminated` | `status`: `correct`, `error` o `cancelled`. Si falta, el programa se detuvo a medias |
+| `clrs/finished` | Justo antes de `terminated` | `status`: `correct`, `error`, `cancelled` o, con `TerminarPrograma`, `ended`, y entonces `code` es su código. Si falta, el programa se detuvo a medias |
 
 - **Un lugar** es `[archivo, línea, columna, última línea, última columna]`. El archivo es su posición en `files`.
 - **Unos pasos** llevan `places`, los lugares que todavía no se habían enviado, y `steps`. Cada paso es la posición de su lugar,

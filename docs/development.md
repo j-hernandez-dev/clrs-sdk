@@ -108,7 +108,8 @@ Va por pasos y se detiene en el primero que falla.
 | `codegen/endings.rs` | Lo que termina solo, con cada instrucción o con cada bloque de código |
 | `codegen/following.rs` | Lo que hace falta para seguir el programa paso a paso |
 | `codegen/walks.rs` | `Mapear`, `Filtrar` y las demás que llaman a una función con cada elemento de un arreglo |
-| `codegen/testing.rs` | `AfirmarError`, y lo que necesita un archivo para ejecutar sus pruebas y medir la cobertura |
+| `codegen/guards.rs` | `Intentar` y `AfirmarError`, que llaman a una función que puede fallar |
+| `codegen/testing.rs` | Lo que necesita un archivo para ejecutar sus pruebas y medir la cobertura |
 
 - **Propiedad.** `owners.rs` reúne todo lo que llega a cada sitio, sin seguir el orden en que ocurre. Lo que nunca puede ser
   dueño no necesita ninguna instrucción más: un programa sin propiedad se compila igual que si no existiera.
@@ -159,7 +160,7 @@ Cómo se comporta está en [la biblioteca de memoria](memory-library.md). En la 
 | `lifetime.rs`, `zones.rs` | Reservar, cambiar de tamaño y liberar; copiar, rellenar, comparar y buscar |
 | `ownership.rs`, `variables.rs`, `loans.rs` | La propiedad, lo que termina con cada variable y los préstamos |
 | `errors.rs`, `names.rs`, `report.rs` | Los mensajes y el aviso de lo que quedó sin liberar |
-| `recovery.rs` | Lo que queda a medias cuando `AfirmarError` atrapa un error |
+| `recovery.rs` | Lo que queda a medias cuando `Intentar` atrapa un error |
 | `inspection.rs`, `view.rs` | Cómo se describe un puntero, y toda la memoria de un programa detenido |
 
 - **Un puntero dice de qué bloque es, no en qué dirección está.** Por eso se reconoce el que caducó aunque otro bloque ocupe ya
@@ -170,6 +171,18 @@ Cómo se comporta está en [la biblioteca de memoria](memory-library.md). En la 
   préstamo, están en el almacén.
 - **Un camino corto comprueba lo mismo que la operación entera.** Si algo no es lo corriente no hace nada, y la operación
   entera decide y lo explica.
+
+### Los errores
+
+- **Un error sabe qué es.** `ErrorKind` distingue un error del programa, una afirmación que no se cumple, una prueba omitida,
+  `TerminarPrograma` y algo que se agotó. `Intentar` y `AfirmarError` sólo atrapan los primeros.
+- **Atrapar un error termina lo que quedó a medias**, igual que si cada función hubiera acabado. Las funciones de un programa
+  que usa `Intentar` o `AfirmarError` llevan apuntado en qué instrucciones tiene dueños cada bloque de código; no cuesta nada
+  mientras no haya un error. Está en [`guards.rs`](../clrs-vm/src/machine/guards.rs).
+- **Mientras una llamada puede fallar se apunta qué bloque se queda sin dueño**, aunque sea un momento. Si falla, sólo se miran ésos, y no toda
+  la memoria. Está en [`recovery.rs`](../clrs-vm/src/memory/recovery.rs).
+- **El último error es de cada actividad.** El programa principal y la respuesta a cada evento tienen el suyo, que se guarda con sus
+  llamadas cuando quedan a medias.
 
 ### Las pruebas
 
@@ -186,11 +199,6 @@ Cómo se escriben está en [la biblioteca de pruebas](testing-library.md). En la
   prueba. Todo ocurre en el mismo proceso, también después de una que no terminaba.
 - **El tiempo lo mira otro hilo.** Al agotarse cambia un aviso, que el programa consulta en cada función y en cada vuelta de un
   ciclo. Cancelar las pruebas es cambiar otro.
-- **Un error sabe qué es.** `ErrorKind` distingue un error del programa, una afirmación que no se cumple, una prueba omitida y
-  algo que se agotó. `AfirmarError` sólo atrapa los primeros.
-- **Atrapar un error termina lo que quedó a medias**, igual que si cada función hubiera acabado. Las funciones de un programa
-  que usa `AfirmarError` llevan apuntado en qué instrucciones tiene dueños cada bloque de código; no cuesta nada mientras no
-  haya un error. Está en [`guards.rs`](../clrs-vm/src/machine/guards.rs).
 
 Los acentos que se ignoran al explicar una diferencia, y al leer las etiquetas de una prueba, están en el catálogo, en
 `accents.bin`, que crea también `update-unicode.mjs`.

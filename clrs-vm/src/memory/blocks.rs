@@ -7,7 +7,7 @@
 //! que se cuentan, ni uno de las variables, que busca la limpieza del almacén. Así un puntero que caducó sigue sabiendo de
 //! qué bloque era y cómo terminó.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use bytecode::Line;
 use catalog::memory::Type;
@@ -103,6 +103,31 @@ pub(super) struct Blocks {
     serial: u32,
     /// Los bloques que terminaron y cuya ficha todavía no se puede usar.
     ended: Vec<BlockRef>,
+    /// Cuántos compartidos quedan.
+    shared: usize,
+    watching: Watching,
+}
+
+/// Los bloques con un solo dueño que se quedan sin él mientras hay alguna llamada que puede fallar.
+#[derive(Default)]
+struct Watching {
+    /// Cuántas hay en marcha.
+    count: usize,
+    /// El número de la última que empezó.
+    number: u64,
+    /// En orden. Algunos ya tendrán otra vez quien los guarde.
+    loosened: Vec<Loosened>,
+    /// Con cuántos conviene quitar los que ya no hacen falta.
+    limit: usize,
+}
+
+/// Un bloque que se quedó sin quien lo guarde.
+#[derive(Clone, Copy)]
+struct Loosened {
+    block: BlockRef,
+    serial: u32,
+    /// El número de la última llamada que había empezado.
+    watch: u64,
 }
 
 impl Record {
@@ -189,7 +214,12 @@ impl Blocks {
     pub fn add(&mut self, origin: OriginRef, address: u32, count: u32) -> BlockRef {
         self.serial = self.serial.wrapping_add(1);
 
-        let holder = u32::from(self.origin(origin).is_shared);
+        let Origin {
+            is_shared,
+            is_owned,
+            ..
+        } = *self.origin(origin);
+        let holder = u32::from(is_shared);
         let record = Record {
             address,
             count,
@@ -234,13 +264,22 @@ impl Blocks {
         if page.free == NONE && page.records.len() == PAGE as usize {
             self.available.pop();
         }
-        BlockRef(number << PAGE_BITS | at)
+
+        let block = BlockRef(number << PAGE_BITS | at);
+
+        if is_shared {
+            self.shared += 1;
+        } else if is_owned {
+            self.loosen(block);
+        }
+        block
     }
 
     /// Un bloque termina. Su ficha recuerda cómo.
     pub fn end(&mut self, block: BlockRef, ending: Ending) {
         let number = self.ending_number(ending);
 
+        self.shared -= usize::from(self.origin_of(block).is_shared);
         // Tras un error puede terminar aunque tuviera algo prestado.
         self.get_mut(block).flags &= !(Record::ALIVE | Record::LENT);
         self.get_mut(block).state = number;
@@ -377,6 +416,92 @@ impl Blocks {
             Holder::Variable => Record::VARIABLE,
             Holder::Block(block) => block.0,
         };
+        if holder == Holder::Nobody {
+            self.loosen(block);
+        }
+    }
+
+    /// Si queda alguno compartido.
+    pub const fn has_shared(&self) -> bool {
+        self.shared > 0
+    }
+
+    // ---- Los que se quedan sin quien los guarde
+
+    /// Empieza una llamada que puede fallar. Da su número.
+    pub fn watch(&mut self) -> u64 {
+        self.watching.count += 1;
+        self.watching.number += 1;
+        self.watching.number
+    }
+
+    /// Termina una.
+    pub fn end_watch(&mut self) {
+        self.watching.count -= 1;
+        if self.watching.count == 0 {
+            self.watching.loosened.clear();
+        }
+    }
+
+    /// Apunta que un bloque no tiene quien lo guarde, si importa.
+    #[inline]
+    fn loosen(&mut self, block: BlockRef) {
+        if self.watching.count > 0 {
+            self.note_loosened(block);
+        }
+    }
+
+    fn note_loosened(&mut self, block: BlockRef) {
+        const MINIMUM: usize = 1024;
+
+        if self.watching.loosened.len() >= self.watching.limit.max(MINIMUM) {
+            let mut loosened = std::mem::take(&mut self.watching.loosened);
+            let mut seen = HashSet::new();
+
+            // De cada uno basta la última vez.
+            loosened.reverse();
+            loosened.retain(|one| self.is_loose(one) && seen.insert(one.block));
+            loosened.reverse();
+            self.watching.limit = loosened.len() * 2;
+            self.watching.loosened = loosened;
+        }
+
+        let serial = self.get(block).serial;
+
+        self.watching.loosened.push(Loosened {
+            block,
+            serial,
+            watch: self.watching.number,
+        });
+    }
+
+    fn is_loose(&self, loosened: &Loosened) -> bool {
+        let Loosened { block, serial, .. } = *loosened;
+        let page = &self.pages[(block.0 >> PAGE_BITS) as usize];
+
+        // Si terminó, puede que su página ya no exista.
+        page.records
+            .get((block.0 & (PAGE - 1)) as usize)
+            .is_some_and(|record| {
+                record.is_alive() && record.serial == serial && record.has_no_holder()
+            })
+    }
+
+    /// Los que se quedaron sin quien los guarde desde que empezó una llamada, y siguen así.
+    pub fn loose_since(&self, watch: u64) -> Vec<BlockRef> {
+        let mut blocks: Vec<_> = self
+            .watching
+            .loosened
+            .iter()
+            .rev()
+            .take_while(|one| one.watch >= watch)
+            .filter(|one| self.is_loose(one))
+            .map(|one| one.block)
+            .collect();
+
+        blocks.sort_unstable_by_key(|block| block.0);
+        blocks.dedup();
+        blocks
     }
 
     /// El bloque que contiene a otro. Uno compartido no está dentro de ninguno.
@@ -466,7 +591,7 @@ mod tests {
     use catalog::memory::Type;
 
     use super::{Blocks, Origin, PAGE};
-    use crate::memory::pointers::{Cause, Ending};
+    use crate::memory::pointers::{Cause, Ending, Holder};
 
     const ORIGIN: Origin = Origin {
         kind: 2,
@@ -482,6 +607,53 @@ mod tests {
         cause: Cause::Released,
         line: None,
     };
+
+    /// Sólo se apunta lo que se queda sin dueño mientras alguna llamada puede fallar, y de cada una, desde que empezó.
+    #[test]
+    fn a_block_without_a_holder_is_noted_while_a_call_can_fail() {
+        let mut blocks = Blocks::default();
+        let origin = blocks.origin_number(Origin {
+            is_owned: true,
+            ..ORIGIN
+        });
+        let before = blocks.add(origin, 0, 1);
+        let outer = blocks.watch();
+        let [held, loose] = [1, 2].map(|count| blocks.add(origin, 0, count));
+        let inner = blocks.watch();
+
+        blocks.set_holder(held, Holder::Variable);
+        assert_eq!(blocks.loose_since(outer), [loose]);
+        // La lista no crece con los que ya tienen quien los guarde o terminaron.
+        for _ in 0..5000 {
+            blocks.set_holder(held, Holder::Nobody);
+            blocks.set_holder(held, Holder::Variable);
+
+            let ended = blocks.add(origin, 0, 1);
+
+            blocks.end(ended, ENDING);
+        }
+        assert!(blocks.watching.loosened.len() <= 1024);
+        assert_eq!(blocks.loose_since(outer), [loose]);
+        assert_eq!(blocks.loose_since(inner), []);
+        blocks.set_holder(held, Holder::Nobody);
+        assert_eq!(blocks.loose_since(inner), [held]);
+        blocks.end_watch();
+        assert_eq!(blocks.loose_since(outer), [held, loose]);
+        blocks.end_watch();
+        blocks.set_holder(before, Holder::Nobody);
+        assert!(blocks.watching.loosened.is_empty());
+
+        // Los de una página que ya se devolvió al sistema no están en ningún sitio.
+        let watch = blocks.watch();
+        let many: Vec<_> = (0..PAGE * 3).map(|_| blocks.add(origin, 0, 1)).collect();
+
+        for block in many {
+            blocks.end(block, ENDING);
+        }
+        blocks.reclaim();
+        assert!(blocks.pages.iter().any(|page| page.records.is_empty()));
+        assert_eq!(blocks.loose_since(watch), []);
+    }
 
     #[test]
     fn a_record_is_used_again_only_when_nothing_points_to_it() {

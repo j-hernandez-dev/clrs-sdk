@@ -97,9 +97,13 @@ impl Stage {
 
         let (status, message) = match result {
             Ok(notice) => (Status::Correct, notice),
-            Err(error) if error.kind == ErrorKind::Cancelled => (Status::Cancelled, None),
-            Err(error) if error.exit_code() == 0 => (Status::Correct, Some(error.report(program))),
-            Err(error) => (Status::Error, Some(error.report(program))),
+            Err(error) => match (error.kind, error.exit_code()) {
+                (ErrorKind::Cancelled, _) => (Status::Cancelled, None),
+                (ErrorKind::Exited(0), _) => (Status::Correct, None),
+                (ErrorKind::Exited(code), _) => (Status::Ended(code), None),
+                (_, 0) => (Status::Correct, Some(error.report(program))),
+                _ => (Status::Error, Some(error.report(program))),
+            },
         };
 
         if let Some(message) = message {

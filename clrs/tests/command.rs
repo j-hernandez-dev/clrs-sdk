@@ -121,6 +121,32 @@ fn the_terminal_shows_the_same_as_before() {
 }
 
 #[test]
+fn a_program_ends_with_its_own_code() {
+    for (code, status) in [
+        (0, "✓ Estado: Correcto"),
+        (3, "✕ Estado: Terminó con el código 3"),
+    ] {
+        let folder = Folder::new();
+
+        folder.write(
+            "a.clrs",
+            &format!(
+                "incluir \"clrs.lib.std\"\nescribir 1\nEscribirError(\"un aviso\")\nTerminarPrograma({code})\nescribir 2\n"
+            ),
+        );
+
+        let output = run(clrs(&["a.clrs"]).current_dir(folder.path()), "");
+        let shown = text(&output.stdout);
+
+        assert!(shown.contains("▶ a.clrs\n\n1\n\n"), "{shown}");
+        assert!(shown.contains(status), "{shown}");
+        // No hay nada que explicar.
+        assert_eq!(text(&output.stderr), "un aviso\n");
+        assert_eq!(output.status.code(), Some(code));
+    }
+}
+
+#[test]
 fn a_compiled_program_does_the_same() {
     let folder = Folder::new();
 

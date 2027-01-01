@@ -264,7 +264,9 @@ fn a_test_can_be_debugged() {
                     control.send(DebugOrder::Continue);
                 }
             }
-            TestEvent::Debug(TraceEvent::Output(text)) => log.push(format!("escribe {text}")),
+            TestEvent::Debug(TraceEvent::Output { text, .. }) => {
+                log.push(format!("escribe {text}"))
+            }
             TestEvent::Debug(_) => {}
         }
     })
@@ -393,6 +395,28 @@ fn a_received_function_can_be_entered() {
     );
     // Un punto en la función se encuentra con cada elemento.
     assert_eq!(stops(WALK, 4, &[]), ["4 Doble(5)", "4 Doble(6)"]);
+}
+
+/// Al fallar, sus llamadas terminan, y se sigue después de `Intentar`.
+#[test]
+fn a_function_that_fails_can_be_followed() {
+    use DebugOrder::{StepIn, StepOver};
+
+    let source = "incluir \"clrs.lib.std\"
+Dentro(n)
+    LanzarError(n)
+Fuera(n)
+    Dentro(n + 1)
+    escribir n
+Intentar(Fuera, [5])
+escribir ObtenerError()
+";
+
+    assert_eq!(
+        stops(source, 7, &[StepIn, StepIn, StepOver]),
+        ["7 ", "5 Fuera(5)", "3 Fuera(5) > Dentro(6)", "8 "]
+    );
+    assert_eq!(stops(source, 7, &[StepOver]), ["7 ", "8 "]);
 }
 
 #[test]

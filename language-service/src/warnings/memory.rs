@@ -9,6 +9,7 @@
 use std::collections::{HashMap, HashSet};
 
 use catalog::memory::{self, Given, Type};
+use catalog::standard::ENSURE;
 use catalog::testing::ASSERT_ERROR;
 use catalog::{Library, Returns, find_function};
 use clrsc::ast::{
@@ -1106,6 +1107,14 @@ impl<'a> Flow<'a> {
             }
             memory::ADDRESS => self.address(first, state),
             memory::OFFSET => UNKNOWN,
+            // Si la condición no se cumple, no se llega a lo que sigue.
+            ENSURE => {
+                let (met, _) = self.condition(first, state.clone());
+
+                self.read_all(rest, state);
+                *state = met;
+                NOTHING
+            }
             _ => {
                 let is_block = NEED_BLOCK.contains(&name)
                     && variable.is_some_and(|symbol| {

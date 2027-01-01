@@ -530,6 +530,28 @@ fn a_program_without_a_terminal_uses_the_debug_console() {
 }
 
 #[test]
+fn what_goes_to_the_errors_is_told_apart() {
+    let source =
+        "incluir \"clrs.lib.std\"\nescribir 1\nEscribirError(2)\nescribir 3\nTerminarPrograma(4)\n";
+    let said = Editor::debug(source, &[]).finish();
+    let found: Vec<_> = said
+        .iter()
+        .filter(|(category, _)| category != "console")
+        .map(|(category, text)| (category.as_str(), text.as_str()))
+        .collect();
+
+    assert_eq!(
+        found,
+        [
+            ("stdout", "1\n"),
+            ("stderr", "2\n"),
+            ("stdout", "3\n"),
+            ("stderr", "La ejecución CLRS terminó con el código 4.\n")
+        ]
+    );
+}
+
+#[test]
 fn a_program_reads_in_its_terminal() {
     let (mut editor, _) = Editor::launch(
         &[("a.clrs", "n = 0\nleer n\nescribir n * 2\n")],
@@ -1564,6 +1586,18 @@ fn how_a_program_ends_is_told_to_who_asks() {
     });
 
     assert_eq!(ends, ["correct", "error", "error"]);
+
+    // Con `TerminarPrograma`, también el código. Es con el que termina su terminal.
+    let source = "incluir \"clrs.lib.std\"\nTerminarPrograma(4)\n";
+    let (mut editor, _) = Editor::launch(&[("a.clrs", source)], options, &[], true);
+    let end = editor.wait_event("clrs/finished");
+
+    assert_eq!(
+        (text_at(&end, "body.status"), text_at(&end, "body.code")),
+        ("ended".to_owned(), "4".to_owned())
+    );
+    assert_eq!(editor.close_terminal().2, Some(4));
+    editor.finish();
 
     // Uno que se detiene mientras calcula se corta: en la terminal ya no queda quien lo cuente.
     let endless = "mientras VERDAD\n    x = 1\n";

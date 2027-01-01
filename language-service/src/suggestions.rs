@@ -4,7 +4,7 @@ use std::collections::HashSet;
 use std::fmt::Write;
 
 use catalog::memory::{OFFSET, Type};
-use catalog::standard::arguments_given;
+use catalog::standard::{TRY, arguments_given};
 use catalog::{Accepts, Library, find_function};
 
 use crate::describe::{
@@ -174,14 +174,13 @@ fn suggest_names(document: &Document, position: Position) -> Vec<Suggestion> {
     // El argumento es una función que se nombra sin llamarla.
     if accepts == Some(Accepts::Function) {
         let given = arguments_given(callee).map(usize::from);
-        // `Mapear(A, Absoluto)`: también sirven las de la biblioteca que admiten lo que se les da.
+        // `Mapear(A, Absoluto)`: también sirven las de la biblioteca que admiten lo que se les da. En `Intentar`, cualquiera.
         let known = Library::Standard
             .functions()
             .iter()
-            .filter(|function| {
-                given.is_some_and(|given| {
-                    (function.minimum()..=function.parameters.len()).contains(&given)
-                })
+            .filter(|function| match given {
+                Some(given) => (function.minimum()..=function.parameters.len()).contains(&given),
+                None => callee == TRY,
             })
             .filter_map(|function| suggest_library_function(Library::Standard, function, None));
 

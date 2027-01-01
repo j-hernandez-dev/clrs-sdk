@@ -276,7 +276,7 @@ impl<W: Write> Relay<'_, W> {
         if !std::mem::replace(&mut self.has_ended, true) {
             let (text, is_error) = describe_end(Status::Cancelled, false, self.is_ending);
 
-            self.client.say(text, is_error)?;
+            self.client.say(&text, is_error)?;
             self.client.tell("terminated", None)?;
         }
         Ok(())

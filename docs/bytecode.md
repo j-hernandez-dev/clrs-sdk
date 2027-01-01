@@ -126,10 +126,26 @@ clrsc sabe qué variables pueden ser dueñas de un bloque, y sólo con ellas usa
 - **`terminar_casillas`** cierra una instrucción. Lo que dio una llamada y nadie guardó, como en `Crear(1).clave`, espera
   hasta entonces en una casilla lejana.
 
+## Los errores
+
+`Intentar` llama a una función que puede fallar y sigue después del error. Como `Mapear`, la escribe clrsc en los programas que la usan.
+
+```text
+Intentar  (2 parámetros)
+    0  llamar_vigilada            r2, r0, r1, → 3
+    1  terminar_vigilancia
+    2  retornar                   r2
+    3  guardar_error              r2
+    4  retornar                   NULO
+```
+
+- **`llamar_vigilada`** llama a la función con los argumentos de un arreglo. Si falla, deja el mensaje en `r2` y salta a la instrucción que
+  dice.
+- **`terminar_vigilancia` y `guardar_error`** deciden lo que dará `ObtenerError`: `NULO` o el mensaje.
+
 ## Las pruebas
 
-`AfirmarError` llama a una función que debe fallar y sigue después del error. No es una función de biblioteca, porque ésas no
-llaman a las del programa: la escribe clrsc, si el programa la usa.
+`AfirmarError` hace lo mismo con una función que debe fallar:
 
 ```text
 AfirmarError  (2 parámetros)
@@ -138,8 +154,7 @@ AfirmarError  (2 parámetros)
     2  retornar                   r2
 ```
 
-`llamar_vigilada` llama a la función con los argumentos de un arreglo. Si falla, deja el mensaje en `r2` y salta a la última
-instrucción; si termina bien, sigue la que hace fallar la prueba.
+Si la función termina bien, sigue la instrucción que hace fallar la prueba.
 
 Un archivo compilado para ejecutar sus pruebas lleva además éstas:
 
@@ -195,7 +210,8 @@ compilar el programa.
 | `show.rs` | Cómo se escribe un valor |
 | `library.rs` | Las funciones de las bibliotecas. [Cómo se ejecutan](development.md#cómo-ejecuta-clrs-vm-las-bibliotecas) |
 | `following.rs`, `machine/following.rs`, `machine/evaluation.rs` | [Seguir un programa](development.md#seguir-un-programa): sus pasos, sus paradas y las condiciones |
-| `testing.rs`, `machine/guards.rs` | [Las pruebas](development.md#las-pruebas) de `clrs.lib.tst`, y cómo se atrapa un error |
+| `machine/guards.rs` | [Cómo se atrapa un error](development.md#los-errores) |
+| `testing.rs` | [Las pruebas](development.md#las-pruebas) de `clrs.lib.tst` |
 | `memory.rs` | [La memoria](development.md#la-memoria) de `clrs.lib.mem` |
 | `math.rs`, `collation.rs` | Los cálculos matemáticos y el orden alfabético |
 | `console.rs` | Por dónde lee y escribe un programa. Quien usa la máquina decide si es la terminal u otra cosa |
@@ -213,7 +229,7 @@ compilar el programa.
 | Qué | Límite |
 | --- | --- |
 | Llamadas a medias | 100,000 |
-| `AfirmarError` dentro de otro | 10,000 |
+| `Intentar` o `AfirmarError`, uno dentro de otro | 10,000 |
 | Pasos que se anotan | 100,000, y 10,000 de cada prueba |
 | Memoria | 4 GB |
 | Memoria de `clrs.lib.mem` | 1 GB |

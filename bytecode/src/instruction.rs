@@ -399,11 +399,17 @@ instructions! {
     /// `Transferir(nodo.campo)`.
     TransferField = "transferir_campo" { target: Register, object: Operand, field: MemberId, note: NoteId }
 
-    // ---- Pruebas
-    /// Llama a la función que recibe `AfirmarError`, con los argumentos de un arreglo. Si falla, deja el mensaje del error y
-    /// sigue en otra instrucción.
+    // ---- Errores
+    /// Llama a la función que recibe `Intentar` o `AfirmarError`, con los argumentos de un arreglo. Si falla, deja el mensaje del
+    /// error y sigue en otra instrucción.
     CallGuarded = "llamar_vigilada" { target: Register, callee: Operand, arguments: Operand, to: Label }
-    /// Falla porque esa función terminó sin ningún error, con un resultado.
+    /// Esa función terminó sin ningún error, que es lo que dirá `ObtenerError`.
+    EndGuard = "terminar_vigilancia" { }
+    /// Guarda el mensaje del error de esa función para `ObtenerError`.
+    KeepError = "guardar_error" { message: Operand }
+
+    // ---- Pruebas
+    /// Falla porque la función que recibe `AfirmarError` terminó sin ninguno, con un resultado.
     RejectSuccess = "fallar_sin_error" { callee: Operand, result: Operand }
     /// Deja que se atienda lo que el programa provocó en sus ventanas. Va después de una llamada.
     Attend = "atender" { }

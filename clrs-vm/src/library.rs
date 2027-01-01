@@ -4,6 +4,7 @@
 //! que es de lo que depende lo que hacen casi todas.
 
 mod arrays;
+mod errors;
 mod files;
 pub(crate) mod gui;
 mod kinds;
@@ -20,7 +21,9 @@ use std::path::PathBuf;
 use bytecode::{Line, Program};
 use catalog::values::{Kind, explain_argument_kind};
 
+use crate::console::Console;
 use crate::convert::{TOO_LONG, add, plain_text, to_number};
+use crate::following::Follower;
 use crate::heap::Heap;
 use crate::machine::LocalOffset;
 use crate::show::value_text;
@@ -59,6 +62,11 @@ pub(crate) struct Context<'a, 'g> {
     pub line: Option<Line>,
     /// Sus ventanas, si las usa.
     pub gui: Option<&'a mut Gui<'g>>,
+    pub console: &'a mut dyn Console,
+    /// Quien lo sigue.
+    pub follower: Option<&'a mut Follower<'g>>,
+    /// El mensaje del error que atrapó el último `Intentar`, o NULO.
+    pub last_error: Value,
 }
 
 /// Lo que un programa usa de fuera, además de la consola.
@@ -112,7 +120,7 @@ pub(crate) const fn native(
 }
 
 /// Las funciones de `clrs.lib.std`, en el orden del catálogo.
-static STANDARD: [Native; 95] = [
+static STANDARD: [Native; 99] = [
     native("LeerArchivo", TEXT, files::read),
     native("ExisteArchivo", TEXT, files::exists),
     native("PesoArchivo", TEXT, files::size),
@@ -254,18 +262,13 @@ static STANDARD: [Native; 95] = [
     native("LeerEnteroEnBase", TEXT, kinds::from_base),
     native("CodificarUTF8", TEXT, kinds::to_bytes),
     native("DecodificarUTF8", LIST, kinds::from_bytes),
-    native("LanzarError", &[], |context, arguments| {
-        Err(match arguments[0].value() {
-            Value::Null | Value::Unset => {
-                "El programa se detuvo con «LanzarError», sin un mensaje.".to_owned()
-            }
-            _ => {
-                let text = context.text_of(arguments[0]);
-
-                context.written(text)
-            }
-        })
+    native("LanzarError", &[], errors::throw),
+    native("Asegurar", &[], errors::ensure).with_quick(|_, arguments| {
+        (arguments[0].value() == Value::Boolean(true)).then_some(Packed::NULL)
     }),
+    native("ObtenerError", &[], |context, _| Ok(context.last_error)),
+    native("TerminarPrograma", &[], errors::exit),
+    native("EscribirError", &[], errors::write),
 ];
 
 /// Las de `clrs.lib.mem`. Sus números van después.
@@ -466,18 +469,18 @@ fn position(number: f64, length: usize) -> usize {
 #[cfg(test)]
 mod tests {
     use catalog::Library;
-    use catalog::standard::WALKERS;
+    use catalog::standard::received_argument;
 
     use super::{STANDARD, position};
 
     #[test]
     fn every_function_of_the_catalogue_exists() {
-        // Las que llaman a otra con cada elemento son funciones del programa: las escribe clrsc.
+        // Las que llaman a otra son funciones del programa: las escribe clrsc.
         let names: Vec<_> = Library::Standard
             .functions()
             .iter()
             .map(|function| function.name)
-            .filter(|name| !WALKERS.contains(name))
+            .filter(|name| received_argument(name).is_none())
             .collect();
 
         assert_eq!(STANDARD.each_ref().map(|function| function.name), *names);

@@ -56,6 +56,39 @@ fn the_program_says_whom_it_calls() {
 }
 
 /// La 3.0.0 sólo lo decía si el programa incluía otros archivos.
+/// Después de `Asegurar` se sabe que su condición se cumple, y después de `TerminarPrograma` no hay nada.
+#[test]
+fn what_is_ensured_is_known() {
+    for (line, warns) in [
+        ("Asegurar(p != NULO, \"no hay memoria\")", false),
+        ("Asegurar(p == NULO, \"ya hay memoria\")", true),
+        ("Asegurar(x == 1 y p == NULO, \"no\")", true),
+        ("Asegurar(x == 1 o p == NULO, \"no\")", false),
+        (
+            "si x == 1\n    Liberar(p)\nsino\n    TerminarPrograma(1)",
+            true,
+        ),
+        (
+            "si x == 1\n    Liberar(p)\nsino\n    EscribirError(\"no\")",
+            false,
+        ),
+    ] {
+        let source = format!(
+            "incluir \"clrs.lib.std\"\nincluir \"clrs.lib.mem\"\nx = 1\np = Reservar(Entero32, 1)\n{line}\n*p = 5\nLiberar(p)\n"
+        );
+        let document = open(&source);
+
+        assert_eq!(
+            document
+                .warnings()
+                .iter()
+                .any(|warning| warning.code.starts_with("CLRS_MEMORY")),
+            warns,
+            "{line}"
+        );
+    }
+}
+
 #[test]
 fn a_memory_warning_says_where_it_began() {
     let document =

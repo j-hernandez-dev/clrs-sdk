@@ -1,9 +1,9 @@
-//! `AfirmarError`: llamar a algo que puede fallar, y seguir si falla.
+//! `Intentar` y `AfirmarError`: llamar a algo que puede fallar, y seguir si falla.
 //!
 //! Antes de la llamada se guarda dónde seguir. Un error quita las llamadas que quedaron a medias, termina lo que tenían sus
 //! variables, que es lo que haría cada una al acabar, y libera lo que nadie llegó a guardar.
 
-use bytecode::{Held, Register, Span};
+use bytecode::{Held, Register, Span, TextId};
 use catalog::testing::ASSERT_ERROR;
 use catalog::values::explain_argument_count;
 
@@ -11,7 +11,7 @@ use super::memory::owner_value;
 use super::{Loaded, Machine, Position, WINDOW, far_index, main_base};
 use crate::error::{ErrorKind, RuntimeError};
 use crate::library::gui::without_code;
-use crate::memory::Loose;
+use crate::memory::Watch;
 use crate::show::function_name;
 use crate::value::{ArrayRef, ClosureRef, Packed, Value};
 
@@ -23,8 +23,8 @@ pub(super) struct Guard {
     resume: Position,
     /// Dónde dejar el mensaje.
     target: Register,
-    /// Lo que no guardaba nadie. Es de quien espera el error.
-    loose: Option<Loose>,
+    /// Lo que se sabe de la memoria. Nada, si el programa no la usa.
+    watch: Option<Watch>,
 }
 
 /// Un error, y la instrucción que falló.
@@ -41,23 +41,26 @@ pub(super) enum Callee {
 }
 
 impl Machine<'_> {
-    /// Comprueba lo que recibe `AfirmarError`. Si no se puede llamar, el error es de la prueba y no de la función.
+    /// Comprueba lo que recibe `Intentar` o `AfirmarError`: `name` es cuál. Si no se puede llamar, el error es de quien la usa, y no
+    /// de la función.
     pub(super) fn check_guarded(
         &self,
+        name: TextId,
         callee: Value,
         arguments: Value,
     ) -> Result<(Callee, ArrayRef), String> {
+        let guard = self.name(name);
         let Some((target, name, minimum, maximum)) = self.callee(callee) else {
             return Err(format!(
-                "El primer argumento de {ASSERT_ERROR} es el nombre de una función, sin paréntesis: \
-                 {ASSERT_ERROR}(Retirar, [100, 500]). Se recibió {}.",
+                "El primer argumento de {guard} es el nombre de una función, sin paréntesis: \
+                 {guard}(Retirar, [100, 500]). Se recibió {}.",
                 callee.kind().describe()
             ));
         };
         let Value::Array(arguments) = arguments else {
             return Err(format!(
-                "El segundo argumento de {ASSERT_ERROR} es un arreglo con los argumentos de la función, \
-                 o [] si no recibe ninguno: {ASSERT_ERROR}(Retirar, [100, 500])."
+                "El segundo argumento de {guard} es un arreglo con los argumentos de la función, \
+                 o [] si no recibe ninguno: {guard}(Retirar, [100, 500])."
             ));
         };
         let received = self.heap.array(arguments).len();
@@ -106,17 +109,29 @@ impl Machine<'_> {
         resume: Position,
         target: Register,
     ) {
-        let loose = self
-            .program
-            .uses_memory
-            .then(|| self.find_loose(functions, stack, resume));
+        let watch = self.program.uses_memory.then(|| {
+            let held = if self.heap.memory.has_others() {
+                self.held_values(functions, stack, resume)
+            } else {
+                Vec::new()
+            };
+
+            self.heap.memory.watch(&held)
+        });
 
         self.guards.push(Guard {
             depth: self.frames.len(),
             resume,
             target,
-            loose,
+            watch,
         });
+    }
+
+    /// La función que podía fallar terminó sin ningún error.
+    pub(super) fn end_guard(&mut self) {
+        if self.guards.pop().is_some_and(|guard| guard.watch.is_some()) {
+            self.heap.memory.end_watch();
+        }
     }
 
     /// La función que debía fallar terminó.
@@ -130,7 +145,7 @@ impl Machine<'_> {
             message.push_str(&self.values().describe(result));
             message.push('.');
         }
-        self.guards.pop();
+        self.end_guard();
         self.testing.kind = ErrorKind::Failed(Some(ASSERT_ERROR));
         message
     }
@@ -143,7 +158,7 @@ impl Machine<'_> {
         stack: &mut [Packed],
         failure: Failure,
     ) -> Result<Position, RuntimeError> {
-        // Una afirmación que no se cumple dentro de esa función no es el error que se espera.
+        // Una afirmación que no se cumple dentro de esa función no es el error que se espera, ni terminar el programa.
         if failure.error.kind != ErrorKind::Error {
             return Err(failure.error);
         }
@@ -166,10 +181,13 @@ impl Machine<'_> {
             self.frames.truncate(guard.depth);
         }
         self.follow_unwinding(Some(guard.depth));
-        if let Some(before) = &guard.loose {
-            let now = self.find_loose(functions, stack, guard.resume);
+        if let Some(watch) = &guard.watch {
+            if self.heap.memory.may_be_loose(watch) {
+                let held = self.held_values(functions, stack, guard.resume);
 
-            self.heap.memory.end_loose(&now, before);
+                self.heap.memory.end_loose(watch, &held);
+            }
+            self.heap.memory.end_watch();
         }
 
         let message = self.heap.text_value(without_code(&failure.error.message));
@@ -201,14 +219,8 @@ impl Machine<'_> {
         }
     }
 
-    /// Lo que no guarda nadie. `current` es por dónde va la última llamada.
-    fn find_loose(&self, functions: &[Loaded<'_>], stack: &[Packed], current: Position) -> Loose {
-        self.heap
-            .memory
-            .find_loose(|| self.held_values(functions, stack, current))
-    }
-
-    /// Lo que guardan las variables y las instrucciones sin terminar de las llamadas en marcha.
+    /// Lo que guardan las variables y las instrucciones sin terminar de las llamadas en marcha. `current` es por dónde va la
+    /// última.
     fn held_values(
         &self,
         functions: &[Loaded<'_>],

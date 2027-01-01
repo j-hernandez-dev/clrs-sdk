@@ -11,7 +11,8 @@ use std::thread;
 use bytecode::{Place, Program};
 use clrs_vm::{
     Console, DebugControl, DebugOrder, Environment, ErrorKind, Following, Line, PROGRAM_STEPS,
-    SelectedTest, TestCase, TestEvent, TestResult, TestSettings, TraceEvent, Waker, run_tests,
+    RuntimeError, SelectedTest, TestCase, TestEvent, TestResult, TestSettings, TraceEvent, Waker,
+    run_tests,
 };
 use windowing::SystemScreen;
 
@@ -25,6 +26,8 @@ use crate::system::local_offset;
 pub enum News {
     /// Escribió algo en la consola de depuración.
     Written(String),
+    /// Lo mismo, con `EscribirError`.
+    WrittenError(String),
     /// Espera que se escriba una línea en ella.
     Asked,
     Trace(TraceEvent),
@@ -42,6 +45,15 @@ pub struct Ending {
     /// Lo que hay que explicar, si no se vio en la terminal.
     pub message: Option<String>,
     pub place: Option<Place>,
+}
+
+impl From<Status> for Ending {
+    fn from(status: Status) -> Self {
+        Self {
+            status: Some(status),
+            ..Self::default()
+        }
+    }
 }
 
 /// Qué se ejecuta y cómo.
@@ -190,10 +202,17 @@ impl Plan {
                 message,
                 place: None,
             },
-            Err(error) if error.kind == ErrorKind::Cancelled => Ending {
-                status: Some(Status::Cancelled),
-                ..Ending::default()
-            },
+            Err(RuntimeError {
+                kind: ErrorKind::Cancelled,
+                ..
+            }) => Ending::from(Status::Cancelled),
+            Err(RuntimeError {
+                kind: ErrorKind::Exited(code),
+                ..
+            }) => Ending::from(match code {
+                0 => Status::Correct,
+                code => Status::Ended(code),
+            }),
             Err(error) => Ending {
                 status: Some(if error.exit_code() == 0 {
                     Status::Correct
@@ -284,6 +303,10 @@ impl<F: Fn(News) -> bool> DebugConsole<'_, F> {
 impl<F: Fn(News) -> bool> Console for DebugConsole<'_, F> {
     fn write_line(&mut self, line: &str) -> io::Result<()> {
         self.tell(News::Written(format!("{line}\n")))
+    }
+
+    fn write_error(&mut self, line: &str) -> io::Result<()> {
+        self.tell(News::WrittenError(format!("{line}\n")))
     }
 
     fn read_line(&mut self) -> io::Result<Option<String>> {

@@ -1,5 +1,6 @@
 //! La sesión de un programa: lo que pide el editor y lo que va pasando.
 
+use std::borrow::Cow;
 use std::io::{self, BufRead, Write};
 use std::sync::Arc;
 use std::sync::mpsc::{RecvTimeoutError, SyncSender, TryRecvError, sync_channel};
@@ -495,8 +496,11 @@ impl<W: Write> Session<W> {
 
                 self.output(category, &format!("{text}\n"), Some(place))
             }
-            News::Trace(TraceEvent::Output(text)) => {
-                self.output("stdout", &format!("{text}\n"), None)
+            News::WrittenError(text) => self.output("stderr", &text, None),
+            News::Trace(TraceEvent::Output { text, is_error }) => {
+                let category = if is_error { "stderr" } else { "stdout" };
+
+                self.output(category, &format!("{text}\n"), None)
             }
             News::Trace(TraceEvent::Stopped(stop)) => self.stop(*stop),
             News::TestStarted(name, case) if self.launch.reports.results => {
@@ -612,7 +616,8 @@ impl<W: Write> Session<W> {
 
         let (text, is_error) = match status {
             Status::Error if !self.is_test && self.place == Place::Terminal => (
-                "La ejecución CLRS terminó con errores. Consulta la terminal para ver el diagnóstico.",
+                "La ejecución CLRS terminó con errores. Consulta la terminal para ver el diagnóstico."
+                    .into(),
                 true,
             ),
             status => describe_end(status, self.is_test, self.is_leaving),
@@ -622,7 +627,7 @@ impl<W: Write> Session<W> {
         self.limit = None;
         self.is_stopped = false;
         self.ended = Some(status);
-        self.client.say(text, is_error)?;
+        self.client.say(&text, is_error)?;
         if self.launch.reports.any() {
             self.client
                 .tell("clrs/finished", Some(reports::finished(status)))?;
@@ -632,17 +637,25 @@ impl<W: Write> Session<W> {
 }
 
 /// Cómo se dice que un programa terminó, y si es un error.
-pub const fn describe_end(
+pub fn describe_end(
     status: Status,
     is_test: bool,
     was_requested: bool,
-) -> (&'static str, bool) {
-    match status {
+) -> (Cow<'static, str>, bool) {
+    let (text, is_error) = match status {
         Status::Correct if is_test => ("Las pruebas pasaron.", false),
         Status::Correct => ("La ejecución CLRS terminó correctamente.", false),
         Status::Cancelled if was_requested => ("La ejecución CLRS fue detenida.", false),
         Status::Cancelled => ("La ejecución CLRS fue cancelada.", false),
+        Status::Ended(code) => {
+            return (
+                format!("La ejecución CLRS terminó con el código {code}.").into(),
+                true,
+            );
+        }
         _ if is_test => ("Alguna prueba no pasó.", true),
         _ => ("La ejecución CLRS terminó con errores.", true),
-    }
+    };
+
+    (text.into(), is_error)
 }

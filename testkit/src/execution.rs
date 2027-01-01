@@ -18,6 +18,9 @@ use clrs::json::quote;
 /// La semilla de los números al azar con la que se guardaron los resultados.
 const SEED: u32 = 1;
 
+/// El código de salida que tenía entonces un programa que falla.
+const FAILED: u8 = 70;
+
 /// La consola de un programa: lo que recibe ya está escrito, y lo que escribe se guarda.
 struct Recorded<'a> {
     input: Vec<&'a str>,
@@ -129,7 +132,10 @@ pub fn execute(
             0,
             notice.map_or_else(String::new, |notice| format!("\n{notice}\n")),
         ),
-        Err(error) => (error.exit_code(), error.report(compiled) + "\n"),
+        Err(error) => (
+            if error.exit_code() == 0 { 0 } else { FAILED },
+            error.report(compiled) + "\n",
+        ),
     };
 
     RunResult {

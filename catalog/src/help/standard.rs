@@ -247,6 +247,29 @@ pub(super) const ENTRIES: &[Entry] = &[
     ),
     entry(
         "LanzarError",
-        "Interrumpe el programa con un error definido por el usuario.",
+        "Produce un error con un mensaje. Si nadie lo atrapa con `Intentar`, el programa se detiene.",
+    ),
+    entry(
+        "Asegurar",
+        "Produce un error con un mensaje si una condición es FALSO: `Asegurar(monto > 0, \"El monto debe ser positivo\")`.",
+    ),
+    entry(
+        "Intentar",
+        "Llama a una función y obtiene lo que devuelve. Si falla, devuelve NULO y el programa sigue: `ObtenerError` dice por qué \
+         falló. Sus argumentos van en un arreglo, o `[]` si no recibe ninguno: `Intentar(Retirar, [100, 500])`.",
+    ),
+    entry(
+        "ObtenerError",
+        "Obtiene el mensaje del error que atrapó el último `Intentar`. Si no hubo ninguno, devuelve NULO.",
+    )
+    .returning(&[Kind::Text, Kind::Null]),
+    entry(
+        "TerminarPrograma",
+        "Termina el programa en ese momento. El código es un entero de 0 a 255 que recibe quien lo ejecutó: 0 dice que todo \
+         salió bien.",
+    ),
+    entry(
+        "EscribirError",
+        "Escribe una línea en la salida de errores, aparte de lo que muestra `escribir`. No detiene el programa.",
     ),
 ];

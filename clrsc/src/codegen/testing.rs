@@ -1,15 +1,13 @@
 //! Lo que un programa necesita para probarse.
 //!
-//! - `AfirmarError` es una función más del programa, porque llama a otra que puede fallar: ver [`assert_error`].
+//! - `AfirmarError` es una función más del programa, porque llama a otra que puede fallar: ver [`guards`](super::guards).
 //! - Un archivo que se compila para ejecutar sus pruebas no llama a `Principal`, y al terminar da las funciones que hay que
 //!   llamar. Cada función y cada vuelta de un ciclo miran si se agotó el tiempo.
 //! - Si además se mide la cobertura, cada punto del código que se prueba cuenta las veces que se pasa por él.
 
 use std::collections::{HashMap, HashSet};
 
-use bytecode::{
-    Constant, Instruction, Label, Operand, Place, Point, PointId, PointKind, Register, Test, TextId,
-};
+use bytecode::{Constant, Instruction, Operand, Place, Point, PointId, PointKind, Test, TextId};
 use catalog::testing::{cases_of, is_cases, is_test, is_test_file};
 
 use super::builder::place_of;
@@ -73,32 +71,6 @@ fn functions_of(program: &Program) -> impl Iterator<Item = (&Function, Location)
             }
             _ => None,
         })
-}
-
-/// `AfirmarError(funcion, argumentos)`: da el mensaje del error, o falla si no hay ninguno.
-pub(super) fn assert_error(name: TextId) -> bytecode::Function {
-    let [callee, arguments, result] = [0, 1, 2].map(Register);
-
-    bytecode::Function {
-        name,
-        parameters: 2,
-        code: vec![
-            Instruction::CallGuarded {
-                target: result,
-                callee: Operand::register(callee),
-                arguments: Operand::register(arguments),
-                to: Label(2),
-            },
-            Instruction::RejectSuccess {
-                callee: Operand::register(callee),
-                result: Operand::register(result),
-            },
-            Instruction::Return {
-                value: Operand::register(result),
-            },
-        ],
-        ..bytecode::Function::default()
-    }
 }
 
 impl<'a> Generator<'a> {

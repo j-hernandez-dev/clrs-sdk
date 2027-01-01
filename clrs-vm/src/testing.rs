@@ -35,7 +35,7 @@ pub(crate) struct Testing {
     /// Si hay que guardar lo que escribe.
     records: bool,
     /// Las líneas que ha escrito. Están en el almacén: cuentan como memoria del programa, y dárselas no las copia.
-    pub output: Vec<TextRef>,
+    pub output: Vec<Written>,
     /// Cuánto ha escrito.
     written: usize,
     /// Lo que recibirá `leer`. Nada, si se le pregunta a la consola.
@@ -44,6 +44,14 @@ pub(crate) struct Testing {
     pub kind: ErrorKind,
     /// Si quien depura la prueba ve lo que escribe en cuanto lo hace.
     pub echoes: bool,
+}
+
+/// Una línea que escribió el programa.
+#[derive(Clone, Copy)]
+pub(crate) struct Written {
+    pub line: TextRef,
+    /// Si la escribió `EscribirError`: se ve en los resultados, pero no en `ObtenerSalida`.
+    pub is_error: bool,
 }
 
 struct Input {
@@ -82,6 +90,15 @@ impl Testing {
 
     /// Guarda lo que muestra un `escribir`, por líneas.
     pub fn record(&mut self, text: &Units, heap: &mut Heap) -> Result<(), String> {
+        self.keep(text, false, heap)
+    }
+
+    /// Lo mismo, de `EscribirError`.
+    pub fn record_error(&mut self, text: &Units, heap: &mut Heap) -> Result<(), String> {
+        self.keep(text, true, heap)
+    }
+
+    fn keep(&mut self, text: &Units, is_error: bool, heap: &mut Heap) -> Result<(), String> {
         const RETURN: u16 = b'\r' as u16;
         const NEW_LINE: u16 = b'\n' as u16;
 
@@ -95,18 +112,22 @@ impl Testing {
         }
 
         let mut start = 0;
+        let mut add = |line: Units| {
+            self.output.push(Written {
+                line: heap.add_text(line),
+                is_error,
+            });
+        };
 
         for (index, unit) in text.iter().enumerate() {
             if unit == NEW_LINE {
                 let has_return = index > start && text.at(index - 1) == Some(RETURN);
 
-                self.output
-                    .push(heap.add_text(text.slice(start..index - usize::from(has_return))));
+                add(text.slice(start..index - usize::from(has_return)));
                 start = index + 1;
             }
         }
-        self.output
-            .push(heap.add_text(text.slice(start..text.len())));
+        add(text.slice(start..text.len()));
         Ok(())
     }
 
@@ -114,8 +135,8 @@ impl Testing {
     fn output_text(&self, limit: usize, heap: &mut Heap) -> String {
         let mut text = TextBuilder::default();
 
-        for (index, &line) in self.output.iter().enumerate() {
-            let line = heap.units(line);
+        for (index, written) in self.output.iter().enumerate() {
+            let line = heap.units(written.line);
 
             if index > 0 {
                 text.push_str("\n");

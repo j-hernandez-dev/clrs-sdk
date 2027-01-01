@@ -183,7 +183,7 @@ pub fn stops_json(program: &Program<'_>, session: &Session) -> Option<String> {
                 TraceEvent::Step(_)
                 | TraceEvent::Truncated
                 | TraceEvent::Continued
-                | TraceEvent::Output(_) => {}
+                | TraceEvent::Output { .. } => {}
                 TraceEvent::Message {
                     breakpoint,
                     is_error,

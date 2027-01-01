@@ -15,7 +15,7 @@ use std::time::Duration;
 use bytecode::{Instruction, Register};
 
 use super::following::Doing;
-use super::guards::Guard;
+use super::guards::{Failure, Guard};
 use super::{END_OF_INPUT, Frame, Loaded, Machine, Position, WINDOW, explain_console, main_base};
 use crate::console::{Line, Waker};
 use crate::error::{ErrorKind, RuntimeError};
@@ -102,10 +102,12 @@ struct Paused {
     registers: Vec<Packed>,
     frames: Vec<Frame>,
     guards: Vec<Guard>,
+    /// Lo que le diría `ObtenerError`.
+    last_error: Value,
     activity: Activity,
     waiting: Waiting,
-    /// Lo que esperaba, cuando ya se sabe.
-    result: Option<Value>,
+    /// Lo que esperaba, cuando ya se sabe, o por qué no lo tendrá.
+    result: Option<Result<Value, String>>,
 }
 
 /// Qué espera una función a medias.
@@ -142,7 +144,8 @@ impl Schedule {
                 .iter()
                 .map(|value| value.value())
                 .chain(closures)
-                .chain(paused.result)
+                .chain([paused.last_error])
+                .chain(paused.result.iter().flatten().copied())
         })
     }
 
@@ -229,6 +232,8 @@ impl Schedule {
 pub(super) enum Next {
     /// Ejecutar desde ahí.
     Run(Turn, Position),
+    /// Lo que esperaba falló.
+    Fail(Turn, Box<Failure>),
     /// Nada: el programa terminó.
     Nothing,
 }
@@ -268,14 +273,14 @@ impl Machine<'_> {
     }
 
     /// Deja a medias la función que se detuvo en la instrucción anterior a una posición. Da lo que hay que preguntar al programa,
-    /// si es por eso, o el error si no podía esperar.
+    /// si es por eso.
     pub(super) fn pause(
         &mut self,
         stack: &[Packed],
         at: Position,
         turn: Turn,
         pause: Pause,
-    ) -> Result<Option<Question>, String> {
+    ) -> Option<Question> {
         let settles = self.gui.as_ref().is_some_and(|gui| gui.settles);
         let id = self.schedule.last + 1;
         let (waiting, question) = match pause {
@@ -294,9 +299,6 @@ impl Machine<'_> {
         };
         let waits_for_someone = matches!(waiting, Waiting::Dialog(_) | Waiting::Line);
 
-        if waits_for_someone && matches!(turn, Turn::Question(_)) {
-            return Err(explain(Problem::CallbackWaits));
-        }
         self.schedule_provoked();
         self.schedule.last = id;
 
@@ -314,6 +316,7 @@ impl Machine<'_> {
             registers: stack[floor..end].to_vec(),
             frames: std::mem::take(&mut self.frames),
             guards: std::mem::take(&mut self.guards),
+            last_error: std::mem::replace(&mut self.last_error, Value::Null),
             activity: self
                 .follower
                 .as_mut()
@@ -325,7 +328,7 @@ impl Machine<'_> {
         if releases {
             self.schedule.release();
         }
-        Ok(question)
+        question
     }
 
     /// Sigue con una función a medias.
@@ -339,7 +342,7 @@ impl Machine<'_> {
         }
         stack[floor..end].copy_from_slice(&paused.registers);
         // Al dejar paso no se espera ningún valor.
-        if let Some(value) = paused.result
+        if let Some(Ok(value)) = paused.result
             && let Some(target) =
                 target_of(functions[paused.at.function].source.code[paused.at.next - 1])
         {
@@ -347,10 +350,16 @@ impl Machine<'_> {
         }
         self.frames = paused.frames;
         self.guards = paused.guards;
+        self.last_error = paused.last_error;
         if let Some(follower) = &mut self.follower {
             follower.activity = paused.activity;
         }
-        self.run(paused.turn, paused.at)
+        match (self.run(paused.turn, paused.at), paused.result) {
+            (Next::Run(turn, at), Some(Err(message))) => {
+                Next::Fail(turn, self.failure(functions, at, message))
+            }
+            (next, _) => next,
+        }
     }
 
     fn run(&mut self, turn: Turn, at: Position) -> Next {
@@ -384,6 +393,7 @@ impl Machine<'_> {
         if stack.len() < base + WINDOW {
             stack.resize(base + WINDOW, Packed::UNSET);
         }
+        self.last_error = Value::Null;
         // Lo que no declara no le interesa.
         for (register, value) in std::iter::once(&id)
             .chain(&event.values)
@@ -475,7 +485,7 @@ impl Machine<'_> {
 
                     self.give(
                         |waiting| matches!(waiting, Waiting::Dialog(own) if own == operation),
-                        value,
+                        Ok(value),
                     );
                 } else if let Some(event) = event_of(notice) {
                     self.schedule.jobs.push_back(Job::Begin(event));
@@ -483,9 +493,9 @@ impl Machine<'_> {
                 continue;
             }
             if self.is_waiting_for_line()
-                && let Some(line) = self.poll_line()?
+                && let Some(line) = self.next_line().transpose()
             {
-                let line = self.read_value(line);
+                let line = line.map(|line| self.read_value(line));
 
                 self.give(|waiting| matches!(waiting, Waiting::Line), line);
                 continue;
@@ -500,8 +510,8 @@ impl Machine<'_> {
         }
     }
 
-    /// Una función a medias ya tiene lo que esperaba.
-    fn give(&mut self, is_it: impl Fn(&Waiting) -> bool, value: Value) {
+    /// Una función a medias ya tiene lo que esperaba, o no lo tendrá.
+    fn give(&mut self, is_it: impl Fn(&Waiting) -> bool, value: Result<Value, String>) {
         let Some(place) = self.schedule.find(|paused| is_it(&paused.waiting)) else {
             return;
         };
@@ -591,7 +601,7 @@ impl Machine<'_> {
             .find(|paused| paused.id == asker)
             .expect("espera la respuesta");
 
-        self.schedule.paused[caller].result = Some(Value::Null);
+        self.schedule.paused[caller].result = Some(Ok(Value::Null));
         Ok(Some(self.resume(functions, stack, caller)))
     }
 
@@ -660,15 +670,6 @@ impl Machine<'_> {
             .is_some()
     }
 
-    /// La línea que espera `leer`, si ya se escribió.
-    fn poll_line(&mut self) -> Result<Option<Units>, RuntimeError> {
-        self.next_line().map_err(|message| RuntimeError {
-            message,
-            place: None,
-            kind: std::mem::take(&mut self.testing.kind),
-        })
-    }
-
     /// La siguiente línea de la entrada. Nada, si todavía no se escribió y mientras tanto se pueden atender las ventanas.
     pub(super) fn next_line(&mut self) -> Result<Option<Units>, String> {
         if let Some(line) = self.testing.next_line()? {
@@ -690,6 +691,11 @@ impl Machine<'_> {
             Line::Waiting => Ok(None),
         }
     }
+}
+
+/// Si lo que se ejecuta no puede quedar a medias por eso: lo que decide algo no puede esperar a una persona.
+pub(super) const fn cannot_wait(turn: &Turn, pause: &Pause) -> bool {
+    matches!(turn, Turn::Question(_)) && matches!(pause, Pause::Dialog(_) | Pause::Line)
 }
 
 /// Lo que ocurrió, si no es la respuesta de un diálogo.

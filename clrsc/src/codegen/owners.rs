@@ -12,6 +12,7 @@ use catalog::memory::{
     CLONE, END_LOAN, LEND, LEND_MUTABLE, RESERVE_OWNED, RESERVE_SHARED, RESIZE, SHARE, TRANSFER,
     WEAKEN,
 };
+use catalog::standard::TRY;
 
 use crate::ast::{BinaryOperator, Expression, ExpressionKind, Function, Name};
 use crate::location::Location;
@@ -47,7 +48,8 @@ enum Arrival<'a> {
 
 /// A qué funciones del programa puede llevar cada llamada.
 struct Targets<'a> {
-    /// Por el lugar donde está el nombre de lo que se llama. Nada, si es de una biblioteca.
+    /// Por el lugar donde está el nombre de lo que se llama. Nada, si es de una biblioteca. De `Intentar`, que da lo que
+    /// devuelve otra, las que puede recibir.
     calls: HashMap<Location, Option<Vec<&'a Function>>>,
 }
 
@@ -102,6 +104,21 @@ impl<'a> Targets<'a> {
                     };
                     let symbol = names.symbol(id);
                     let known = declaration_of(id);
+
+                    if symbol.library.is_some() && symbol.name == TRY {
+                        let received = arguments
+                            .first()
+                            .and_then(|received| names.at(received.location))
+                            .filter(|&received| names.symbol(received).is_only_function())
+                            .and_then(declaration_of);
+
+                        calls.insert(
+                            function.location,
+                            Some(received.map_or_else(|| detached.clone(), |only| vec![only])),
+                        );
+                        continue;
+                    }
+
                     let candidates = if symbol.library.is_some() {
                         None
                     } else if symbol.is_only_function() && known.is_some() {
@@ -426,7 +443,10 @@ impl<'a> Analysis<'a> {
             {
                 self.transferred.insert(symbol);
             }
-            self.collect_arguments(names, function.location, None, arguments, &mut flows);
+            // Lo que recibe la función de `Intentar` va en un arreglo, donde no cabe ningún dueño.
+            if !names.is_library(function.location) {
+                self.collect_arguments(names, function.location, None, arguments, &mut flows);
+            }
         }
         for usage in &usages.method_calls {
             if let ExpressionKind::MethodCall {

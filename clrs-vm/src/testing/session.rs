@@ -577,7 +577,14 @@ impl<'p> Session<'_, 'p> {
                 },
                 None => Outcome {
                     place: error.place,
-                    ..Outcome::problem(status_of(error.kind), error.message)
+                    ..Outcome::problem(
+                        status_of(error.kind),
+                        if matches!(error.kind, ErrorKind::Exited(_)) {
+                            format!("La prueba no llegó a su final. {}", error.message)
+                        } else {
+                            error.message
+                        },
+                    )
                 },
             },
         }
@@ -769,7 +776,10 @@ const fn status_of(kind: ErrorKind) -> TestStatus {
         ErrorKind::Failed(_) => TestStatus::Failed,
         ErrorKind::Skipped => TestStatus::Skipped,
         ErrorKind::Exhausted(Limit::Time) => TestStatus::TimedOut,
-        ErrorKind::Error | ErrorKind::Exhausted(_) | ErrorKind::Cancelled => TestStatus::Errored,
+        ErrorKind::Error
+        | ErrorKind::Exited(_)
+        | ErrorKind::Exhausted(_)
+        | ErrorKind::Cancelled => TestStatus::Errored,
     }
 }
 

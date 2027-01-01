@@ -59,7 +59,7 @@ Once funciones, con un número fijo de argumentos y sin acentos, como las de
 | `FallarPrueba(mensaje)` | Falla siempre, con ese mensaje. |
 | `OmitirPrueba(motivo)` | Termina la prueba sin aprobarla ni fallarla. |
 | `PrepararEntrada(lineas)` | Lo que recibirán los siguientes `leer`. |
-| `ObtenerSalida()` | Las líneas escritas con `escribir` hasta ese momento, en un arreglo. |
+| `ObtenerSalida()` | Las líneas escritas con `escribir` hasta ese momento, en un arreglo. Las de `EscribirError` no cuentan. |
 
 **Por qué hace falta `AfirmarIgual`.** En CLRS, `[1, 2] == [1, 2]` es `FALSO`, porque
 compara si son el mismo arreglo, y `0.1 + 0.2 == 0.3` también lo es. La biblioteca

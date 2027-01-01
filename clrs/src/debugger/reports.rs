@@ -176,13 +176,17 @@ pub fn test_finished(program: &Program, result: &TestResult, reports: Reports) -
 
 /// Lo último que se cuenta: cómo terminó.
 pub fn finished(status: Status) -> String {
-    let status = match status {
-        Status::Correct => "correct",
-        Status::Cancelled => "cancelled",
-        Status::Error | Status::NotRun => "error",
+    let (status, code) = match status {
+        Status::Correct => ("correct", None),
+        Status::Cancelled => ("cancelled", None),
+        Status::Error | Status::NotRun => ("error", None),
+        Status::Ended(code) => ("ended", Some(code.to_string())),
     };
 
-    Object::new().text("status", status).end()
+    Object::new()
+        .text("status", status)
+        .optional("code", code)
+        .end()
 }
 
 /// Por qué no se pudo ejecutar un programa. Sólo se cuenta si tiene pruebas.

@@ -16,13 +16,15 @@ pub struct RuntimeError {
 /// Qué clase de final es un error.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum ErrorKind {
-    /// El programa hizo algo que no se puede. Es lo único que atrapa `AfirmarError`.
+    /// El programa hizo algo que no se puede. Es lo único que atrapan `Intentar` y `AfirmarError`.
     #[default]
     Error,
     /// No se cumplió una afirmación: el nombre de su función. Nada, si se llamó a `FallarPrueba`.
     Failed(Option<&'static str>),
     /// Se llamó a `OmitirPrueba`: no es un fallo.
     Skipped,
+    /// Se llamó a `TerminarPrograma` con ese código.
+    Exited(u8),
     /// El programa usó demasiado de algo y no puede seguir.
     Exhausted(Limit),
     /// Lo canceló quien lo ejecuta.
@@ -48,9 +50,10 @@ impl RuntimeError {
             ErrorKind::Skipped => return format!("○ Prueba omitida: {}", self.message),
             ErrorKind::Failed(Some(assertion)) => format!("Falló {assertion}"),
             ErrorKind::Failed(None) => "La prueba falló".to_owned(),
-            ErrorKind::Error | ErrorKind::Exhausted(_) | ErrorKind::Cancelled => {
-                "Error de ejecución".to_owned()
-            }
+            ErrorKind::Error
+            | ErrorKind::Exited(_)
+            | ErrorKind::Exhausted(_)
+            | ErrorKind::Cancelled => "Error de ejecución".to_owned(),
         };
         let place = self.place.map_or_else(String::new, |place| {
             let position = format!("ínea {}, columna {}", place.start_line, place.start_column);
@@ -74,7 +77,8 @@ impl RuntimeError {
     pub const fn exit_code(&self) -> u8 {
         match self.kind {
             ErrorKind::Skipped | ErrorKind::Cancelled => 0,
-            _ => 70,
+            ErrorKind::Exited(code) => code,
+            ErrorKind::Error | ErrorKind::Failed(_) | ErrorKind::Exhausted(_) => 1,
         }
     }
 }

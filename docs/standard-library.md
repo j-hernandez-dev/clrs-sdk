@@ -12,9 +12,6 @@ numeros = [5, 2, 8, 3]
 escribir Ordenar(Filtrar(numeros, EsPar))  // [2, 8]
 ```
 
-> **En desarrollo.** Las funciones marcadas con † todavía no se pueden usar: llegan en el [bloque 32 del
-> plan](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/plan-4.0.md#los-bloques-24-a-34-la-biblioteca-estándar).
-
 ## 1. Decisiones
 
 | N.º | Decisión |
@@ -257,11 +254,11 @@ escribir RellenarFin("Pan", 8, ".")       // Pan.....
 | Función | Qué hace | Costo |
 | --- | --- | --- |
 | `LanzarError(mensaje)` | Produce un error con ese mensaje | 1 |
-| `Asegurar(condicion, mensaje)` † | Produce un error si la condición es `FALSO` | 1 |
-| `Intentar(funcion, argumentos)` † | Llama a la función y da lo que devuelve. Si falla, da `NULO` y el programa sigue | Lo que cueste la función |
-| `ObtenerError()` † | El mensaje del último `Intentar`, o `NULO` si no falló | 1 |
-| `TerminarPrograma(codigo)` † | Termina el programa en ese momento | 1 |
-| `EscribirError(mensaje)` † | Escribe una línea en la salida de errores. No detiene nada | 1 |
+| `Asegurar(condicion, mensaje)` | Produce un error si la condición es `FALSO` | 1 |
+| `Intentar(funcion, argumentos)` | Llama a la función y da lo que devuelve. Si falla, da `NULO` y el programa sigue | Lo que cueste la función |
+| `ObtenerError()` | El mensaje del último `Intentar`, o `NULO` si no falló | 1 |
+| `TerminarPrograma(codigo)` | Termina el programa en ese momento | 1 |
+| `EscribirError(mensaje)` | Escribe una línea en la salida de errores. No detiene nada | 1 |
 
 ```clrs-es
 Retirar(saldo, monto)
@@ -283,6 +280,8 @@ si ObtenerError() != NULO
 - **Lo que la función ya cambió se queda así.** Un arreglo a medio ordenar sigue a medio ordenar.
 - **La memoria no se pierde.** Un bloque con propiedad que tenía la función se libera, y sus préstamos terminan. Uno manual que no llegó a
   liberar sigue reservado, y al final se avisa.
+- **No cuesta más por los bloques que tenga el programa.** Sólo con alguno compartido o prestado en ese momento hay que recorrer los
+  bloques y las llamadas en marcha.
 - **Los argumentos** van en un arreglo, uno por parámetro, o `[]` si no recibe ninguno. Si no coinciden, el error es de quien llamó a `Intentar`
   y no se atrapa. Es la misma forma de `AfirmarError`.
 - **Uno dentro de otro.** El error lo atrapa el más cercano. Para pasarlo al de fuera se lanza otra vez:
@@ -291,6 +290,7 @@ si ObtenerError() != NULO
 ### `ObtenerError`
 
 - Guarda sólo el último: cada `Intentar` lo cambia al terminar, también si todo salió bien. Por eso se consulta justo después.
+- En un programa con ventanas, la respuesta a cada evento tiene el suyo: lo que falla en una no cambia lo que ve el resto del programa.
 - Da el mensaje, sin la línea. `NULO` puede ser el resultado normal de una función, así que se pregunta por el error y no por el resultado.
 
 ### `Asegurar`
@@ -312,7 +312,7 @@ si ObtenerError() != NULO
 
 - Muestra el valor como `escribir`. Sirve para separar los avisos del resultado, por ejemplo al guardar la salida de un programa en un
   archivo.
-- En una prueba no forma parte de `ObtenerSalida`.
+- En una prueba no forma parte de `ObtenerSalida`, pero se ve en sus resultados.
 
 ## 9. Fuera del alcance
 

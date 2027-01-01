@@ -41,11 +41,34 @@ pub const ALL: &str = "Todos";
 /// La función que da dónde está el primer elemento que cumple algo.
 pub const INDEX_WHERE: &str = "IndiceSi";
 
+/// La función que llama a otra y sigue si falla.
+pub const TRY: &str = "Intentar";
+
+/// La función que produce un error si algo no se cumple.
+pub const ENSURE: &str = "Asegurar";
+
+/// La función que termina el programa.
+pub const EXIT: &str = "TerminarPrograma";
+
 /// Las que llaman con cada elemento a la función que reciben. Las escribe clrsc en cada programa que las usa.
 pub const WALKERS: [&str; 6] = [MAP, FILTER, REDUCE, ANY, ALL, INDEX_WHERE];
 
-/// Cómo se llama el parámetro donde la reciben, que es el segundo.
+/// Cómo se llama el parámetro donde se recibe una función.
 pub const RECEIVED_FUNCTION: &str = "funcion";
+
+/// Las que llaman a la función que reciben. Todas las escribe clrsc.
+pub fn callers() -> impl Iterator<Item = &'static str> {
+    WALKERS.into_iter().chain([TRY])
+}
+
+/// Cuál de sus argumentos es la función a la que llama una de ésas. Nada, si no es una de ellas.
+pub fn received_argument(name: &str) -> Option<usize> {
+    if name == TRY {
+        Some(0)
+    } else {
+        WALKERS.contains(&name).then_some(1)
+    }
+}
 
 /// Cuántos argumentos da a la función que recibe una de las que recorren un arreglo: el elemento y, en `Reducir`, antes lo
 /// acumulado. Nada, si no es una de ellas.
@@ -56,7 +79,7 @@ pub fn arguments_given(name: &str) -> Option<u8> {
 }
 
 /// Las que cambian un arreglo o el disco, dan algo distinto cada vez, llaman a otra función o detienen el programa.
-pub(crate) const WITH_EFFECTS: [&str; 27] = [
+pub(crate) const WITH_EFFECTS: [&str; 31] = [
     "LeerArchivo",
     "ExisteArchivo",
     "PesoArchivo",
@@ -84,6 +107,10 @@ pub(crate) const WITH_EFFECTS: [&str; 27] = [
     ALL,
     INDEX_WHERE,
     "LanzarError",
+    ENSURE,
+    TRY,
+    EXIT,
+    "EscribirError",
 ];
 
 pub(crate) const FUNCTIONS: &[Function] = &[
@@ -328,4 +355,20 @@ pub(crate) const FUNCTIONS: &[Function] = &[
     function("CodificarUTF8", &[any("cadena")], Returns::Array),
     function("DecodificarUTF8", &[any("bytes")], Returns::Text),
     function("LanzarError", &[any("mensaje")], Returns::Never),
+    function(
+        ENSURE,
+        &[any("condicion"), any("mensaje")],
+        Returns::Nothing,
+    ),
+    function(
+        TRY,
+        &[
+            parameter(RECEIVED_FUNCTION, Accepts::Function),
+            any("argumentos"),
+        ],
+        Returns::Unknown,
+    ),
+    function("ObtenerError", &[], Returns::Unknown),
+    function(EXIT, &[any("codigo")], Returns::Never),
+    function("EscribirError", &[any("mensaje")], Returns::Nothing),
 ];

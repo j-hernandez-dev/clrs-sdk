@@ -62,9 +62,27 @@ fn an_executable_works_alone() {
         "{}",
         text(&output.stderr)
     );
-    assert_eq!(output.status.code(), Some(70));
+    assert_eq!(output.status.code(), Some(1));
     // No dice en qué carpeta se hizo.
     assert!(!text(&folder.read(&name)).contains(&*folder.path().to_string_lossy()));
+}
+
+#[test]
+fn an_executable_ends_with_its_own_code() {
+    let folder = Folder::new();
+    let name = export(
+        &folder,
+        "incluir \"clrs.lib.std\"\nFalla()\n    LanzarError(\"no\")\nIntentar(Falla, [])\nescribir \"sigue\"\n\
+         EscribirError(ObtenerError())\nTerminarPrograma(9)\n",
+    );
+    let (_other, mut command) = alone(&folder, &name);
+    let output = run(&mut command, "");
+
+    assert_eq!(
+        (&*text(&output.stdout), &*text(&output.stderr)),
+        ("sigue\n", "no\n")
+    );
+    assert_eq!(output.status.code(), Some(9));
 }
 
 #[test]

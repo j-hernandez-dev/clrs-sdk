@@ -4,7 +4,7 @@
 use std::collections::HashSet;
 
 use catalog::gui::{CONNECT, Event, METER, Moment, SET_THEME, events_named};
-use catalog::standard::arguments_given;
+use catalog::standard::received_argument;
 use catalog::{Accepts, Constant, Library, find_function};
 
 use super::is_function;
@@ -309,14 +309,16 @@ impl Pace {
     }
 }
 
-/// Dónde está la función que recibe una que recorre un arreglo, como `Mapear`. Nada, si no es una de ellas.
+/// Dónde está la función a la que llama una de biblioteca, como `Mapear` o `Intentar`. Nada, si no es una de ellas.
 fn received_function(
     names: &Names<'_>,
     function: &Name,
     arguments: &[Expression],
 ) -> Option<Location> {
-    arguments_given(&function.text).filter(|_| names.is_library(function.location))?;
-    Some(arguments.get(1)?.location)
+    let position =
+        received_argument(&function.text).filter(|_| names.is_library(function.location))?;
+
+    Some(arguments.get(position)?.location)
 }
 
 /// Las funciones del programa a las que llama cada una. A un método, a cualquiera de los que se llaman así.
@@ -387,7 +389,7 @@ fn functions_that_wait(
         else {
             continue;
         };
-        // De una que recorre un arreglo importa la función que recibe.
+        // De una que llama a otra importa la que recibe.
         let called = match received_function(names, function, arguments) {
             Some(place) => place,
             None => function.location,

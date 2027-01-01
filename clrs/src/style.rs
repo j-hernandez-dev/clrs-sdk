@@ -30,10 +30,23 @@ pub enum Status {
     Correct,
     /// Con un error.
     Error,
+    /// Con `TerminarPrograma` y ese código, que no es 0.
+    Ended(u8),
     /// Lo detuvo alguien.
     Cancelled,
     /// Tiene errores, y no llegó a empezar.
     NotRun,
+}
+
+impl Status {
+    /// El código con el que termina el comando.
+    pub const fn exit_code(self) -> u8 {
+        match self {
+            Self::Correct | Self::Cancelled => 0,
+            Self::Error | Self::NotRun => 1,
+            Self::Ended(code) => code,
+        }
+    }
 }
 
 impl Style {
@@ -137,6 +150,7 @@ impl Style {
         match status {
             Status::Correct => self.success("Estado: Correcto"),
             Status::Error => self.error("Estado: Error"),
+            Status::Ended(code) => self.error(&format!("Estado: Terminó con el código {code}")),
             Status::Cancelled => self.cancellation("Estado: Cancelado"),
             Status::NotRun => self.error("Estado: No ejecutado"),
         }

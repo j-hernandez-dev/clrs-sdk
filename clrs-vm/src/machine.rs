@@ -26,9 +26,9 @@ use crate::console::Console;
 use crate::convert::{add, compare, is_equal, is_true, to_number};
 use crate::error::{ErrorKind, Limit, RuntimeError};
 use crate::following::{Follower, Following, TraceEvent};
-use crate::gui::{Model, Screen};
+use crate::gui::{Model, Problem, Screen};
 use crate::heap::Heap;
-use crate::library::gui::{Gui, Pause};
+use crate::library::gui::{Gui, Pause, explain};
 use crate::library::{Context, Native, Outside, find_used, is_memory, native_at};
 use crate::memory::Name;
 use crate::power::power;
@@ -38,7 +38,7 @@ use crate::text::{TextBuilder, Units};
 use crate::value::{CellRef, ClosureRef, Packed, Value};
 use guards::{Callee, Failure, Guard};
 use memory::{Call, note};
-use windows::{Next, Schedule, Turn};
+use windows::{Next, Schedule, Turn, cannot_wait};
 
 /// Qué función es el programa principal.
 const MAIN: usize = 0;
@@ -245,6 +245,8 @@ pub(crate) struct Machine<'a> {
     frames: Vec<Frame>,
     /// Las llamadas que pueden fallar.
     guards: Vec<Guard>,
+    /// El mensaje del error que atrapó el último `Intentar`, o NULO. Cada respuesta a un evento tiene el suyo.
+    last_error: Value,
     /// Dónde terminó el programa principal. Sus variables se siguen usando mientras se ejecutan sus pruebas.
     main_end: Option<Position>,
     /// Las funciones de biblioteca que usa el programa.
@@ -361,6 +363,7 @@ impl<'a> Machine<'a> {
             heap,
             frames: Vec::new(),
             guards: Vec::new(),
+            last_error: Value::Null,
             main_end: None,
             library,
             console: environment.console,
@@ -454,7 +457,9 @@ impl<'a> Machine<'a> {
         self.functions = functions;
         self.stack = stack;
         self.frames.clear();
-        self.guards.clear();
+        while !self.guards.is_empty() {
+            self.end_guard();
+        }
         self.schedule = Schedule::default();
         result
     }
@@ -469,6 +474,7 @@ impl<'a> Machine<'a> {
         let mut position = start;
 
         self.main_value = None;
+        self.last_error = Value::Null;
         self.schedule.start();
         loop {
             let next = match self.execute(functions, stack, position) {
@@ -493,23 +499,18 @@ impl<'a> Machine<'a> {
                         self.decide(functions, stack, question, value.value())?
                     }
                 },
-                Err(failure) => {
-                    let paused = match self.take_pause() {
-                        Some(pause) => self.pause(stack, failure.at, turn, pause),
-                        None => {
-                            position = self.recover(functions, stack, *failure)?;
-                            continue;
+                Err(mut failure) => match self.take_pause() {
+                    Some(pause) if !cannot_wait(&turn, &pause) => self
+                        .pause(stack, failure.at, turn, pause)
+                        .map(|question| self.ask(stack, question)),
+                    pause => {
+                        if pause.is_some() {
+                            failure.error.message = explain(Problem::CallbackWaits);
                         }
-                    };
-
-                    paused
-                        .map_err(|message| RuntimeError {
-                            message,
-                            place: self.place_of(functions, failure.at),
-                            kind: ErrorKind::Error,
-                        })?
-                        .map(|question| self.ask(stack, question))
-                }
+                        position = self.recover(functions, stack, *failure)?;
+                        continue;
+                    }
+                },
             };
             let next = match next {
                 Some(next) => next,
@@ -518,6 +519,10 @@ impl<'a> Machine<'a> {
 
             match next {
                 Next::Run(next, place) => (turn, position) = (next, place),
+                Next::Fail(next, failure) => {
+                    turn = next;
+                    position = self.recover(functions, stack, *failure)?;
+                }
                 Next::Nothing => return Ok(self.main_value.take().unwrap_or(Value::Null)),
             }
         }
@@ -1569,8 +1574,11 @@ impl<'a> Machine<'a> {
                         fail!(TOO_MANY_CALLS);
                     }
 
-                    let (callee, arguments) =
-                        attempt!(self.check_guarded(get!(callee).value(), get!(arguments).value()));
+                    let (callee, arguments) = attempt!(self.check_guarded(
+                        functions[current].source.name,
+                        get!(callee).value(),
+                        get!(arguments).value()
+                    ));
                     let resume = Position {
                         next: to.0 as usize,
                         ..here!()
@@ -1610,6 +1618,11 @@ impl<'a> Machine<'a> {
                         }
                     }
                 }
+                Instruction::EndGuard {} => {
+                    self.end_guard();
+                    self.last_error = Value::Null;
+                }
+                Instruction::KeepError { message } => self.last_error = get!(message).value(),
                 Instruction::RejectSuccess { callee, result } => {
                     let (callee, result) = (get!(callee).value(), get!(result).value());
 
@@ -1715,7 +1728,13 @@ impl<'a> Machine<'a> {
             .chain(windows)
             .chain(paused)
             .chain(self.main_value)
-            .chain(self.testing.output.iter().copied().map(Value::Text))
+            .chain(
+                self.testing
+                    .output
+                    .iter()
+                    .map(|written| Value::Text(written.line)),
+            )
+            .chain([self.last_error])
             .chain(stack.iter().map(|value| value.value()));
 
         for value in closures.chain(used) {
@@ -1831,6 +1850,9 @@ impl<'a> Machine<'a> {
                 testing: &mut self.testing,
                 line,
                 gui: self.gui.as_mut(),
+                console: &mut *self.console,
+                follower: self.follower.as_mut(),
+                last_error: self.last_error,
             },
             arguments,
         )
@@ -1885,7 +1907,10 @@ impl<'a> Machine<'a> {
             let mut text = String::new();
 
             line.push_to(&mut text);
-            follower.tell(TraceEvent::Output(text));
+            follower.tell(TraceEvent::Output {
+                text,
+                is_error: false,
+            });
         }
         Ok(())
     }
@@ -2010,6 +2035,6 @@ fn explain_step(step: Value) -> String {
     format!("El paso del ciclo «para» debe ser un número mayor que cero; en esta vuelta {problem}.")
 }
 
-fn explain_console(error: &io::Error) -> String {
+pub(crate) fn explain_console(error: &io::Error) -> String {
     format!("No se pudo usar la consola: {error}.")
 }

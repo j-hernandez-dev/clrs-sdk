@@ -7,6 +7,7 @@ use bytecode::{
     Capture, CaptureId, Constant, ConstantId, Function, Instruction, Label, Mark, Operand, Outline,
     OwnersId, Place, Register, Scope, Slot, Span, TextId, Variable, VariablePlace,
 };
+use catalog::standard::TRY;
 use catalog::testing::ASSERT_ERROR;
 
 use super::Generator;
@@ -232,17 +233,24 @@ impl Generator<'_> {
         self.builder().place = Some(place_of(place));
     }
 
+    /// Si el programa puede seguir después de un error.
+    fn can_recover(&self) -> bool {
+        [TRY, ASSERT_ERROR]
+            .iter()
+            .any(|name| self.written.contains_key(name))
+    }
+
     /// Lo que se genere desde ahora tiene algo que terminar si un error lo interrumpe. Sólo importa si el programa puede
     /// seguir después.
     pub(super) fn start_span(&mut self, held: bytecode::Held) {
-        if self.written.contains_key(ASSERT_ERROR) {
+        if self.can_recover() {
             self.builder().start_span(held);
         }
     }
 
     /// Termina el último tramo.
     pub(super) fn end_span(&mut self) {
-        if self.written.contains_key(ASSERT_ERROR) {
+        if self.can_recover() {
             self.builder().end_span();
         }
     }

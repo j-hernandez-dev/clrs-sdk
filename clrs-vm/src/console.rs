@@ -20,6 +20,12 @@ pub trait Console {
     /// Escribe una línea. No lleva el salto del final.
     fn write_line(&mut self, line: &str) -> io::Result<()>;
 
+    /// Escribe una línea en la salida de errores, después de lo que ya se escribió. Una consola que no tiene otra salida usa la
+    /// misma.
+    fn write_error(&mut self, line: &str) -> io::Result<()> {
+        self.write_line(line)
+    }
+
     /// Lee una línea, sin su salto. Nada, si la entrada ya terminó.
     fn read_line(&mut self) -> io::Result<Option<String>>;
 

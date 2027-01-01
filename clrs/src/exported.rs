@@ -4,7 +4,7 @@ use std::process::ExitCode;
 
 use catalog::gui::SET_ICON;
 use clrs_vm::gui::{Datum, Model, Outcome, Screen, Shared};
-use clrs_vm::{Environment, run};
+use clrs_vm::{Environment, ErrorKind, run};
 
 use crate::package::{Icons, Package, own_package};
 use crate::system::{join_console, local_offset};
@@ -81,6 +81,10 @@ fn execute(Package { program, icons }: Package, base: &Base<'_>, is_heard: bool)
             } else {
                 ExitCode::FAILURE
             }
+        }
+        // Terminó porque quiso: no hay nada que explicar.
+        Err(error) if matches!(error.kind, ErrorKind::Exited(_)) => {
+            ExitCode::from(error.exit_code())
         }
         Err(error) => {
             let report = error.report(&program);

@@ -282,6 +282,8 @@ impl<'a> Reader<'a> {
 
             if standard::WALKERS.contains(&name) {
                 self.give_elements(name, &arguments);
+            } else if name == standard::TRY {
+                self.give_arguments(&arguments);
             }
 
             let Some(place) = stored_argument(name) else {
@@ -299,7 +301,7 @@ impl<'a> Reader<'a> {
 
     /// Lo que recibe la función de una que recorre un arreglo: cada elemento y, en `Reducir`, antes lo acumulado.
     fn give_elements(&mut self, walker: &str, arguments: &[Written]) {
-        let Some(function) = self.received_function(arguments) else {
+        let Some(function) = self.received_function(walker, arguments) else {
             return;
         };
         let array = self.read(&arguments[0]);
@@ -309,6 +311,39 @@ impl<'a> Reader<'a> {
         } else {
             vec![element]
         };
+
+        self.give(function, given);
+    }
+
+    /// Lo que recibe la función de `Intentar`, si su arreglo está escrito ahí mismo.
+    fn give_arguments(&mut self, arguments: &[Written]) {
+        let Some(function) = self.received_function(standard::TRY, arguments) else {
+            return;
+        };
+        let Some((file, list)) = arguments.get(1) else {
+            return;
+        };
+        let tokens = &self.files.reading(*file).tokens;
+        let list = without_group(tokens, list.clone());
+
+        if tokens[list.clone()]
+            .first()
+            .is_none_or(|first| first.kind != Kind::LBracket)
+            || closing_of(tokens, list.start) + 1 != list.end
+        {
+            return;
+        }
+
+        let given = split_arguments(tokens, list.start)
+            .into_iter()
+            .map(|item| self.read(&(*file, item)))
+            .collect();
+
+        self.give(function, given);
+    }
+
+    /// Los parámetros de una función reciben unos valores.
+    fn give(&mut self, function: (usize, NameId), given: Vec<NodeId>) {
         let owner = self.files.reading(function.0);
 
         for (&parameter, from) in self.files.name(function).parameter_names.iter().zip(given) {
@@ -321,9 +356,9 @@ impl<'a> Reader<'a> {
         }
     }
 
-    /// La función del programa que recibe una que recorre un arreglo, si se dice cuál es.
-    fn received_function(&self, arguments: &[Written]) -> Option<(usize, NameId)> {
-        let (file, range) = arguments.get(1)?;
+    /// La función del programa a la que llama una de biblioteca, como `Mapear`, si se dice cuál es.
+    fn received_function(&self, caller: &str, arguments: &[Written]) -> Option<(usize, NameId)> {
+        let (file, range) = arguments.get(standard::received_argument(caller)?)?;
         let [token] = &self.files.reading(*file).tokens[range.clone()] else {
             return None;
         };
@@ -334,12 +369,14 @@ impl<'a> Reader<'a> {
     }
 
     /// Lo que devuelve esa función, o la de una biblioteca.
-    fn received_result(&mut self, arguments: &[Written]) -> NodeId {
-        if let Some(function) = self.received_function(arguments) {
+    fn received_result(&mut self, caller: &str, arguments: &[Written]) -> NodeId {
+        if let Some(function) = self.received_function(caller, arguments) {
             return self.result(Files::origin(function.0, self.files.name(function)));
         }
 
-        let known = arguments.get(1).and_then(|(file, range)| {
+        let received =
+            standard::received_argument(caller).and_then(|position| arguments.get(position));
+        let known = received.and_then(|(file, range)| {
             let reading = self.files.reading(*file);
 
             match &reading.tokens[range.clone()] {
@@ -360,7 +397,7 @@ impl<'a> Reader<'a> {
     /// Lo que acumula `Reducir`: el valor inicial y lo que devuelve la función.
     fn accumulated(&mut self, arguments: &[Written]) -> NodeId {
         let to = self.graph.add(Kinds::default());
-        let result = self.received_result(arguments);
+        let result = self.received_result(standard::REDUCE, arguments);
         let initial = arguments.get(2).map(|initial| self.read(initial));
 
         for from in std::iter::once(result).chain(initial) {
@@ -692,7 +729,7 @@ impl<'a> Reader<'a> {
                 let from = if text == standard::MAP {
                     let written: Vec<_> = arguments.into_iter().map(|part| (file, part)).collect();
 
-                    self.received_result(&written)
+                    self.received_result(text, &written)
                 } else {
                     let array = self.read(&(file, array));
 
@@ -707,6 +744,15 @@ impl<'a> Reader<'a> {
                 let written: Vec<_> = arguments.into_iter().map(|part| (file, part)).collect();
 
                 self.accumulated(&written)
+            }
+            // También da NULO, si falla.
+            Some(_) if text == standard::TRY => {
+                let written: Vec<_> = arguments.into_iter().map(|part| (file, part)).collect();
+                let from = self.received_result(text, &written);
+                let to = self.graph.add(Kinds::NULL);
+
+                self.graph.add_rule(Rule::Same { from, to });
+                to
             }
             // También da NULO, si está vacío.
             Some(array) if matches!(text, standard::LAST | standard::TAKE_LAST) => {

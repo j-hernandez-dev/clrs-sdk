@@ -70,8 +70,7 @@ fn main() -> ExitCode {
         Request::Debug(Some(link)) => {
             clrs::system::watch_interrupts();
             match clrsc::with_deep_stack(|| clrs::debugger::attach(&link)) {
-                Ok(Some(Status::Correct | Status::Cancelled)) => ExitCode::SUCCESS,
-                Ok(_) => ExitCode::from(FAILURE),
+                Ok(status) => ExitCode::from(status.map_or(FAILURE, Status::exit_code)),
                 Err(error) => {
                     // Nadie la espera ya: se repitió la orden que escribió el editor.
                     let problem = if error.kind() == ErrorKind::ConnectionRefused {

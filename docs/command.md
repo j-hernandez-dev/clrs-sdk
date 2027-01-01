@@ -29,13 +29,14 @@ clrs programa.clrs
 | 0 | Todo fue bien |
 | 1 | El programa tiene errores, se detuvo por uno, se interrumpió o alguna prueba no pasó |
 | 2 | La orden no se entiende |
+| De 0 a 255 | El programa llamó a [`TerminarPrograma`](standard-library.md#terminarprograma) con ese código |
 
 ## Lo que se ve al ejecutar
 
 Un encabezado, lo que escribe el programa, sus errores o el resumen de sus pruebas, y el estado al final.
 [`terminal.txt`](../clrs/tests/terminal.txt) tiene 22 casos con todo lo que debe verse, letra por letra.
 
-- Los errores van a la salida de errores; lo demás, a la normal.
+- Los errores, y lo que escribe `EscribirError`, van a la salida de errores; lo demás, a la normal.
 - Hay colores si es una terminal. La variable `NO_COLOR` los quita.
 - Lo que escribe un programa se ve enseguida, aunque después calcule durante un rato.
 - `Ctrl` + `C` lo detiene y se ve «Cancelado». En unas pruebas, se ve además el resumen de las que terminaron.
@@ -59,7 +60,8 @@ Hay dos bases, que van junto a `clrs`:
 - **Funciona sin instalar nada.** En Windows sólo usa bibliotecas del propio Windows; las de C van dentro. En Linux, sólo la de
   C, desde la versión 2.35.
 - **Es para el sistema donde se exporta.** El de Windows se crea en Windows, y el de Linux, en Linux.
-- **Sólo escribe lo que escribe el programa**, sin encabezado ni estado. Si se detiene por un error, su código de salida es 70.
+- **Sólo escribe lo que escribe el programa**, sin encabezado ni estado. Termina con los mismos códigos que
+  `clrs`: 1 si se detiene por un error, o el de `TerminarPrograma`.
 - **En Windows, uno con ventanas no abre una consola**, salvo que use `leer`. Lo que muestra con `escribir` se ve si se inicia
   desde una terminal. Si falla sin tener una, el error sale en una ventana.
 - **Los archivos que use el programa**, como las imágenes, hay que entregarlos con él. Sus rutas parten de la carpeta desde la

@@ -50,7 +50,8 @@ pub(crate) const FUNCTIONS: [Native; 10] = [
             .testing
             .output
             .iter()
-            .map(|&line| Value::Text(line).into())
+            .filter(|written| !written.is_error)
+            .map(|written| Value::Text(written.line).into())
             .collect();
 
         Ok(Value::Array(context.heap.add_array(lines)))

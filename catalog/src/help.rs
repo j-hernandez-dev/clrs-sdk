@@ -293,6 +293,7 @@ mod tests {
             ("Obtener", Some(&[])),
             ("Liberar", None),
             ("LanzarError", None),
+            ("ObtenerError", Some(&[Kind::Text, Kind::Null])),
         ] {
             assert_eq!(help_for(name).unwrap().returns, returns, "{name}");
         }

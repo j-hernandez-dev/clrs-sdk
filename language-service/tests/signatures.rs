@@ -205,11 +205,45 @@ Otra(A, f)
     );
 }
 
+/// Lo que recibe y devuelve la función de `Intentar`, que también da NULO.
+#[test]
+fn an_attempt_gives_what_its_function_returns() {
+    assert_signatures(
+        "\
+incluir \"clrs.lib.std\"
+Retirar(saldo, motivo)
+    Asegurar(saldo > 0, motivo)
+    retornar saldo - 1
+Cobrar()
+    retornar Intentar(Retirar, [5, \"luz\"])
+Abrir(ruta)
+    retornar Intentar(LeerArchivo, [ruta])
+Avisar()
+    EscribirError(ObtenerError())
+Salir()
+    TerminarPrograma(1)
+Motivo()
+    retornar ObtenerError()
+Otra(f)
+    retornar Intentar(f, [])
+",
+        &[
+            "Función Retirar(saldo, motivo) → Número",
+            "Función Cobrar() → Número o NULO",
+            "Función Abrir(ruta) → Cadena o NULO",
+            "Procedimiento Avisar()",
+            "Procedimiento Salir()",
+            "Función Motivo() → Cadena o NULO",
+            "Función Otra(f) → Valor",
+        ],
+    );
+}
+
 /// Donde va una función se sugieren las que hay, sin paréntesis.
 #[test]
 fn only_functions_are_suggested_where_one_is_received() {
     let document = open(
-        "incluir \"clrs.lib.std\"\nDoble(n)\n    retornar 2 * n\nSumar(a, b)\n    retornar a + b\ntotal = 1\nB = Mapear([1], )\nC = Reducir([1], , 0)\n",
+        "incluir \"clrs.lib.std\"\nDoble(n)\n    retornar 2 * n\nSumar(a, b)\n    retornar a + b\ntotal = 1\nB = Mapear([1], )\nC = Reducir([1], , 0)\nD = Intentar(, [])\n",
     );
     let found = |line, column| -> Vec<String> {
         suggest(&document, at(line, column))
@@ -234,6 +268,14 @@ fn only_functions_are_suggested_where_one_is_received() {
         assert!(!has(&mapped, name), "{name}");
     }
     assert!(!has(&reduced, "Doble") && !has(&reduced, "Absoluto"));
+
+    // `Intentar` admite cualquiera.
+    let attempted = found(9, 14);
+
+    for name in ["Doble", "Sumar", "LeerArchivo", "Maximo"] {
+        assert!(has(&attempted, name), "{name}");
+    }
+    assert!(!has(&attempted, "total"));
 }
 
 /// Un archivo de funciones que usan otros: nadie las llama en él.

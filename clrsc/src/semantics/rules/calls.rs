@@ -1,7 +1,7 @@
 //! Cada llamada da un argumento por parámetro. Las de una variable que contiene una función se comprueban al
 //! ejecutar.
 
-use catalog::standard::arguments_given;
+use catalog::standard::{TRY, arguments_given};
 use catalog::values::explain_received_function;
 use catalog::{ENTRY_FUNCTION, find_function, testing};
 
@@ -57,8 +57,11 @@ pub(crate) fn check(names: &Names<'_>, usages: &Usages<'_>, errors: &mut Vec<Err
             let place = callable.locate(usage.expression.location, arguments);
 
             errors.push(Error::new(Code::ArgumentCount, problem, place));
-        } else if is_function(names, function, testing::ASSERT_ERROR) {
-            errors.extend(check_error_assertion(arguments, resolve));
+        } else if [TRY, testing::ASSERT_ERROR]
+            .iter()
+            .any(|name| is_function(names, function, name))
+        {
+            errors.extend(check_guarded_call(arguments, resolve));
         } else if names.is_library(function.location) {
             errors.extend(check_received_function(&function.text, arguments, resolve));
         }
@@ -81,8 +84,8 @@ pub(crate) fn check(names: &Names<'_>, usages: &Usages<'_>, errors: &mut Vec<Err
     }
 }
 
-/// `AfirmarError(Retirar, [100])`: los argumentos de la función van en el arreglo.
-fn check_error_assertion(
+/// `Intentar(Retirar, [100])` y `AfirmarError`: los argumentos de la función van en el arreglo.
+fn check_guarded_call(
     arguments: &[Expression],
     resolve: impl Fn(&Name) -> Option<Callable>,
 ) -> Option<Error> {

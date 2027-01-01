@@ -45,7 +45,7 @@ use loans::Loans;
 pub(crate) use names::Name;
 pub(crate) use pointers::Pointer;
 use pointers::{Cause, Detail, Ending, Field, Link};
-pub(crate) use recovery::Loose;
+pub(crate) use recovery::Watch;
 use space::Space;
 use types::{ElementType, Types};
 pub(crate) use variables::{Destination, Holding};
