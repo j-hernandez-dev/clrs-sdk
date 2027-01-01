@@ -192,6 +192,20 @@ impl Units {
         }
     }
 
+    /// Dónde está un texto por última vez dentro de éste. Uno vacío está también al final.
+    pub fn find_last(&self, part: &Self) -> Option<usize> {
+        if let (Self::Narrow(whole), Self::Narrow(part)) = (self, part)
+            && let (Ok(whole), Ok(part)) = (std::str::from_utf8(whole), std::str::from_utf8(part))
+            && whole.is_ascii()
+        {
+            return whole.rfind(part);
+        }
+
+        let last = self.len().checked_sub(part.len())?;
+
+        (0..=last).rev().find(|&place| self.has_at(part, place))
+    }
+
     /// El texto para la consola. La mitad de un emoji no se puede escribir: sale como `�`.
     pub fn push_to(&self, text: &mut String) {
         match self {

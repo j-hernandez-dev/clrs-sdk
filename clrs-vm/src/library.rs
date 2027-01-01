@@ -12,6 +12,7 @@ mod moment;
 mod numbers;
 mod order;
 mod random;
+mod search;
 pub(crate) mod texts;
 
 use std::path::PathBuf;
@@ -110,7 +111,7 @@ pub(crate) const fn native(
 }
 
 /// Las funciones de `clrs.lib.std`, en el orden del catálogo.
-static STANDARD: [Native; 90] = [
+static STANDARD: [Native; 95] = [
     native("LeerArchivo", TEXT, files::read),
     native("ExisteArchivo", TEXT, files::exists),
     native("PesoArchivo", TEXT, files::size),
@@ -204,6 +205,17 @@ static STANDARD: [Native; 90] = [
     native("Invertir", LIST, arrays::reverse),
     native("Copiar", SEQUENCE, arrays::copy),
     native("Unir", LIST, arrays::join),
+    native("UltimoIndiceDe", SEQUENCE, arrays::last_index_of),
+    native("Ultimo", LIST, |context, arguments| {
+        Ok(arrays::last(context.heap, list(arguments)).value())
+    })
+    .with_quick(|heap, arguments| Some(arrays::last(heap, arguments[0].as_array()?))),
+    native("ExtraerUltimo", LIST, |context, arguments| {
+        Ok(arrays::take_last(context.heap, list(arguments)).value())
+    })
+    .with_quick(|heap, arguments| Some(arrays::take_last(heap, arguments[0].as_array()?))),
+    native("Rellenar", LIST, arrays::fill),
+    native("BuscarBinario", LIST, search::binary),
     native("TipoDe", &[], kinds::kind_of),
     native("EsNumero", &[], |_, arguments| {
         is_kind(arguments, Kind::Number)

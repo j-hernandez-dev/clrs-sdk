@@ -52,7 +52,7 @@ const MAXIMUM_CALLS: usize = 100_000;
 const MAXIMUM_GUARDS: usize = 10_000;
 
 /// Cuánta memoria puede usar un programa.
-const MAXIMUM_MEMORY: usize = 4 << 30;
+pub(crate) const MAXIMUM_MEMORY: usize = 4 << 30;
 
 type Registers = [Packed; WINDOW];
 

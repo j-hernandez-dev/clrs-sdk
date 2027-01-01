@@ -12,7 +12,7 @@ numeros = [5, 2, 8, 3]
 escribir Ordenar(Filtrar(numeros, EsPar))  // [2, 8]
 ```
 
-> **En desarrollo.** Las funciones marcadas con † todavía no se pueden usar: llegan en los [bloques 29 a 32 del
+> **En desarrollo.** Las funciones marcadas con † todavía no se pueden usar: llegan en los [bloques 30 a 32 del
 > plan](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/plan-4.0.md#los-bloques-24-a-34-la-biblioteca-estándar), y cada uno
 > quita aquí las marcas de las suyas.
 
@@ -83,11 +83,11 @@ Es el trabajo de la función al ejecutarse, y es lo que usa el analizador de com
 | `Unir(arreglo, separador)` | Una cadena con todos los elementos | n |
 | `IndiceDe(arreglo, valor)` | Dónde está por primera vez, también un texto dentro de otro | De 1 a n |
 | `Contiene(arreglo, valor)` | Si está, también un texto dentro de otro | De 1 a n |
-| `UltimoIndiceDe(arreglo, valor)` † | Dónde está por última vez. Empieza por el final | De 1 a n |
-| `Ultimo(arreglo)` † | El último elemento, o `NULO` si está vacío | 1 |
-| `ExtraerUltimo(arreglo)` † | Quita el último y lo devuelve. Si está vacío, da `NULO` | 1 |
-| `Rellenar(arreglo, valor, cantidad)` † | Pone el valor en las primeras posiciones | cantidad |
-| `BuscarBinario(arreglo, valor)` † | Dónde está en un arreglo ordenado | log n |
+| `UltimoIndiceDe(arreglo, valor)` | Dónde está por última vez. Empieza por el final | De 1 a n |
+| `Ultimo(arreglo)` | El último elemento, o `NULO` si está vacío | 1 |
+| `ExtraerUltimo(arreglo)` | Quita el último y lo devuelve. Si está vacío, da `NULO` | 1 |
+| `Rellenar(arreglo, valor, cantidad)` | Pone el valor en las primeras posiciones | cantidad |
+| `BuscarBinario(arreglo, valor)` | Dónde está en un arreglo ordenado | log n |
 | `Mapear(arreglo, funcion)` † | Un arreglo con lo que devuelve la función para cada elemento | n · f |
 | `Filtrar(arreglo, funcion)` † | Un arreglo con los elementos para los que da `VERDAD` | n · f |
 | `Reducir(arreglo, funcion, inicial)` † | Un solo valor, acumulando los elementos | n · f |
@@ -112,7 +112,8 @@ matriz = Rellenar([], Rellenar([], 0, m), n)  // n filas de m ceros
 **`BuscarBinario`** supone que el arreglo está como lo deja `Ordenar`, y no lo comprueba, porque eso costaría más que buscar.
 
 - Si el valor se repite, da la posición del primero.
-- Un arreglo de números y cadenas mezclados no tiene un orden con el que buscar: al encontrar los dos, hay un error.
+- Un arreglo de números y cadenas mezclados no tiene un orden con el que buscar: al encontrar los dos, hay un error. También si se busca
+  un número entre cadenas, o al revés.
 
 **`Reducir`** llama a `funcion(acumulado, elemento)`. Con un arreglo vacío da `inicial`:
 

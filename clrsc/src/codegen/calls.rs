@@ -2,7 +2,7 @@
 
 use bytecode::{Count, Instruction, Register};
 use catalog::memory::{ADDRESS, OFFSET, TRANSFER};
-use catalog::standard::{APPEND, INSERT};
+use catalog::standard::{APPEND, FILL, INSERT};
 use catalog::{Library, find_function};
 
 use super::builder::Held;
@@ -136,7 +136,7 @@ impl Generator<'_> {
             .expect("es una función de biblioteca");
         // Las que guardan un valor en un arreglo, y cuál de sus argumentos es.
         let element = match name {
-            APPEND => Some(1),
+            APPEND | FILL => Some(1),
             INSERT => Some(2),
             _ => None,
         };

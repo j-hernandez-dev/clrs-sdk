@@ -20,14 +20,27 @@ use super::pointed::{RESERVES, SAME_POINTER};
 use super::{NameKind, Origin, Reading, ScopeId, Statement};
 
 /// Las que devuelven el arreglo que reciben, u otro igual.
-const SAME_ARRAY: [&str; 6] = [
+const SAME_ARRAY: [&str; 7] = [
     standard::APPEND,
     standard::INSERT,
+    standard::FILL,
     "Eliminar",
     "Ordenar",
     "Invertir",
     "Copiar",
 ];
+
+/// Cuál de sus argumentos guarda una función en un arreglo.
+fn stored_argument(name: &str) -> Option<usize> {
+    match name {
+        standard::APPEND | standard::FILL => Some(1),
+        standard::INSERT => Some(2),
+        _ => None,
+    }
+}
+
+/// Las que dan un arreglo de números.
+const BYTES: [&str; 2] = ["CodificarUTF8", "LeerBytes"];
 
 /// Lo que devuelve cada función que devuelve algo, por donde se declara.
 #[derive(Debug, Default)]
@@ -267,10 +280,8 @@ impl<'a> Reader<'a> {
                 }
             }
 
-            let place = match name {
-                standard::APPEND => 1,
-                standard::INSERT => 2,
-                _ => continue,
+            let Some(place) = stored_argument(name) else {
+                continue;
             };
 
             if let (Some(array), Some(value)) = (arguments.first(), arguments.get(place)) {
@@ -579,9 +590,8 @@ impl<'a> Reader<'a> {
         let Some((function, help)) = find_function(text).zip(help_for(text)) else {
             return self.graph.add(Kinds::UNKNOWN);
         };
-        let first = split_arguments(&reading.tokens[..range.end], range.start + 1)
-            .into_iter()
-            .next();
+        let arguments = split_arguments(&reading.tokens[..range.end], range.start + 1);
+        let first = arguments.first().cloned();
         let kinds = match help.returns {
             Some(kinds) => Kinds::of_all(kinds),
             None if function.returns == Returns::Never => Kinds::default(),
@@ -594,6 +604,20 @@ impl<'a> Reader<'a> {
                 let to = self.graph.add(kinds);
 
                 self.graph.add_rule(Rule::Shares { from, to });
+                // Uno que no tiene nombre, como en `Rellenar([], 0, 3)`, sólo se ve aquí.
+                if let Some(value) = stored_argument(text).and_then(|place| arguments.get(place)) {
+                    let from = self.read(&(file, value.clone()));
+
+                    self.graph.add_rule(Rule::Writes { from, to });
+                }
+                to
+            }
+            // También da NULO, si está vacío.
+            Some(array) if matches!(text, standard::LAST | standard::TAKE_LAST) => {
+                let array = self.read(&(file, array));
+                let to = self.read_position(array);
+
+                self.graph.gain(to, Kinds::NULL);
                 to
             }
             Some(kind) if RESERVES.contains(&text) => {
@@ -625,8 +649,15 @@ impl<'a> Reader<'a> {
             _ if kinds == Kinds::ARRAY => {
                 let (array, items) = self.graph.add_block(kinds);
 
-                // Todas dan textos: partes de una cadena, líneas o rutas.
-                self.graph.gain(items, Kinds::TEXT);
+                // Las demás dan textos: partes de una cadena, líneas o rutas.
+                self.graph.gain(
+                    items,
+                    if BYTES.contains(&text) {
+                        Kinds::NUMBER
+                    } else {
+                        Kinds::TEXT
+                    },
+                );
                 array
             }
             _ => self.graph.add(kinds),
@@ -684,9 +715,10 @@ const fn literal(kind: Kind) -> Option<Kinds> {
 /// Lo que una función de biblioteca pide de un argumento, por cómo se llama su parámetro.
 fn asked_by(parameter: &str) -> Option<Kinds> {
     Some(match parameter {
-        "arreglo" => Kinds::ARRAY,
-        "cadena" | "separador" | "ruta" => Kinds::TEXT,
-        "numero" | "radianes" | "grados" | "indice" | "posicion" => Kinds::NUMBER,
+        "arreglo" | "bytes" => Kinds::ARRAY,
+        "cadena" | "separador" | "ruta" | "caracter" => Kinds::TEXT,
+        "numero" | "radianes" | "grados" | "indice" | "posicion" | "base" | "codigo" | "veces"
+        | "ancho" | "decimales" | "cantidad" => Kinds::NUMBER,
         _ => return None,
     })
 }

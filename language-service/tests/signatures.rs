@@ -116,6 +116,44 @@ escribir Maximo2([\"a\", \"b\"]), Celda(Matriz(3))
     );
 }
 
+/// De una función de biblioteca que da un elemento se sabe lo que hay en el arreglo.
+#[test]
+fn an_element_is_what_was_stored_in_the_array() {
+    assert_signatures(
+        "\
+incluir \"clrs.lib.std\"
+Cima()
+    pila = []
+    Agregar(pila, \"a\")
+    retornar Ultimo(pila)
+Sacar()
+    pila = [1, 2]
+    retornar ExtraerUltimo(pila)
+Celda(n)
+    M = Rellenar([], Rellenar([], 0, n), n)
+    retornar M[0][0]
+Fila(n)
+    retornar Ultimo(Rellenar([], [VERDAD], n))
+Donde(A, x)
+    retornar BuscarBinario(A, x)
+Byte(texto)
+    retornar CodificarUTF8(texto)[0]
+Primero(ruta)
+    B = LeerBytes(ruta)
+    retornar B[0]
+",
+        &[
+            "Función Cima() → Cadena o NULO",
+            "Función Sacar() → Número o NULO",
+            "Función Celda(n) → Número",
+            "Función Fila(n) → Arreglo o NULO",
+            "Función Donde(A, x) → Número",
+            "Función Byte(texto) → Número",
+            "Función Primero(ruta) → Número",
+        ],
+    );
+}
+
 /// Un archivo de funciones que usan otros: nadie las llama en él.
 #[test]
 fn without_calls_a_parameter_is_what_its_use_asks_for() {

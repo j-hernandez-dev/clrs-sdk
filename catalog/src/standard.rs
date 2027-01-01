@@ -14,8 +14,17 @@ pub const APPEND: &str = "Agregar";
 /// La función que añade un elemento en una posición de un arreglo.
 pub const INSERT: &str = "Insertar";
 
+/// La función que pone el mismo valor en las primeras posiciones de un arreglo.
+pub const FILL: &str = "Rellenar";
+
+/// La función que da el último elemento de un arreglo.
+pub const LAST: &str = "Ultimo";
+
+/// La función que quita el último elemento de un arreglo y lo da.
+pub const TAKE_LAST: &str = "ExtraerUltimo";
+
 /// Las que cambian un arreglo o el disco, dan algo distinto cada vez o detienen el programa.
-pub(crate) const WITH_EFFECTS: [&str; 19] = [
+pub(crate) const WITH_EFFECTS: [&str; 21] = [
     "LeerArchivo",
     "ExisteArchivo",
     "PesoArchivo",
@@ -34,6 +43,8 @@ pub(crate) const WITH_EFFECTS: [&str; 19] = [
     "Insertar",
     "Ordenar",
     "Invertir",
+    "ExtraerUltimo",
+    "Rellenar",
     "LanzarError",
 ];
 
@@ -188,6 +199,23 @@ pub(crate) const FUNCTIONS: &[Function] = &[
     function("Invertir", &[any("arreglo")], Returns::Array),
     function("Copiar", &[any("arreglo")], Returns::Array),
     function("Unir", &[any("arreglo"), any("separador")], Returns::Text),
+    function(
+        "UltimoIndiceDe",
+        &[any("arreglo"), any("valor")],
+        Returns::Number,
+    ),
+    function(LAST, &[any("arreglo")], Returns::Unknown),
+    function(TAKE_LAST, &[any("arreglo")], Returns::Unknown),
+    function(
+        FILL,
+        &[any("arreglo"), any("valor"), any("cantidad")],
+        Returns::Array,
+    ),
+    function(
+        "BuscarBinario",
+        &[any("arreglo"), any("valor")],
+        Returns::Number,
+    ),
     function("TipoDe", &[any("valor")], Returns::Text),
     function("EsNumero", &[any("valor")], Returns::Boolean),
     function("EsCadena", &[any("valor")], Returns::Boolean),

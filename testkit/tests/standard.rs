@@ -901,6 +901,225 @@ fn a_file_in_use_says_so() {
 }
 
 #[test]
+fn an_array_has_a_last_element() {
+    assert_values(&[
+        (
+            "Ultimo([1, 2, 3]), Ultimo([]), Ultimo([[1], [2]])",
+            "3 NULO [2]",
+        ),
+        ("Ultimo([1, NULO])", "NULO"),
+    ]);
+    assert_eq!(
+        run("pila = [1, 2, 3]\n\
+             mientras Longitud(pila) > 0\n    escribir ExtraerUltimo(pila), pila\n\
+             escribir ExtraerUltimo(pila), pila\n\
+             A = []\nA[3] = 7\nescribir ExtraerUltimo(A), ExtraerUltimo(A), A\n\
+             B = []\nB[4000000000] = 1\nescribir ExtraerUltimo(B), ExtraerUltimo(B), Longitud(B)"),
+        Ok("3 [1, 2]\n2 [1]\n1 []\nNULO []\n7 NULO [NULO, NULO]\n1 NULO 3999999999\n".to_owned())
+    );
+    assert_errors(&[
+        (
+            "Ultimo(\"abc\")",
+            "«Ultimo» necesita un arreglo, y recibió una cadena.",
+        ),
+        (
+            "ExtraerUltimo(NULO)",
+            "«ExtraerUltimo» necesita un arreglo, y recibió NULO.",
+        ),
+    ]);
+}
+
+#[test]
+fn a_value_is_searched_from_the_end() {
+    assert_values(&[
+        (
+            "UltimoIndiceDe([3, 1, 3, 2], 3), IndiceDe([3, 1, 3, 2], 3)",
+            "2 0",
+        ),
+        ("UltimoIndiceDe([3, 1], 7), UltimoIndiceDe([], 7)", "-1 -1"),
+        ("UltimoIndiceDe([\"a\", \"b\", \"a\"], \"a\" + \"\")", "2"),
+        ("UltimoIndiceDe([1, \"1\", NULO, VERDAD], \"1\")", "1"),
+        ("UltimoIndiceDe([NULO, 1, NULO], NULO)", "2"),
+        // Como con `==`, no es igual a sí mismo.
+        ("UltimoIndiceDe([ANumero(\"x\")], ANumero(\"x\"))", "-1"),
+        (
+            "UltimoIndiceDe(\"banana\", \"an\"), UltimoIndiceDe(\"banana\", \"x\")",
+            "3 -1",
+        ),
+        (
+            "UltimoIndiceDe(\"año y año\", \"año\"), UltimoIndiceDe(\"aaa\", \"aa\")",
+            "6 1",
+        ),
+        (
+            "UltimoIndiceDe(\"😀a😀\", \"😀\"), UltimoIndiceDe(\"a\", \"😀\")",
+            "3 -1",
+        ),
+        (
+            "UltimoIndiceDe(\"abc\", \"\"), UltimoIndiceDe(\"\", \"\")",
+            "3 0",
+        ),
+        ("UltimoIndiceDe(\"1212\", 12)", "2"),
+    ]);
+    assert_eq!(
+        run("A = [5]\nA[4000000000] = 1\nescribir UltimoIndiceDe(A, 5), UltimoIndiceDe(A, NULO)"),
+        Ok("0 3999999999\n".to_owned())
+    );
+}
+
+#[test]
+fn an_array_is_filled() {
+    assert_values(&[
+        ("Rellenar([], 0, 3), Rellenar([], 0, 0)", "[0, 0, 0] []"),
+        ("Rellenar([1, 2, 3, 4], \"x\", 2)", "[\"x\", \"x\", 3, 4]"),
+        ("Rellenar([1, 2], NULO, 3)", "[NULO, NULO, NULO]"),
+        ("Rellenar([], [], 2)", "[[], []]"),
+    ]);
+    assert_eq!(
+        run(
+            // Devuelve el mismo arreglo, y cada fila es distinta.
+            "A = [1]\nB = Rellenar(A, 7, 2)\nB[0] = 1\nescribir A\n\
+             fila = [0, [1]]\nM = Rellenar([], fila, 2)\nM[0][0] = 5\nM[0][1][0] = 6\n\
+             fila[0] = 9\nescribir M, fila\n\
+             C = [1, 2]\nRellenar(C, C, 3)\nescribir C\n\
+             D = [1, 2]\nRellenar(D, [D], 2)\nescribir D"
+        ),
+        Ok("[1, 7]\n[[5, [6]], [0, [1]]] [9, [1]]\n[[1, 2], [1, 2], [1, 2]]\n[[[1, 2]], [[1, 2]]]\n".to_owned())
+    );
+    assert_errors(&[
+        (
+            "Rellenar(0, 0, 3)",
+            "«Rellenar» necesita un arreglo, y recibió un número.",
+        ),
+        (
+            "Rellenar([], 0, -1)",
+            "El argumento «cantidad» de «Rellenar» debe ser un entero desde cero, y es -1.",
+        ),
+        (
+            "Rellenar([], 0, 2.5)",
+            "El argumento «cantidad» de «Rellenar» debe ser un entero desde cero, y es 2.5.",
+        ),
+        // Sin llegar a ocupar la memoria del equipo.
+        (
+            "Rellenar([], 0, 10000000000)",
+            "El programa necesita más de 4 GB de memoria. Revisa si algún ciclo guarda datos sin terminar nunca.",
+        ),
+        (
+            "Rellenar([], Rellenar([], 0, 100000), 100000)",
+            "El programa necesita más de 4 GB de memoria. Revisa si algún ciclo guarda datos sin terminar nunca.",
+        ),
+    ]);
+}
+
+/// Un arreglo no puede ser dueño de un bloque, tampoco si lo guarda `Rellenar`.
+#[test]
+fn an_array_is_not_filled_with_an_owned_block() {
+    let owned = "incluir \"clrs.lib.mem\"\np = ReservarConPropiedad(Entero32, 1)\n";
+
+    assert_eq!(
+        run(&format!("{owned}Rellenar([], p, 1)")),
+        run(&format!("{owned}Agregar([], p)"))
+    );
+    assert!(run(&format!("{owned}Rellenar([], p, 1)")).is_err());
+}
+
+#[test]
+fn a_sorted_array_is_searched_by_halves() {
+    assert_values(&[
+        (
+            "BuscarBinario([1, 3, 5, 7], 5), BuscarBinario([1, 3, 5, 7], 4)",
+            "2 -1",
+        ),
+        (
+            "BuscarBinario([], 1), BuscarBinario([2], 2), BuscarBinario([2], 9)",
+            "-1 0 -1",
+        ),
+        ("BuscarBinario([1, 2, 2, 2, 3], 2)", "1"),
+        (
+            "BuscarBinario([-1 / 0, -2, 0, 1 / 0], 1 / 0), BuscarBinario([0], -0)",
+            "3 0",
+        ),
+        ("BuscarBinario([1, 2], ANumero(\"x\"))", "-1"),
+        (
+            "BuscarBinario([\"árbol\", \"Árbol\", \"nube\", \"ñu\", \"oso\"], \"ñu\")",
+            "3",
+        ),
+        (
+            "BuscarBinario([\"arbol\", \"árbol\", \"Árbol\"], \"Árbol\")",
+            "2",
+        ),
+        (
+            "BuscarBinario([1, 2, NULO], NULO), BuscarBinario([1, 2], NULO)",
+            "2 -1",
+        ),
+        ("BuscarBinario([FALSO, VERDAD], VERDAD)", "1"),
+        // Se ordena igual, pero no es lo mismo.
+        ("BuscarBinario([VERDAD], \"VERDAD\")", "-1"),
+    ]);
+    // Dos textos que van juntos en el orden y no son iguales.
+    assert_eq!(
+        run(
+            "z = CaracterDeCodigo(0)\nA = [\"a\", \"a\" + z, \"a\" + z + z, \"b\"]\n\
+             escribir BuscarBinario(A, \"a\" + z + z), BuscarBinario(A, \"a\" + z + z + z)"
+        ),
+        Ok("2 -1\n".to_owned())
+    );
+    assert_errors(&[
+        (
+            "BuscarBinario([1, 2, \"3\"], 3)",
+            "«BuscarBinario» busca un número, y en la posición 2 hay una cadena. Un arreglo con números y cadenas no tiene un orden con el que buscar.",
+        ),
+        (
+            "BuscarBinario([1], \"1\")",
+            "«BuscarBinario» busca una cadena, y en la posición 0 hay un número. Un arreglo con números y cadenas no tiene un orden con el que buscar.",
+        ),
+        (
+            "BuscarBinario(\"abc\", \"b\")",
+            "«BuscarBinario» necesita un arreglo, y recibió una cadena.",
+        ),
+    ]);
+}
+
+/// Lo que encuentra es siempre lo mismo que recorriéndolo entero.
+#[test]
+fn halves_find_the_same_as_a_walk() {
+    let source = "
+Azar(clase)
+    n = Piso(Aleatorio(0, 12))
+    si clase == 0
+        retornar n
+    si clase == 1
+        retornar CaracterEn(\"aáAÁbBnñÑoO .-_\", n) + CaracterEn(\"aáAÁbBnñÑoO .-_\", Piso(Aleatorio(0, 12)))
+    si n < 3
+        retornar NULO
+    si n < 5
+        retornar VERDAD
+    si n < 7
+        retornar FALSO
+    si clase == 2
+        retornar n
+    retornar \"v\" + n
+
+malas = 0
+para vuelta = 1 hasta 400
+    clase = vuelta % 4
+    A = []
+    para i = 1 hasta Piso(Aleatorio(0, 40))
+        Agregar(A, Azar(clase))
+    Ordenar(A)
+    si vuelta % 3 == 0
+        A[Longitud(A) + 2] = \"zz\"
+        ExtraerUltimo(A)
+    para i = 1 hasta 15
+        x = Azar(clase)
+        si BuscarBinario(A, x) != IndiceDe(A, x)
+            malas = malas + 1
+            escribir A, x, BuscarBinario(A, x), IndiceDe(A, x)
+escribir malas";
+
+    assert_eq!(run(source), Ok("0\n".to_owned()));
+}
+
+#[test]
 fn a_program_can_have_its_own_function_with_one_of_these_names() {
     assert_eq!(
         run("Techo(x)\n    retornar x + 100\nTruncar = 5\nescribir Techo(1), Truncar"),

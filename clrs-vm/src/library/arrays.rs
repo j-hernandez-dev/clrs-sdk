@@ -9,6 +9,8 @@ use super::{Answer, Context, TOO_LONG, list, position, text};
 use crate::array::Array;
 use crate::collation::Key;
 use crate::convert::is_equal;
+use crate::heap::Heap;
+use crate::machine::{MAXIMUM_MEMORY, TOO_MUCH_MEMORY};
 use crate::text::{MAXIMUM_LENGTH, TextBuilder};
 use crate::value::{ArrayRef, Packed, Value};
 
@@ -21,7 +23,7 @@ impl Context<'_, '_> {
         let array = self.heap.array(array);
 
         if array.len() > MAXIMUM_ITEMS {
-            return Err(crate::machine::TOO_MUCH_MEMORY.to_owned());
+            return Err(TOO_MUCH_MEMORY.to_owned());
         }
         Ok(array.iter().collect())
     }
@@ -83,6 +85,37 @@ impl Context<'_, '_> {
             .map(|(index, _)| index)
     }
 
+    /// Dónde está por última vez. Empieza por el final.
+    fn find_last(&mut self, array: ArrayRef, value: Packed) -> Option<usize> {
+        let length = self.heap.array(array).len();
+        let place = self.find_item_before(array, length, value.or_null());
+
+        self.count_work(length - place.unwrap_or(0));
+        place
+    }
+
+    fn find_item_before(
+        &mut self,
+        array: ArrayRef,
+        mut end: usize,
+        value: Packed,
+    ) -> Option<usize> {
+        if value == Packed::NULL {
+            let items = self.heap.array(array);
+
+            return (0..end)
+                .rev()
+                .find(|&place| items.get(place).or_null() == Packed::NULL);
+        }
+        while let Some((place, item)) = self.heap.array(array).entry_before(end) {
+            if is_equal(self.heap, item.value(), value.value()) {
+                return Some(place);
+            }
+            end = place;
+        }
+        None
+    }
+
     /// Dónde está un valor, escrito como texto, dentro de un texto.
     fn find_text(&mut self, arguments: &[Packed]) -> Option<usize> {
         let part = self.text_of(arguments[1]);
@@ -131,6 +164,71 @@ pub(super) fn index_of(context: &mut Context<'_, '_>, arguments: &[Packed]) -> A
 
     #[allow(clippy::cast_precision_loss, reason = "ninguno es tan largo")]
     Ok(Value::Number(place.map_or(-1.0, |place| place as f64)))
+}
+
+/// `UltimoIndiceDe(arreglo, valor)`
+pub(super) fn last_index_of(context: &mut Context<'_, '_>, arguments: &[Packed]) -> Answer {
+    let place = if let Value::Array(array) = arguments[0].value() {
+        context.find_last(array, arguments[1])
+    } else {
+        let part = context.text_of(arguments[1]);
+        let (whole, part) = context.heap.both_units(text(arguments), part);
+
+        whole.find_last(part)
+    };
+
+    #[allow(clippy::cast_precision_loss, reason = "ninguno es tan largo")]
+    Ok(Value::Number(place.map_or(-1.0, |place| place as f64)))
+}
+
+/// El último elemento, o NULO.
+pub(super) fn last(heap: &Heap, array: ArrayRef) -> Packed {
+    let array = heap.array(array);
+
+    // Antes del primero no hay nada, y más allá del final tampoco.
+    array.get(array.len().wrapping_sub(1)).or_null()
+}
+
+/// Quita el último elemento y lo da. Si no hay, da NULO.
+pub(super) fn take_last(heap: &mut Heap, array: ArrayRef) -> Packed {
+    heap.array_mut(array).pop().or_null()
+}
+
+/// `Rellenar(arreglo, valor, cantidad)`. Si el valor es un arreglo, cada posición tiene su propia copia.
+pub(super) fn fill(context: &mut Context<'_, '_>, arguments: &[Packed]) -> Answer {
+    let array = list(arguments);
+    let value = arguments[1].or_null();
+    let count = context.amount(arguments, 2)?;
+
+    if count > MAXIMUM_ITEMS {
+        return Err(TOO_MUCH_MEMORY.to_owned());
+    }
+    context.count_work(count);
+
+    let Some(row) = value.as_array() else {
+        context.heap.fill_array(array, value, count);
+        return Ok(Value::Array(array));
+    };
+    // Las copias van antes que los cambios: el arreglo puede estar dentro del valor, o ser el mismo.
+    let before = context.heap.allocated();
+    let mut rows = Vec::new();
+
+    for _ in 0..count {
+        rows.push(copy_whole(context, row));
+
+        let size = context.heap.allocated() - before;
+
+        // Con la primera se sabe lo que ocupan todas.
+        if rows.len() == 1 && size.saturating_mul(count) > MAXIMUM_MEMORY {
+            return Err(TOO_MUCH_MEMORY.to_owned());
+        }
+    }
+    for (place, row) in rows.into_iter().enumerate() {
+        context
+            .heap
+            .set_item(array, place, Value::Array(row).into());
+    }
+    Ok(Value::Array(array))
 }
 
 pub(super) fn contains(context: &mut Context<'_, '_>, arguments: &[Packed]) -> Answer {
@@ -225,13 +323,16 @@ pub(super) fn reverse(context: &mut Context<'_, '_>, arguments: &[Packed]) -> An
 
 /// Un arreglo independiente en todos sus niveles. Lo que comparte por dentro se sigue compartiendo en la copia.
 pub(super) fn copy(context: &mut Context<'_, '_>, arguments: &[Packed]) -> Answer {
-    let array = match arguments[0].value() {
-        Value::Array(array) => array,
+    match arguments[0].value() {
+        Value::Array(array) => Ok(Value::Array(copy_whole(context, array))),
         value => {
             context.count_work(context.heap.text_length(text(arguments)));
-            return Ok(value);
+            Ok(value)
         }
-    };
+    }
+}
+
+fn copy_whole(context: &mut Context<'_, '_>, array: ArrayRef) -> ArrayRef {
     let mut copies = HashMap::new();
     // Sin recursión: una lista enlazada puede tener miles de arreglos, uno dentro de otro.
     let mut pending = vec![array];
@@ -258,7 +359,7 @@ pub(super) fn copy(context: &mut Context<'_, '_>, arguments: &[Packed]) -> Answe
                 .set_item(copy, index, Value::Array(copied).into());
         }
     }
-    Ok(Value::Array(result))
+    result
 }
 
 /// Otro arreglo con los mismos elementos.

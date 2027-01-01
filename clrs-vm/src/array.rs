@@ -76,6 +76,35 @@ impl Array {
         self.size().saturating_sub(before)
     }
 
+    /// Guarda el mismo valor en las primeras posiciones. Devuelve cuánta memoria más ocupa el arreglo.
+    pub fn fill(&mut self, value: Packed, count: usize) -> usize {
+        let before = self.size();
+
+        if let Self::Dense(items) = self {
+            let changed = count.min(items.len());
+
+            items[..changed].fill(value);
+            items.resize(items.len().max(count), value);
+        } else {
+            for index in 0..count {
+                self.set(index, value);
+            }
+        }
+        self.size().saturating_sub(before)
+    }
+
+    /// Quita la última posición y da su valor, si tiene.
+    pub fn pop(&mut self) -> Packed {
+        match self {
+            Self::Dense(items) => items.pop(),
+            Self::Sparse { length, items } => {
+                *length = length.saturating_sub(1);
+                items.remove(length)
+            }
+        }
+        .unwrap_or(Packed::UNSET)
+    }
+
     /// Todas sus posiciones, también las que no tienen valor.
     pub fn iter(&self) -> impl Iterator<Item = Packed> {
         (0..self.len()).map(|index| self.get(index))
@@ -106,6 +135,21 @@ impl Array {
                     .map(|(&index, &value)| (index, value)),
             )
             .filter(|(_, value)| *value != Packed::UNSET)
+    }
+
+    /// La última posición que tiene valor, antes de otra.
+    pub fn entry_before(&self, end: usize) -> Option<(usize, Packed)> {
+        match self {
+            Self::Dense(items) => items[..end]
+                .iter()
+                .copied()
+                .enumerate()
+                .rfind(|(_, value)| *value != Packed::UNSET),
+            Self::Sparse { items, .. } => items
+                .range(..end)
+                .next_back()
+                .map(|(&index, &value)| (index, value)),
+        }
     }
 
     /// Un arreglo de esa longitud, con unos valores al principio.
@@ -256,7 +300,18 @@ mod tests {
 
     #[test]
     fn a_change_is_the_same_with_and_without_empty_positions() {
-        let changes: [fn(&mut Array); 5] = [
+        let changes: [fn(&mut Array); 9] = [
+            |array| assert_eq!(array.pop(), Packed::UNSET),
+            |array| {
+                array.pop();
+                assert_eq!(array.pop(), Packed::number(7.0));
+            },
+            |array| {
+                array.fill(ONE, 2);
+            },
+            |array| {
+                array.fill(ONE, 9);
+            },
             |array| array.insert(1, ONE),
             |array| array.remove(0),
             |array| array.remove(3),
@@ -284,6 +339,9 @@ mod tests {
                 dense.iter().collect::<Vec<_>>()
             );
             assert!(sparse.entries().eq(dense.entries()));
+            for end in 0..=dense.len() {
+                assert_eq!(sparse.entry_before(end), dense.entry_before(end));
+            }
         }
     }
 

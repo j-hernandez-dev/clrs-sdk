@@ -154,6 +154,28 @@ pub(super) const ENTRIES: &[Entry] = &[
         "Une los elementos de un arreglo mediante un separador.",
     ),
     entry(
+        "UltimoIndiceDe",
+        "Obtiene el índice donde un elemento está por última vez. Si no está, devuelve -1.",
+    ),
+    entry(
+        "Ultimo",
+        "Obtiene el último elemento de un arreglo, sin quitarlo. Si está vacío, devuelve NULO.",
+    ),
+    entry(
+        "ExtraerUltimo",
+        "Quita el último elemento de un arreglo y lo devuelve. Si está vacío, devuelve NULO.",
+    ),
+    entry(
+        "Rellenar",
+        "Pone un valor en las primeras posiciones de un arreglo, que crece si es más corto: `Rellenar([], 0, 3)` es \
+         `[0, 0, 0]`. Si el valor es un arreglo, cada posición recibe su propia copia.",
+    ),
+    entry(
+        "BuscarBinario",
+        "Obtiene el índice de un elemento en un arreglo que ya está ordenado, como lo deja `Ordenar`. Si no está, devuelve \
+         -1.",
+    ),
+    entry(
         "TipoDe",
         "Obtiene de qué tipo es un valor: `\"numero\"`, `\"cadena\"`, `\"logico\"`, `\"nulo\"`, `\"arreglo\"`, `\"funcion\"` o \
          `\"puntero\"`.",

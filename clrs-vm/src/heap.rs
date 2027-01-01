@@ -253,6 +253,16 @@ impl Heap {
         }
     }
 
+    /// Pone el mismo valor en las primeras posiciones, y lo alarga si hace falta.
+    pub fn fill_array(&mut self, array: ArrayRef, value: Packed, count: usize) {
+        self.allocated += self.arrays.get_mut(array.0).fill(value, count);
+    }
+
+    /// Cuánta memoria se pidió desde la última limpieza.
+    pub const fn allocated(&self) -> usize {
+        self.allocated
+    }
+
     // ---- Cajas y funciones
 
     pub fn add_cell(&mut self, value: Value) -> CellRef {
