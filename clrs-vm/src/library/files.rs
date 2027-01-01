@@ -88,28 +88,35 @@ impl Context<'_, '_> {
 impl Place {
     /// Qué pasó al usarla.
     fn explain(&self, error: &io::Error) -> String {
-        let has_folder = self
-            .path
-            .parent()
-            .is_none_or(|folder| folder.as_os_str().is_empty() || folder.is_dir());
-
         // Algunas versiones de Windows dicen que `a.txt/b.txt` no es un nombre, y lo que pasa es que `a.txt` no es una carpeta.
-        if error.kind() == ErrorKind::InvalidFilename && !has_folder {
+        if matches!(
+            error.kind(),
+            ErrorKind::InvalidFilename | ErrorKind::InvalidInput
+        ) && !self.has_folder()
+        {
             return self.explain(&ErrorKind::NotADirectory.into());
         }
         explain(error, &self.written, self.path.is_dir())
     }
 
+    /// Si existe la carpeta donde está. Sin ninguna, es la del proceso.
+    fn has_folder(&self) -> bool {
+        self.path
+            .parent()
+            .is_none_or(|folder| folder.as_os_str().is_empty() || folder.is_dir())
+    }
+
     /// Falla si no se puede crear un archivo aquí sin sustituir nada.
     fn check_free(&self) -> Result<(), String> {
-        let is_folder = self.written.is_empty() || self.written.ends_with(is_separator);
+        let is_missing =
+            self.written.is_empty() || self.written.ends_with(is_separator) || !self.has_folder();
 
         if !self.written.is_empty() && self.path.is_dir() {
             Err(format!(
                 "«{}» es una carpeta. Escribe también el nombre del archivo nuevo.",
                 self.written
             ))
-        } else if is_folder {
+        } else if is_missing {
             Err(self.explain(&ErrorKind::NotFound.into()))
         } else if is_device(&self.path) {
             Err(self.explain(&ErrorKind::InvalidFilename.into()))
@@ -421,20 +428,36 @@ mod tests {
     #[test]
     fn a_missing_folder_is_not_an_invalid_name() {
         let folder = std::env::temp_dir().join(format!("clrs-names-{}", std::process::id()));
-        let explain = |name: &str| place(&folder, name).explain(&ErrorKind::InvalidFilename.into());
+        let kinds = [ErrorKind::InvalidFilename, ErrorKind::InvalidInput];
 
         fs::create_dir(&folder).unwrap();
         fs::write(folder.join("a.txt"), "a").unwrap();
 
-        let messages = ["a.txt/b.txt", "no/b.txt", "b?.txt"].map(explain);
+        let messages = kinds.map(|kind| {
+            ["a.txt/b.txt", "no/b.txt", "b?.txt"]
+                .map(|name| place(&folder, name).explain(&kind.into()))
+        });
+        let moved =
+            ["a.txt/b.txt", "no/b.txt", "b.txt"].map(|name| place(&folder, name).check_free());
 
         fs::remove_dir_all(&folder).unwrap();
+        for messages in messages {
+            assert_eq!(
+                messages,
+                [
+                    "No existe la carpeta de «a.txt/b.txt».",
+                    "No existe la carpeta de «no/b.txt».",
+                    "«b?.txt» no puede ser el nombre de un archivo.",
+                ]
+            );
+        }
+        // Al mover y al copiar se sabe sin preguntar al sistema.
         assert_eq!(
-            messages,
+            moved,
             [
-                "No existe la carpeta de «a.txt/b.txt».",
-                "No existe la carpeta de «no/b.txt».",
-                "«b?.txt» no puede ser el nombre de un archivo.",
+                Err("No existe la carpeta de «a.txt/b.txt».".to_owned()),
+                Err("No existe la carpeta de «no/b.txt».".to_owned()),
+                Ok(()),
             ]
         );
         // Uno sin carpeta está en la del proceso.
