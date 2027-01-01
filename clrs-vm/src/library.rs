@@ -28,6 +28,7 @@ use crate::testing::{self, Testing};
 use crate::text::Units;
 use crate::value::{ArrayRef, Packed, TextRef, Value};
 use gui::Gui;
+pub(crate) use kinds::describe;
 use random::Random;
 
 /// Lo que devuelve una función, o por qué se detiene el programa.
@@ -338,22 +339,28 @@ impl Native {
     /// Llama a la función.
     pub fn call(&self, context: &mut Context<'_, '_>, arguments: &[Packed]) -> Answer {
         if !self.accepts.is_empty() {
-            let kind = arguments[0].value().kind();
-
-            if !self.accepts.contains(&kind) {
-                let problem = explain_argument_kind(self.name, self.accepts, kind);
-
-                return Err(
-                    if kind == Kind::Pointer && self.accepts.contains(&Kind::Array) {
-                        problem + NOT_AN_ARRAY
-                    } else {
-                        problem
-                    },
-                );
-            }
+            check_first(self.name, self.accepts, arguments[0].value())?;
         }
         (self.run)(context, arguments)
     }
+}
+
+/// Que el primer argumento de una función sea de alguna de esas clases.
+#[inline]
+pub(crate) fn check_first(name: &str, accepts: &[Kind], value: Value) -> Result<(), String> {
+    let kind = value.kind();
+
+    if accepts.contains(&kind) {
+        return Ok(());
+    }
+
+    let problem = explain_argument_kind(name, accepts, kind);
+
+    Err(if kind == Kind::Pointer && accepts.contains(&Kind::Array) {
+        problem + NOT_AN_ARRAY
+    } else {
+        problem
+    })
 }
 
 impl Context<'_, '_> {
@@ -459,15 +466,18 @@ fn position(number: f64, length: usize) -> usize {
 #[cfg(test)]
 mod tests {
     use catalog::Library;
+    use catalog::standard::WALKERS;
 
     use super::{STANDARD, position};
 
     #[test]
     fn every_function_of_the_catalogue_exists() {
+        // Las que llaman a otra con cada elemento son funciones del programa: las escribe clrsc.
         let names: Vec<_> = Library::Standard
             .functions()
             .iter()
             .map(|function| function.name)
+            .filter(|name| !WALKERS.contains(name))
             .collect();
 
         assert_eq!(STANDARD.each_ref().map(|function| function.name), *names);

@@ -5,6 +5,7 @@ mod following;
 mod guards;
 mod memory;
 mod operations;
+mod walks;
 mod windows;
 
 use std::cmp::Ordering;
@@ -805,18 +806,6 @@ impl<'a> Machine<'a> {
             }};
         }
 
-        // La línea que se ejecuta.
-        macro_rules! current_line {
-            () => {
-                functions[current]
-                    .source
-                    .place_of(next - 1)
-                    .map(|place| Line {
-                        file: place.file,
-                        line: place.start_line,
-                    })
-            };
-        }
         // `line` es la de la llamada, si se conoce. Si no, vale la de la instrucción.
         macro_rules! call_library {
             ($target:expr, $function:expr, $first:expr, $count:expr, $line:expr) => {{
@@ -829,8 +818,12 @@ impl<'a> Machine<'a> {
                 } else {
                     make_room!();
 
-                    let line =
-                        $line.or_else(|| is_memory(index).then(|| current_line!()).flatten());
+                    let line = $line.or_else(|| {
+                        is_memory(index)
+                            .then(|| self.place_of(functions, here!()))
+                            .flatten()
+                            .map(line_of)
+                    });
                     let arguments = row(registers, $first, $count);
                     let value = attempt!(self.call_library(function, arguments, line));
 
@@ -1325,6 +1318,37 @@ impl<'a> Machine<'a> {
                     }
                     call!(target, function, None, usize::from(first.0));
                 }
+                Instruction::StartWalk {
+                    target,
+                    first,
+                    count,
+                    name,
+                } => {
+                    let first = usize::from(first.0);
+                    let received = [registers[first], registers[first + 1]];
+
+                    set!(target, attempt!(self.start_walk(received, count, name)));
+                }
+                Instruction::VisitItem {
+                    target,
+                    array,
+                    index,
+                } => {
+                    let item = self.visit_item(get!(array), get!(index));
+
+                    set!(target, item);
+                }
+                Instruction::CheckAnswer {
+                    answer,
+                    callee,
+                    index,
+                } => {
+                    let answer = get!(answer);
+
+                    if !matches!(answer.value(), Value::Boolean(_)) {
+                        fail!(self.explain_answer(get!(callee), answer, get!(index)));
+                    }
+                }
                 Instruction::Return { value } => {
                     let value = get!(value);
                     let Some(frame) = self.frames.pop() else {
@@ -1577,10 +1601,7 @@ impl<'a> Machine<'a> {
                             let line = is_memory(index)
                                 .then(|| self.place_of(functions, here!()))
                                 .flatten()
-                                .map(|place| Line {
-                                    file: place.file,
-                                    line: place.start_line,
-                                });
+                                .map(line_of);
 
                             set!(
                                 target,
@@ -1886,6 +1907,13 @@ impl<'a> Machine<'a> {
                 None => Value::Text(self.heap.add_text(line)),
             },
         }
+    }
+}
+
+const fn line_of(place: Place) -> Line {
+    Line {
+        file: place.file,
+        line: place.start_line,
     }
 }
 

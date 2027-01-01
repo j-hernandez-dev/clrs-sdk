@@ -10,16 +10,13 @@ use std::collections::{HashMap, HashSet};
 use bytecode::{
     Constant, Instruction, Label, Operand, Place, Point, PointId, PointKind, Register, Test, TextId,
 };
-use catalog::Library;
-use catalog::testing::{ASSERT_ERROR, cases_of, is_cases, is_test, is_test_file};
+use catalog::testing::{cases_of, is_cases, is_test, is_test_file};
 
 use super::builder::place_of;
-use super::expressions::Row;
 use super::{Generated, Generator};
 use crate::ast::{Function, StatementKind};
 use crate::location::{FileId, Location, size};
 use crate::program::Program;
-use crate::semantics::symbols::SymbolId;
 
 /// El código cuya cobertura se mide.
 pub(super) struct Coverage {
@@ -117,27 +114,6 @@ impl<'a> Generator<'a> {
 
         self.emit(instruction);
         self.builder().place = previous;
-    }
-
-    /// Llama a `AfirmarError`.
-    pub(super) fn call_assert_error(&mut self, place: Location, target: Register, row: Row) {
-        let function = self.assert_error.expect("el programa la usa");
-
-        self.emit_at(
-            place,
-            Instruction::Call {
-                target,
-                function,
-                first: row.first,
-            },
-        );
-    }
-
-    /// Si un símbolo es `AfirmarError`, que escribe el compilador.
-    pub(super) fn is_assert_error(&self, id: SymbolId) -> bool {
-        let symbol = self.names.symbol(id);
-
-        symbol.library == Some(Library::Testing) && symbol.name == ASSERT_ERROR
     }
 
     /// Mira si se agotó el tiempo de la prueba.

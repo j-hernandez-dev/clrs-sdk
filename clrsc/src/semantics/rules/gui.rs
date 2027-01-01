@@ -4,10 +4,11 @@
 use std::collections::HashSet;
 
 use catalog::gui::{CONNECT, Event, METER, Moment, SET_THEME, events_named};
+use catalog::standard::arguments_given;
 use catalog::{Accepts, Constant, Library, find_function};
 
 use super::is_function;
-use crate::ast::{Expression, ExpressionKind, Function};
+use crate::ast::{Expression, ExpressionKind, Function, Name};
 use crate::errors::{Code, Error};
 use crate::location::{FileId, Location};
 use crate::semantics::symbols::{Names, SymbolId};
@@ -308,6 +309,16 @@ impl Pace {
     }
 }
 
+/// Dónde está la función que recibe una que recorre un arreglo, como `Mapear`. Nada, si no es una de ellas.
+fn received_function(
+    names: &Names<'_>,
+    function: &Name,
+    arguments: &[Expression],
+) -> Option<Location> {
+    arguments_given(&function.text).filter(|_| names.is_library(function.location))?;
+    Some(arguments.get(1)?.location)
+}
+
 /// Las funciones del programa a las que llama cada una. A un método, a cualquiera de los que se llaman así.
 fn own_calls(names: &Names<'_>, usages: &Usages<'_>) -> Vec<(SymbolId, SymbolId)> {
     let symbol_of = |function: &Function| names.at(function.name.location);
@@ -326,9 +337,14 @@ fn own_calls(names: &Names<'_>, usages: &Usages<'_>) -> Vec<(SymbolId, SymbolId)
                     .filter(|own| own.name == method.text)
                     .map(|own| (owner, own.symbol)),
             ),
-            ExpressionKind::Call { function, .. } => calls.extend(
-                names
-                    .at(function.location)
+            ExpressionKind::Call {
+                function,
+                arguments,
+            } => calls.extend(
+                // `Mapear(A, Doble)` también llama a `Doble`.
+                std::iter::once(function.location)
+                    .chain(received_function(names, function, arguments))
+                    .filter_map(|place| names.at(place))
                     .filter(|&called| names.symbol(called).is_only_function())
                     .map(|called| (owner, called)),
             ),
@@ -364,12 +380,19 @@ fn functions_that_wait(
     }
 
     for usage in &usages.calls {
-        let ExpressionKind::Call { function, .. } = &usage.expression.kind else {
+        let ExpressionKind::Call {
+            function,
+            arguments,
+        } = &usage.expression.kind
+        else {
             continue;
         };
-        let symbol = names
-            .at(function.location)
-            .map(|called| names.symbol(called));
+        // De una que recorre un arreglo importa la función que recibe.
+        let called = match received_function(names, function, arguments) {
+            Some(place) => place,
+            None => function.location,
+        };
+        let symbol = names.at(called).map(|called| names.symbol(called));
         let may_wait = match symbol {
             Some(symbol) if symbol.is_only_function() => false,
             Some(symbol) if symbol.library.is_some() => {

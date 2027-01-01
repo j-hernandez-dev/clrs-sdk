@@ -184,12 +184,7 @@ pub fn explain_argument_count(
     received: usize,
     place: &str,
 ) -> String {
-    let accepted = match maximum {
-        0 => "no recibe argumentos".to_owned(),
-        _ if minimum < maximum => format!("recibe {minimum} o {maximum} argumentos"),
-        1 => "recibe 1 argumento".to_owned(),
-        _ => format!("recibe {maximum} argumentos"),
-    };
+    let accepted = describe_accepted(minimum, maximum);
     let given = if received == 0 {
         "no hay ninguno".to_owned()
     } else {
@@ -197,6 +192,36 @@ pub fn explain_argument_count(
     };
 
     format!("«{name}» {accepted}, y {place} {given}.")
+}
+
+fn describe_accepted(minimum: usize, maximum: usize) -> String {
+    match maximum {
+        0 => "no recibe argumentos".to_owned(),
+        _ if minimum < maximum => format!("recibe {minimum} o {maximum} argumentos"),
+        1 => "recibe 1 argumento".to_owned(),
+        _ => format!("recibe {maximum} argumentos"),
+    }
+}
+
+/// Por qué no sirve la función que recibe una que recorre un arreglo, como `Mapear`. `given` es cuántos argumentos le da.
+pub fn explain_received_function(
+    walker: &str,
+    given: usize,
+    function: &str,
+    minimum: usize,
+    maximum: usize,
+) -> String {
+    let only = if given < minimum { "sólo " } else { "" };
+    let what = if given == 1 {
+        "el elemento"
+    } else {
+        "lo acumulado y el elemento"
+    };
+
+    format!(
+        "«{function}» {}, y «{walker}» {only}le da {given}: {what}.",
+        describe_accepted(minimum, maximum)
+    )
 }
 
 #[cfg(test)]

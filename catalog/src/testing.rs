@@ -1,6 +1,6 @@
 //! `clrs.lib.tst`: las pruebas de un programa, y cómo se llaman sus archivos y sus funciones.
 
-use crate::functions::{Function, Returns, any, function, names};
+use crate::functions::{Accepts, Function, Returns, any, function, names, parameter};
 
 names! {
     /// Comprueba que dos valores son iguales.
@@ -52,7 +52,7 @@ pub(crate) const FUNCTIONS: &[Function] = &[
     ),
     function(
         ASSERT_ERROR,
-        &[any("funcion"), any("argumentos")],
+        &[parameter("funcion", Accepts::Function), any("argumentos")],
         Returns::Text,
     )
     .waiting(),

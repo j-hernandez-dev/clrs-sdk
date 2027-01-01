@@ -52,6 +52,8 @@ clrs bytecode programa.clrs
   *cajas*, que las dos comparten. Las demás funciones son siempre la misma y se llaman directamente.
 - **Las funciones de biblioteca se llaman con `llamar_biblioteca`.** No usan registros propios: reciben los argumentos y
   dan un valor.
+- **`Mapear` y las demás que reciben una función no son de la biblioteca**, porque llaman a otra del programa. Las [escribe
+  clrsc](#las-que-recorren-un-arreglo), y sólo las que se usan.
 - **Un programa con ventanas lleva `atender`** después de cada llamada que puede provocar un evento: ahí se
   [responde a lo pendiente](windowing.md#en-qué-orden-se-responde). Cada función dice además si puede tener que esperar a una
   persona.
@@ -66,6 +68,32 @@ clrs bytecode programa.clrs
 
 Las instrucciones, con lo que hace cada una, están en
 [`instruction.rs`](../bytecode/src/instruction.rs).
+
+## Las que recorren un arreglo
+
+`Mapear`, `Filtrar`, `Reducir`, `Alguno`, `Todos` e `IndiceSi` llaman a una función con cada elemento. Son funciones del programa, así que
+ésa se llama como cualquier otra: se puede entrar en ella al depurar, puede esperar a una persona, y un error suyo señala su línea. Ésta es la
+de `Mapear`:
+
+```text
+Mapear  (2 parámetros)
+    0  empezar_recorrido          r2, r0, 1 seguidos, «Mapear»
+    1  crear_arreglo              r4, r4, 0 seguidos
+    2  copiar                     r3, 0
+    3  saltar_si_no_menor         r3, r2, → 9
+    4  visitar_posicion           r5, r0, r3
+    5  llamar_valor               r5, r1, r5, 1 seguidos
+    6  ampliar_arreglo            r4, r5, 1 seguidos
+    7  avanzar                    r3, 1
+    8  saltar                     → 3
+    9  retornar                   r4
+```
+
+- **`empezar_recorrido`** comprueba que recibe un arreglo y una función que admite lo que se le va a dar, y dice cuántos elementos hay.
+- **`visitar_posicion`** da el elemento, o `NULO` si la función ya lo quitó.
+- **`revisar_respuesta`** está en las que preguntan algo: la función tiene que devolver `VERDAD` o `FALSO`.
+
+No tienen líneas ni variables que enseñar, y por eso el depurador no las muestra.
 
 ## La propiedad
 

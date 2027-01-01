@@ -1,8 +1,8 @@
 //! Las llamadas a funciones del programa, a las de las bibliotecas y a métodos.
 
-use bytecode::{Count, Instruction, Register};
+use bytecode::{Count, FunctionId, Instruction, Register};
 use catalog::memory::{ADDRESS, OFFSET, TRANSFER};
-use catalog::standard::{APPEND, FILL, INSERT};
+use catalog::standard::{APPEND, FILL, INSERT, arguments_given};
 use catalog::{Library, find_function};
 
 use super::builder::Held;
@@ -40,6 +40,8 @@ impl Generator<'_> {
 
                 match symbol.library {
                     Some(Library::Gui) => true,
+                    // La función que recibe puede provocar algo.
+                    Some(_) if arguments_given(&symbol.name).is_some() => true,
                     Some(_) => find_function(&symbol.name).is_some_and(|function| function.waits),
                     None => !symbol.is_only_function() || pace.follows(id),
                 }
@@ -101,6 +103,14 @@ impl Generator<'_> {
         }
     }
 
+    /// La función que escribe el compilador para una de biblioteca, si es de las que llaman a otra.
+    pub(super) fn written_function(&self, id: SymbolId) -> Option<FunctionId> {
+        let symbol = self.names.symbol(id);
+
+        symbol.library?;
+        self.written.get(symbol.name.as_str()).copied()
+    }
+
     /// Llama a una función de biblioteca, que sólo usa lo que recibe.
     fn call_library(
         &mut self,
@@ -114,10 +124,20 @@ impl Generator<'_> {
         let names = self.names;
         let name = names.symbol(id).name.as_str();
 
-        if self.is_assert_error(id) {
-            let row = self.row(&Purpose::Use.of(arguments), scratch)?;
+        if let Some(function) = self.written_function(id) {
+            let first = self.row(&Purpose::Use.of(arguments), scratch)?.first;
+            let call = Instruction::Call {
+                target,
+                function,
+                first,
+            };
 
-            self.call_assert_error(place, target, row);
+            // El error de una afirmación es de su llamada, que puede ser una parte de la instrucción.
+            if library == Library::Testing {
+                self.emit_at(place, call);
+            } else {
+                self.emit(call);
+            }
             return Ok(());
         }
 

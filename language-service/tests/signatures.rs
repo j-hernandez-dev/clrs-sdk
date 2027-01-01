@@ -154,6 +154,88 @@ Primero(ruta)
     );
 }
 
+/// Lo que recibe y devuelve la función de una que recorre un arreglo también se sabe.
+#[test]
+fn a_received_function_gets_the_elements() {
+    assert_signatures(
+        "\
+incluir \"clrs.lib.std\"
+Mismo(x)
+    retornar x
+Doble(n)
+    retornar 2 * n
+EsLargo(t)
+    retornar Longitud(t) > 3
+Juntar(a, b)
+    retornar [a, b]
+Mapas()
+    retornar Mapear([\"a\"], Mismo)[0]
+Dobles(A)
+    retornar Mapear(A, Doble)[0]
+Codigos()
+    retornar Mapear([\"a\"], CodigoDeCaracter)[0]
+Largos()
+    retornar Filtrar([\"abcd\"], EsLargo)[0]
+Total(A)
+    retornar Reducir(A, Maximo, 0)
+Pares()
+    retornar Reducir([VERDAD], Juntar, NULO)
+Hay(A)
+    retornar Alguno(A, EsNumero)
+Lugar(A)
+    retornar IndiceSi(A, EsNumero)
+Otra(A, f)
+    retornar Mapear(A, f)[0]
+",
+        &[
+            "Función Mismo(x) → Cadena",
+            "Función Doble(n) → Número",
+            "Función EsLargo(t) → Lógico",
+            "Función Juntar(a, b) → Arreglo",
+            "Función Mapas() → Cadena",
+            "Función Dobles(A) → Número",
+            "Función Codigos() → Número",
+            "Función Largos() → Cadena",
+            "Función Total(A) → Número",
+            "Función Pares() → Arreglo o NULO",
+            "Función Hay(A) → Lógico",
+            "Función Lugar(A) → Número",
+            "Función Otra(A, f) → Valor",
+        ],
+    );
+}
+
+/// Donde va una función se sugieren las que hay, sin paréntesis.
+#[test]
+fn only_functions_are_suggested_where_one_is_received() {
+    let document = open(
+        "incluir \"clrs.lib.std\"\nDoble(n)\n    retornar 2 * n\nSumar(a, b)\n    retornar a + b\ntotal = 1\nB = Mapear([1], )\nC = Reducir([1], , 0)\n",
+    );
+    let found = |line, column| -> Vec<String> {
+        suggest(&document, at(line, column))
+            .into_iter()
+            .inspect(|suggestion| assert_eq!(suggestion.arguments, None))
+            .map(|suggestion| suggestion.label)
+            .collect()
+    };
+    let (mapped, reduced) = (found(7, 17), found(8, 18));
+    let has = |names: &[String], name: &str| names.iter().any(|known| known == name);
+
+    // También las de la biblioteca, si admiten lo que se les da.
+    assert!(
+        has(&mapped, "Doble") && has(&mapped, "Absoluto"),
+        "{mapped:?}"
+    );
+    assert!(
+        has(&reduced, "Sumar") && has(&reduced, "Maximo"),
+        "{reduced:?}"
+    );
+    for name in ["Sumar", "Maximo", "PI", "total", "B"] {
+        assert!(!has(&mapped, name), "{name}");
+    }
+    assert!(!has(&reduced, "Doble") && !has(&reduced, "Absoluto"));
+}
+
 /// Un archivo de funciones que usan otros: nadie las llama en él.
 #[test]
 fn without_calls_a_parameter_is_what_its_use_asks_for() {

@@ -1,6 +1,8 @@
 //! Cada llamada da un argumento por parámetro. Las de una variable que contiene una función se comprueban al
 //! ejecutar.
 
+use catalog::standard::arguments_given;
+use catalog::values::explain_received_function;
 use catalog::{ENTRY_FUNCTION, find_function, testing};
 
 use super::is_function;
@@ -57,6 +59,8 @@ pub(crate) fn check(names: &Names<'_>, usages: &Usages<'_>, errors: &mut Vec<Err
             errors.push(Error::new(Code::ArgumentCount, problem, place));
         } else if is_function(names, function, testing::ASSERT_ERROR) {
             errors.extend(check_error_assertion(arguments, resolve));
+        } else if names.is_library(function.location) {
+            errors.extend(check_received_function(&function.text, arguments, resolve));
         }
     }
 
@@ -100,6 +104,35 @@ fn check_error_assertion(
     callable
         .explain(elements.len(), "en el arreglo")
         .map(|problem| Error::new(Code::ArgumentCount, problem, list.location))
+}
+
+/// `Mapear(A, Sumar)`: la función tiene que admitir lo que se le da, que es el elemento.
+fn check_received_function(
+    walker: &str,
+    arguments: &[Expression],
+    resolve: impl Fn(&Name) -> Option<Callable>,
+) -> Option<Error> {
+    let given = usize::from(arguments_given(walker)?);
+    let received = arguments.get(1)?;
+    let ExpressionKind::Variable(name) = &received.kind else {
+        return None;
+    };
+    let callable = resolve(&Name {
+        location: received.location,
+        text: name.clone(),
+    })?;
+
+    (!callable.accepts(given)).then(|| {
+        let problem = explain_received_function(
+            walker,
+            given,
+            &callable.describe(),
+            callable.minimum,
+            callable.parameters.len(),
+        );
+
+        Error::new(Code::ArgumentCount, problem, received.location)
+    })
 }
 
 /// Por qué no se puede llamar a una función de biblioteca con esa cantidad de argumentos.

@@ -1,6 +1,6 @@
 //! `clrs.lib.std`: archivos, matemáticas, cadenas y arreglos.
 
-use crate::functions::{Function, Returns, any, function};
+use crate::functions::{Accepts, Function, Returns, any, function, parameter};
 
 /// La función que da cuántos elementos tiene un arreglo, o cuántas letras una cadena.
 pub const LENGTH: &str = "Longitud";
@@ -23,8 +23,40 @@ pub const LAST: &str = "Ultimo";
 /// La función que quita el último elemento de un arreglo y lo da.
 pub const TAKE_LAST: &str = "ExtraerUltimo";
 
-/// Las que cambian un arreglo o el disco, dan algo distinto cada vez o detienen el programa.
-pub(crate) const WITH_EFFECTS: [&str; 21] = [
+/// La función que da un arreglo con lo que devuelve otra para cada elemento.
+pub const MAP: &str = "Mapear";
+
+/// La función que da un arreglo con los elementos que cumplen algo.
+pub const FILTER: &str = "Filtrar";
+
+/// La función que acumula los elementos en un solo valor.
+pub const REDUCE: &str = "Reducir";
+
+/// La función que dice si algún elemento cumple algo.
+pub const ANY: &str = "Alguno";
+
+/// La función que dice si todos los elementos cumplen algo.
+pub const ALL: &str = "Todos";
+
+/// La función que da dónde está el primer elemento que cumple algo.
+pub const INDEX_WHERE: &str = "IndiceSi";
+
+/// Las que llaman con cada elemento a la función que reciben. Las escribe clrsc en cada programa que las usa.
+pub const WALKERS: [&str; 6] = [MAP, FILTER, REDUCE, ANY, ALL, INDEX_WHERE];
+
+/// Cómo se llama el parámetro donde la reciben, que es el segundo.
+pub const RECEIVED_FUNCTION: &str = "funcion";
+
+/// Cuántos argumentos da a la función que recibe una de las que recorren un arreglo: el elemento y, en `Reducir`, antes lo
+/// acumulado. Nada, si no es una de ellas.
+pub fn arguments_given(name: &str) -> Option<u8> {
+    WALKERS
+        .contains(&name)
+        .then_some(if name == REDUCE { 2 } else { 1 })
+}
+
+/// Las que cambian un arreglo o el disco, dan algo distinto cada vez, llaman a otra función o detienen el programa.
+pub(crate) const WITH_EFFECTS: [&str; 27] = [
     "LeerArchivo",
     "ExisteArchivo",
     "PesoArchivo",
@@ -45,6 +77,12 @@ pub(crate) const WITH_EFFECTS: [&str; 21] = [
     "Invertir",
     "ExtraerUltimo",
     "Rellenar",
+    MAP,
+    FILTER,
+    REDUCE,
+    ANY,
+    ALL,
+    INDEX_WHERE,
     "LanzarError",
 ];
 
@@ -214,6 +252,55 @@ pub(crate) const FUNCTIONS: &[Function] = &[
     function(
         "BuscarBinario",
         &[any("arreglo"), any("valor")],
+        Returns::Number,
+    ),
+    function(
+        MAP,
+        &[
+            any("arreglo"),
+            parameter(RECEIVED_FUNCTION, Accepts::Function),
+        ],
+        Returns::Array,
+    ),
+    function(
+        FILTER,
+        &[
+            any("arreglo"),
+            parameter(RECEIVED_FUNCTION, Accepts::Function),
+        ],
+        Returns::Array,
+    ),
+    function(
+        REDUCE,
+        &[
+            any("arreglo"),
+            parameter(RECEIVED_FUNCTION, Accepts::Function),
+            any("inicial"),
+        ],
+        Returns::Unknown,
+    ),
+    function(
+        ANY,
+        &[
+            any("arreglo"),
+            parameter(RECEIVED_FUNCTION, Accepts::Function),
+        ],
+        Returns::Boolean,
+    ),
+    function(
+        ALL,
+        &[
+            any("arreglo"),
+            parameter(RECEIVED_FUNCTION, Accepts::Function),
+        ],
+        Returns::Boolean,
+    ),
+    function(
+        INDEX_WHERE,
+        &[
+            any("arreglo"),
+            parameter(RECEIVED_FUNCTION, Accepts::Function),
+        ],
         Returns::Number,
     ),
     function("TipoDe", &[any("valor")], Returns::Text),

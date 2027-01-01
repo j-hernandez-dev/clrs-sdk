@@ -8,7 +8,7 @@ use catalog::testing::ASSERT_ERROR;
 use catalog::values::explain_argument_count;
 
 use super::memory::owner_value;
-use super::{Loaded, Machine, Position, WINDOW, far_index, main_base, native_at};
+use super::{Loaded, Machine, Position, WINDOW, far_index, main_base};
 use crate::error::{ErrorKind, RuntimeError};
 use crate::library::gui::without_code;
 use crate::memory::Loose;
@@ -47,25 +47,12 @@ impl Machine<'_> {
         callee: Value,
         arguments: Value,
     ) -> Result<(Callee, ArrayRef), String> {
-        let (target, name, minimum, maximum) = match callee {
-            Value::Function(id) => self.own_callee(id, Callee::Own(id as usize, None)),
-            Value::Closure(closure) => {
-                let id = self.heap.closure(closure).function;
-
-                self.own_callee(id, Callee::Own(id as usize, Some(closure)))
-            }
-            Value::Library(id) => {
-                let (name, minimum, maximum) = super::library_arity(id);
-
-                (Callee::Library(id), name, minimum, maximum)
-            }
-            _ => {
-                return Err(format!(
-                    "El primer argumento de {ASSERT_ERROR} es el nombre de una función, sin paréntesis: \
-                     {ASSERT_ERROR}(Retirar, [100, 500]). Se recibió {}.",
-                    callee.kind().describe()
-                ));
-            }
+        let Some((target, name, minimum, maximum)) = self.callee(callee) else {
+            return Err(format!(
+                "El primer argumento de {ASSERT_ERROR} es el nombre de una función, sin paréntesis: \
+                 {ASSERT_ERROR}(Retirar, [100, 500]). Se recibió {}.",
+                callee.kind().describe()
+            ));
         };
         let Value::Array(arguments) = arguments else {
             return Err(format!(
@@ -88,10 +75,27 @@ impl Machine<'_> {
         }
     }
 
-    fn own_callee(&self, id: u32, callee: Callee) -> (Callee, &str, usize, usize) {
-        let count = usize::from(self.program.functions[id as usize].parameters);
+    /// La función que hay en un valor, cómo se llama y cuántos argumentos admite como mínimo y como máximo.
+    pub(super) fn callee(&self, value: Value) -> Option<(Callee, &str, usize, usize)> {
+        let own = |id: u32, closure| {
+            let count = usize::from(self.program.functions[id as usize].parameters);
+            let callee = Callee::Own(id as usize, closure);
 
-        (callee, function_name(self.program, id), count, count)
+            (callee, function_name(self.program, id), count, count)
+        };
+
+        match value {
+            Value::Function(id) => Some(own(id, None)),
+            Value::Closure(closure) => {
+                Some(own(self.heap.closure(closure).function, Some(closure)))
+            }
+            Value::Library(id) => {
+                let (name, minimum, maximum) = super::library_arity(id);
+
+                Some((Callee::Library(id), name, minimum, maximum))
+            }
+            _ => None,
+        }
     }
 
     /// Prepara una llamada que puede fallar.
@@ -117,13 +121,7 @@ impl Machine<'_> {
 
     /// La función que debía fallar terminó.
     pub(super) fn explain_success(&mut self, callee: Value, result: Value) -> String {
-        let program = self.program;
-        let name = match callee {
-            Value::Function(id) => function_name(program, id),
-            Value::Closure(closure) => function_name(program, self.heap.closure(closure).function),
-            Value::Library(id) => native_at(id).name,
-            _ => "",
-        };
+        let name = self.callee(callee).map_or("", |(_, name, ..)| name);
         let mut message =
             format!("Se esperaba un error al llamar a «{name}», y terminó sin ninguno.");
 

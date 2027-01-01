@@ -19,11 +19,13 @@ mod owners;
 mod places;
 mod statements;
 mod testing;
+mod walks;
 
 use std::collections::{HashMap, HashSet};
 
 use bytecode::{FunctionId, LibraryId, Line, MemberId, Note, NoteId, PointKind, TextId, TypeId};
 use catalog::memory::Type;
+use catalog::standard::WALKERS;
 use catalog::testing::ASSERT_ERROR;
 use catalog::{Library, grouped_text};
 
@@ -36,6 +38,7 @@ use builder::Builder;
 use captures::Captures;
 use owners::{Owners, uses_function, uses_memory};
 use testing::{Coverage, assert_error};
+use walks::{Needs, walk};
 
 /// Cuántos parámetros admite una función y cuántos índices seguidos, una posición.
 const MAXIMUM_PARTS: usize = 100;
@@ -66,9 +69,12 @@ pub(crate) fn generate(
     options: Options,
 ) -> Result<bytecode::Program, Box<Error>> {
     let names = &meaning.names;
-    // Va después de todas las demás.
-    let assert_error_id = uses_function(names, &meaning.usages, ASSERT_ERROR)
-        .then(|| FunctionId(size(meaning.usages.functions.len() + 1)));
+    // Las que escribe el compilador van después de todas las demás.
+    let written: Vec<_> = std::iter::once(ASSERT_ERROR)
+        .chain(WALKERS)
+        .filter(|name| uses_function(names, &meaning.usages, name))
+        .collect();
+    let first_written = meaning.usages.functions.len() + 1;
     let mut generator = Generator {
         names,
         pace: names
@@ -83,7 +89,7 @@ pub(crate) fn generate(
         program: bytecode::Program {
             files: names.program.runtime_names(),
             uses_memory: uses_memory(meaning),
-            uses_testing: assert_error_id.is_some(),
+            uses_testing: written.contains(&ASSERT_ERROR),
             is_test: options.tests,
             ..bytecode::Program::default()
         },
@@ -91,7 +97,11 @@ pub(crate) fn generate(
         members: HashMap::new(),
         notes: HashMap::new(),
         library: HashMap::new(),
-        assert_error: assert_error_id,
+        written: written
+            .iter()
+            .enumerate()
+            .map(|(index, &name)| (name, FunctionId(size(first_written + index))))
+            .collect(),
         coverage: (options.tests && options.coverage).then(|| Coverage::new(names.program)),
         follows: options.steps,
         builders: Vec::new(),
@@ -111,10 +121,22 @@ pub(crate) fn generate(
         }
     }
 
-    if assert_error_id.is_some() {
-        let name = generator.text(ASSERT_ERROR);
+    for name in written {
+        let text = generator.text(name);
+        let function = if name == ASSERT_ERROR {
+            assert_error(text)
+        } else {
+            walk(
+                name,
+                text,
+                Needs {
+                    checks_stop: generator.is_test(),
+                    checks_owners: generator.program.uses_memory,
+                },
+            )
+        };
 
-        generator.program.functions.push(assert_error(name));
+        generator.program.functions.push(function);
     }
     generator
         .declare_structures()
@@ -146,8 +168,9 @@ struct Generator<'a> {
     notes: HashMap<Note, NoteId>,
     /// Las funciones de biblioteca que ya usa.
     library: HashMap<SymbolId, LibraryId>,
-    /// `AfirmarError`, si la usa: el programa puede seguir después de un error.
-    assert_error: Option<FunctionId>,
+    /// Las funciones de biblioteca que llaman a otra, por su nombre: son del programa, y las escribe el compilador. Con
+    /// `AfirmarError`, el programa puede seguir después de un error.
+    written: HashMap<&'static str, FunctionId>,
     /// Nada, si no se mide.
     coverage: Option<Coverage>,
     /// Si se podrá seguir paso a paso.

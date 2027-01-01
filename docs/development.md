@@ -107,6 +107,7 @@ Va por pasos y se detiene en el primero que falla.
 | `codegen/places.rs`, `codegen/calls.rs` | Los sitios de los arreglos y de la memoria, y las llamadas |
 | `codegen/endings.rs` | Lo que termina solo, con cada instrucción o con cada bloque de código |
 | `codegen/following.rs` | Lo que hace falta para seguir el programa paso a paso |
+| `codegen/walks.rs` | `Mapear`, `Filtrar` y las demás que llaman a una función con cada elemento de un arreglo |
 | `codegen/testing.rs` | `AfirmarError`, y lo que necesita un archivo para ejecutar sus pruebas y medir la cobertura |
 
 - **Propiedad.** `owners.rs` reúne todo lo que llega a cada sitio, sin seguir el orden en que ocurre. Lo que nunca puede ser

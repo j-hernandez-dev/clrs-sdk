@@ -12,9 +12,8 @@ numeros = [5, 2, 8, 3]
 escribir Ordenar(Filtrar(numeros, EsPar))  // [2, 8]
 ```
 
-> **En desarrollo.** Las funciones marcadas con † todavía no se pueden usar: llegan en los [bloques 30 a 32 del
-> plan](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/plan-4.0.md#los-bloques-24-a-34-la-biblioteca-estándar), y cada uno
-> quita aquí las marcas de las suyas.
+> **En desarrollo.** Las funciones marcadas con † todavía no se pueden usar: llegan en el [bloque 32 del
+> plan](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/plan-4.0.md#los-bloques-24-a-34-la-biblioteca-estándar).
 
 ## 1. Decisiones
 
@@ -54,13 +53,15 @@ escribir Ordenar(Filtrar(numeros, EsPar))  // [2, 8]
 - **Cuál sirve.** Una del programa, de un archivo incluido o de una biblioteca: `Mapear(A, Absoluto)`. Un método no, porque necesita saber de
   qué estructura es.
 - **Cuántos argumentos recibe.** Uno, el elemento; en `Reducir`, dos: lo acumulado y el elemento. Si la función tiene otra cantidad de
-  parámetros, hay un error antes de llamarla, también con un arreglo vacío. `Intentar` le da los de su arreglo.
+  parámetros, hay un error antes de llamarla, también con un arreglo vacío. Si se sabe cuál es, ya lo marca el editor. `Intentar` le da los de
+  su arreglo.
 - **En qué orden.** Del primer elemento al último. `Alguno`, `Todos` e `IndiceSi` se detienen en cuanto saben la respuesta.
 - **Si la función cambia el arreglo** mientras se recorre, se siguen visitando las posiciones que había al empezar, con lo que tengan en
   ese momento. Las que ya no existen cuentan como `NULO`.
 - **Lo que debe devolver.** En `Filtrar`, `Alguno`, `Todos` e `IndiceSi`, `VERDAD` o `FALSO`. Si no, el error dice qué devolvió y con qué
   elemento: `«EsPar» devolvió NULO con el elemento de la posición 0, y se necesita VERDAD o FALSO.`
-- **Si falla,** el error es el suyo y señala su línea. Al depurar se puede entrar en ella.
+- **Si falla,** el error es el suyo y señala su línea. Al depurar se puede entrar en ella. También puede esperar a una persona, como con
+  `ElegirArchivo`: el recorrido sigue después donde estaba.
 - **Bloques con propiedad.** No se guardan en un arreglo, así que `Mapear` no los admite como resultado, ni `Reducir` como acumulado. El
   error es [el mismo de siempre](memory-library.md#1-decisiones).
 
@@ -88,12 +89,12 @@ Es el trabajo de la función al ejecutarse, y es lo que usa el analizador de com
 | `ExtraerUltimo(arreglo)` | Quita el último y lo devuelve. Si está vacío, da `NULO` | 1 |
 | `Rellenar(arreglo, valor, cantidad)` | Pone el valor en las primeras posiciones | cantidad |
 | `BuscarBinario(arreglo, valor)` | Dónde está en un arreglo ordenado | log n |
-| `Mapear(arreglo, funcion)` † | Un arreglo con lo que devuelve la función para cada elemento | n · f |
-| `Filtrar(arreglo, funcion)` † | Un arreglo con los elementos para los que da `VERDAD` | n · f |
-| `Reducir(arreglo, funcion, inicial)` † | Un solo valor, acumulando los elementos | n · f |
-| `Alguno(arreglo, funcion)` † | Si da `VERDAD` con alguno. Vacío: `FALSO` | De f a n · f |
-| `Todos(arreglo, funcion)` † | Si da `VERDAD` con todos. Vacío: `VERDAD` | De f a n · f |
-| `IndiceSi(arreglo, funcion)` † | La posición del primero con el que da `VERDAD` | De f a n · f |
+| `Mapear(arreglo, funcion)` | Un arreglo con lo que devuelve la función para cada elemento | n · f |
+| `Filtrar(arreglo, funcion)` | Un arreglo con los elementos para los que da `VERDAD` | n · f |
+| `Reducir(arreglo, funcion, inicial)` | Un solo valor, acumulando los elementos | n · f |
+| `Alguno(arreglo, funcion)` | Si da `VERDAD` con alguno. Vacío: `FALSO` | De f a n · f |
+| `Todos(arreglo, funcion)` | Si da `VERDAD` con todos. Vacío: `VERDAD` | De f a n · f |
+| `IndiceSi(arreglo, funcion)` | La posición del primero con el que da `VERDAD` | De f a n · f |
 
 `Longitud`, `Copiar`, `IndiceDe`, `UltimoIndiceDe` y `Contiene` admiten también una cadena.
 

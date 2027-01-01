@@ -327,9 +327,7 @@ impl Generator<'_> {
         if let Some(kind) = self.type_of(id) {
             return Ok(self.constant_operand(Constant::Type(kind)));
         }
-        if self.is_assert_error(id) {
-            let function = self.assert_error.expect("el programa la usa");
-
+        if let Some(function) = self.written_function(id) {
             return Ok(self.constant_operand(Constant::Function(function)));
         }
         if let Some(function) = self.library_function(id)? {

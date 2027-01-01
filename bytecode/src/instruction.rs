@@ -321,6 +321,13 @@ instructions! {
     /// Llama al método de la estructura a la que apunta el primero de unos registros seguidos. Los demás son sus
     /// argumentos.
     CallMethod = "llamar_metodo" { target: Register, method: MemberId, first: Register, count: Count, note: NoteId }
+    /// Empieza a recorrer un arreglo con una función, que van en dos registros seguidos. Falla si no lo son, o si la función no
+    /// admite esa cantidad de argumentos. Da cuántos elementos hay.
+    StartWalk = "empezar_recorrido" { target: Register, first: Register, count: Count, name: TextId }
+    /// El elemento de una posición de ese arreglo, o NULO si ya no existe.
+    VisitItem = "visitar_posicion" { target: Register, array: Operand, index: Operand }
+    /// Falla si lo que respondió la función con el elemento de una posición no es `VERDAD` ni `FALSO`.
+    CheckAnswer = "revisar_respuesta" { answer: Operand, callee: Operand, index: Operand }
     /// Termina la función con un resultado. En el programa principal, termina el programa.
     Return = "retornar" { value: Operand }
 

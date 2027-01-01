@@ -1119,6 +1119,294 @@ escribir malas";
     assert_eq!(run(source), Ok("0\n".to_owned()));
 }
 
+/// Las funciones que reciben las de estas pruebas.
+const RECEIVED: &str = "
+Doble(n)
+    retornar 2 * n
+EsPar(n)
+    retornar n % 2 == 0
+Sumar(a, b)
+    retornar a + b
+";
+
+#[track_caller]
+fn assert_walks(cases: &[(&str, &str)]) {
+    for (source, expected) in cases {
+        assert_eq!(
+            run(&format!("{RECEIVED}{source}")),
+            Ok(format!("{expected}\n")),
+            "{source}"
+        );
+    }
+}
+
+#[test]
+fn a_function_is_called_with_each_element() {
+    assert_walks(&[
+        (
+            "escribir Mapear([1, 2, 3], Doble), Mapear([], Doble)",
+            "[2, 4, 6] []",
+        ),
+        (
+            "escribir Filtrar([1, 2, 3, 4], EsPar), Filtrar([1], EsPar)",
+            "[2, 4] []",
+        ),
+        (
+            "escribir Reducir([3, 5, 2], Sumar, 0), Reducir([], Sumar, 7)",
+            "10 7",
+        ),
+        ("escribir Reducir([\"b\", \"c\"], Sumar, \"a\")", "abc"),
+        (
+            "escribir Alguno([1, 2], EsPar), Alguno([1, 3], EsPar), Alguno([], EsPar)",
+            "VERDAD FALSO FALSO",
+        ),
+        (
+            "escribir Todos([2, 4], EsPar), Todos([2, 3], EsPar), Todos([], EsPar)",
+            "VERDAD FALSO VERDAD",
+        ),
+        (
+            "escribir IndiceSi([1, 4, 6], EsPar), IndiceSi([1], EsPar), IndiceSi([], EsPar)",
+            "1 -1 -1",
+        ),
+        // Una de la biblioteca, una guardada en una variable y una que está dentro de otra.
+        (
+            "escribir Mapear([-1, 2], Absoluto), Filtrar([1, \"a\"], EsNumero)",
+            "[1, 2] [1]",
+        ),
+        ("escribir Reducir([3, 9, 4], Maximo, 0)", "9"),
+        ("f = Doble\nescribir Mapear([1], f)", "[2]"),
+        (
+            "Veces(A, k)\n    Por(n)\n        retornar n * k\n    retornar Mapear(A, Por)\nescribir Veces([1, 2], 10)",
+            "[10, 20]",
+        ),
+        // Una dentro de otra, y como un valor más.
+        (
+            "Filas(M)\n    retornar Mapear(M, Dobles)\nDobles(F)\n    retornar Mapear(F, Doble)\nescribir Filas([[1], [2, 3]])",
+            "[[2], [4, 6]]",
+        ),
+        (
+            "g = Filtrar\nescribir g([1, 2], EsPar), g, TipoDe(g)",
+            "[2] [función Filtrar] funcion",
+        ),
+        // El original no cambia, y lo que da es siempre otro arreglo.
+        (
+            "A = [2, 4]\nB = Filtrar(A, EsPar)\nAgregar(B, 1)\nescribir A, B",
+            "[2, 4] [2, 4, 1]",
+        ),
+        (
+            "A = []\nA[2] = 1\nescribir Mapear(A, EsNumero)",
+            "[FALSO, FALSO, VERDAD]",
+        ),
+        (
+            "Nada(x)\n    y1 = x\nescribir Mapear([1, 2], Nada)",
+            "[NULO, NULO]",
+        ),
+    ]);
+}
+
+#[test]
+fn a_walk_stops_when_it_knows_the_answer() {
+    let seen = "
+vistos = []
+Mirar(n)
+    Agregar(vistos, n)
+    retornar n > 2
+";
+
+    for (call, expected) in [
+        ("Alguno([1, 3, 5], Mirar)", "[1, 3]"),
+        ("Todos([3, 1, 5], Mirar)", "[3, 1]"),
+        ("IndiceSi([1, 2, 3, 4], Mirar)", "[1, 2, 3]"),
+        ("Filtrar([5, 1, 4], Mirar)", "[5, 1, 4]"),
+    ] {
+        assert_eq!(
+            run(&format!("{seen}{call}\nescribir vistos")),
+            Ok(format!("{expected}\n")),
+            "{call}"
+        );
+    }
+}
+
+/// Se visitan las posiciones que había al empezar, con lo que tengan en ese momento.
+#[test]
+fn a_function_can_change_the_array_that_is_walked() {
+    for (change, expected) in [
+        ("Agregar(A, 9)", "[1, 2, 3] 6"),
+        ("ExtraerUltimo(A)", "[1, 2, NULO] 0"),
+        ("A[2] = 7", "[1, 2, 7] 3"),
+        ("Invertir(A)", "[1, 2, 3] 3"),
+    ] {
+        assert_eq!(
+            run(&format!(
+                "A = [1, 2, 3]\nCambiar(x)\n    {change}\n    retornar x\nescribir Mapear(A, Cambiar), Longitud(A)"
+            )),
+            Ok(format!("{expected}\n")),
+            "{change}"
+        );
+    }
+    // Lo que guarda es lo que recibió la función.
+    assert_eq!(
+        run(
+            "A = [1, 2]\nBorrar(x)\n    A[0] = 8\n    A[1] = 9\n    retornar VERDAD\nescribir Filtrar(A, Borrar)"
+        ),
+        Ok("[1, 9]\n".to_owned())
+    );
+}
+
+#[test]
+fn a_received_function_must_be_one_and_fit() {
+    for (source, expected) in [
+        (
+            "Mapear(5, Doble)",
+            "«Mapear» necesita un arreglo, y recibió un número.",
+        ),
+        (
+            "Filtrar([1], Doble(3))",
+            "El argumento «funcion» de «Filtrar» debe ser el nombre de una función, sin paréntesis, y es 6.",
+        ),
+        (
+            "Alguno([1], \"EsPar\")",
+            "El argumento «funcion» de «Alguno» debe ser el nombre de una función, sin paréntesis, y es una cadena.",
+        ),
+        // También con un arreglo vacío. Si se sabe antes de ejecutar, lo dice el compilador.
+        (
+            "f = Sumar\nMapear([], f)",
+            "«Sumar» recibe 2 argumentos, y «Mapear» sólo le da 1: el elemento.",
+        ),
+        (
+            "f = Doble\nReducir([1], f, 0)",
+            "«Doble» recibe 1 argumento, y «Reducir» le da 2: lo acumulado y el elemento.",
+        ),
+        (
+            "f = PI\nTodos([1], f)",
+            "«PI» no recibe argumentos, y «Todos» le da 1: el elemento.",
+        ),
+        (
+            "Filtrar([1, 2], Doble)",
+            "«Doble» devolvió 2 con el elemento de la posición 0, y se necesita VERDAD o FALSO.",
+        ),
+        (
+            "Nada(x)\n    si x > 1\n        retornar NULO\n    retornar FALSO\nAlguno([1, 2], Nada)",
+            "«Nada» devolvió NULO con el elemento de la posición 1, y se necesita VERDAD o FALSO.",
+        ),
+        (
+            "IndiceSi([1], ACadena)",
+            "«ACadena» devolvió una cadena con el elemento de la posición 0, y se necesita VERDAD o FALSO.",
+        ),
+    ] {
+        assert_eq!(
+            run(&format!("{RECEIVED}{source}")),
+            Err(expected.to_owned()),
+            "{source}"
+        );
+    }
+    for (source, expected) in [
+        (
+            "Mapear([1], Sumar)",
+            "«Sumar(a, b)» recibe 2 argumentos, y «Mapear» sólo le da 1: el elemento.",
+        ),
+        (
+            "Reducir([1], Absoluto, 0)",
+            "«Absoluto(numero)» recibe 1 argumento, y «Reducir» le da 2: lo acumulado y el elemento.",
+        ),
+    ] {
+        let source = format!("incluir \"clrs.lib.std\"\n{RECEIVED}{source}\n");
+        let errors = compile("/p/a.clrs", &source, &NoFiles, CompileOptions::default())
+            .expect_err("no compila");
+
+        assert!(format!("{errors:?}").contains(expected), "{errors:?}");
+    }
+}
+
+/// El error de la función es suyo, y señala su línea. El de quien la llama, la de la llamada.
+#[test]
+fn an_error_is_in_the_line_of_the_received_function() {
+    for (source, line) in [
+        (
+            "Falla(x)\n    c = x\n    retornar CodigoDeCaracter(c)\nA = 1\nMapear([\"ab\"], Falla)",
+            4,
+        ),
+        ("Falla(x)\n    retornar x\nA = 1\nFiltrar([1], Falla)", 5),
+        ("A = [1]\n\nMapear(A, Redondear(2))", 4),
+        (
+            "Dentro(x)\n    retornar Mapear(x, CodigoDeCaracter)\nA = 1\nMapear([[\"ab\"]], Dentro)",
+            3,
+        ),
+    ] {
+        let source = format!("incluir \"clrs.lib.std\"\n{source}\n");
+        let program = compile("/p/a.clrs", &source, &NoFiles, CompileOptions::default()).unwrap();
+        let mut written = Written::default();
+        let error = clrs_vm::run(&program, Environment::new(&mut written)).unwrap_err();
+
+        assert_eq!(
+            error.place.map(|place| place.start_line),
+            Some(line),
+            "{source}\n{}",
+            error.message
+        );
+    }
+}
+
+/// Un evento que exige respuesta inmediata no admite una función que espera, tampoco si la llama `Mapear`.
+#[test]
+fn a_walk_waits_if_its_function_does() {
+    for (function, waits) in [
+        ("Doble", false),
+        ("Absoluto", false),
+        ("Lee", true),
+        ("LeerArchivo", true),
+        // Una variable puede tener cualquiera.
+        ("guardada", true),
+    ] {
+        let source = format!(
+            "incluir \"clrs.lib.std\"\nincluir \"clrs.lib.gui\"\n{RECEIVED}\
+             Lee(x)\n    retornar LeerArchivo(\"a\" + x)\nguardada = Doble\n\
+             Cerrando(id)\n    B = Mapear([1, 2], {function})\n    retornar VERDAD\n\
+             Conectar(\"v\", \"cerrar\", Cerrando)\n"
+        );
+        let result = compile("/p/a.clrs", &source, &NoFiles, CompileOptions::default());
+        let errors = result.map_or_else(|errors| format!("{errors:?}"), |_| String::new());
+
+        assert_eq!(
+            errors.contains("requiere respuesta inmediata"),
+            waits,
+            "{function}: {errors}"
+        );
+        assert_eq!(errors.is_empty(), !waits, "{function}: {errors}");
+    }
+}
+
+/// Un arreglo no puede ser dueño de un bloque, y lo acumulado tampoco.
+#[test]
+fn a_walk_does_not_keep_an_owned_block() {
+    let source = "incluir \"clrs.lib.mem\"
+Crear(x)
+    retornar ReservarConPropiedad(Entero32, 1)
+Juntar(a, x)
+    retornar ReservarConPropiedad(Entero32, 1)
+Valor(p)
+    retornar *p
+";
+    let owned = run(&format!("{source}p = Crear(1)\nAgregar([], p)"));
+
+    assert!(owned.is_err());
+    for call in [
+        "Mapear([1], Crear)",
+        "Reducir([1], Juntar, 0)",
+        "Reducir([], Juntar, Crear(1))",
+    ] {
+        assert_eq!(run(&format!("{source}{call}")), owned, "{call}");
+    }
+    // Con bloques manuales no hay ningún límite.
+    assert_eq!(
+        run(&format!(
+            "{source}Nuevo(x)\n    p = Reservar(Entero32, 1)\n    *p = x\n    retornar p\n\
+             A = Mapear([5, 6], Nuevo)\nescribir Mapear(A, Valor), Mapear(A, Liberar), MemoriaEnUso()"
+        )),
+        Ok("[5, 6] [NULO, NULO] 0\n".to_owned())
+    );
+}
+
 #[test]
 fn a_program_can_have_its_own_function_with_one_of_these_names() {
     assert_eq!(

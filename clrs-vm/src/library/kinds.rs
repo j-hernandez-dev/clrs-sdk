@@ -334,7 +334,7 @@ fn read_bytes(array: &Array) -> Result<Vec<u8>, (usize, Packed)> {
 }
 
 /// Un valor en un mensaje: el número, si lo es, y si no, su clase.
-fn describe(value: Packed) -> String {
+pub(crate) fn describe(value: Packed) -> String {
     value
         .as_number()
         .map_or_else(|| value.value().kind().describe().to_owned(), number_text)

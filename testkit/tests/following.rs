@@ -9,7 +9,7 @@ use std::time::Duration;
 use bytecode::Watch;
 use clrs_vm::{
     Breakpoint, Console, DebugControl, DebugOrder, Environment, ErrorKind, Following, RuntimeError,
-    Stop, StopReason, TestEvent, TestSettings, TestStatus, TraceEvent, run, run_tests,
+    StepKind, Stop, StopReason, TestEvent, TestSettings, TestStatus, TraceEvent, run, run_tests,
 };
 use clrsc::{CompileOptions, Sources, WatchSource, compile, read_watch};
 
@@ -325,5 +325,135 @@ fn the_steps_of_a_test_are_only_its_own() {
             (TestStatus::Failed, 4, 5, false),
             (TestStatus::Passed, 10_000, 8, true),
         ]
+    );
+}
+
+/// Un programa que llama a una función con cada elemento de un arreglo.
+const WALK: &str = "incluir \"clrs.lib.std\"
+Doble(n)
+    r = 2 * n
+    retornar r
+A = [5, 6]
+B = Mapear(A, Doble)
+escribir B
+";
+
+/// Lo que se ve en cada parada: la línea y las llamadas que hay a medias. Después de cada una se da la orden que toca.
+fn stops(source: &str, start: u32, orders: &[DebugOrder]) -> Vec<String> {
+    let control = DebugControl::new(vec![breakpoint(1, start, None)], false);
+    let mut orders = orders.iter();
+    let mut seen = Vec::new();
+
+    follow(source, STEPS, Some(&control), &mut |event| {
+        if let TraceEvent::Stopped(stop) = event {
+            let calls: Vec<_> = stop
+                .state
+                .frames
+                .iter()
+                .map(|frame| {
+                    let values: Vec<_> = frame
+                        .parameters
+                        .iter()
+                        .map(|variable| variable.value.as_str())
+                        .collect();
+
+                    format!("{}({})", frame.name, values.join(", "))
+                })
+                .collect();
+
+            seen.push(format!("{} {}", stop.place.start_line, calls.join(" > ")));
+            control.send(orders.next().map_or(DebugOrder::Continue, Clone::clone));
+        }
+    })
+    .unwrap();
+    seen
+}
+
+/// Se entra en la función que recibe `Mapear` como en cualquier otra. `Mapear` no se ve: no tiene código que enseñar.
+#[test]
+fn a_received_function_can_be_entered() {
+    use DebugOrder::{StepIn, StepOut, StepOver};
+
+    assert_eq!(
+        stops(WALK, 6, &[StepIn, StepOver, StepIn, StepOver, StepOver]),
+        [
+            "6 ",
+            "3 Doble(5)",
+            "4 Doble(5)",
+            "3 Doble(6)",
+            "4 Doble(6)",
+            "7 ",
+        ]
+    );
+    // Desde fuera es una sola instrucción, y al salir de la función se acaba con todos los elementos.
+    assert_eq!(stops(WALK, 6, &[StepOver]), ["6 ", "7 "]);
+    assert_eq!(
+        stops(WALK, 6, &[StepIn, StepOut]),
+        ["6 ", "3 Doble(5)", "7 "]
+    );
+    // Un punto en la función se encuentra con cada elemento.
+    assert_eq!(stops(WALK, 4, &[]), ["4 Doble(5)", "4 Doble(6)"]);
+}
+
+#[test]
+fn a_walk_notes_each_call() {
+    let mut steps = Vec::new();
+
+    follow(WALK, STEPS, None, &mut |event| {
+        if let TraceEvent::Step(step) = event {
+            steps.push(match step.kind {
+                StepKind::Enter(_) => "entra".to_owned(),
+                StepKind::Leave(_) => "sale".to_owned(),
+                _ => step.place.map_or(0, |place| place.start_line).to_string(),
+            });
+        }
+    })
+    .unwrap();
+    assert_eq!(
+        steps,
+        [
+            "5", "6", "entra", "3", "4", "sale", "entra", "3", "4", "sale", "7"
+        ]
+    );
+}
+
+/// Una prueba espera que falle, y otra no termina a tiempo.
+#[test]
+fn a_walk_can_fail_and_run_out_of_time() {
+    let source = "incluir \"clrs.lib.std\"
+incluir \"clrs.lib.tst\"
+Codigo(x)
+    retornar CodigoDeCaracter(x)
+ProbarFalla()
+    AfirmarContiene(\"varios\", AfirmarError(Mapear, [[\"a\", \"ab\"], Codigo]))
+    AfirmarIgual([97], Mapear([\"a\"], Codigo))
+ProbarLargo()
+    A = Rellenar([], 1, 5000000)
+    mientras VERDAD
+        Reducir(A, Maximo, 0)
+";
+    let options = CompileOptions {
+        tests: true,
+        ..CompileOptions::default()
+    };
+    let program = compile("/p/a.prueba.clrs", source, &NoFiles, options).unwrap();
+    let settings = TestSettings {
+        step_limit: Duration::from_millis(300),
+        ..TestSettings::default()
+    };
+    let mut found = Vec::new();
+
+    run_tests(&program, &settings, &mut |event| {
+        if let TestEvent::Finished(result) = event {
+            found.push((result.name.clone(), result.status));
+        }
+    })
+    .unwrap();
+    assert_eq!(found[0].1, TestStatus::Passed, "{found:?}");
+    assert!(
+        found
+            .get(1)
+            .is_none_or(|(_, status)| *status != TestStatus::Passed),
+        "{found:?}"
     );
 }

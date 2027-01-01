@@ -176,6 +176,32 @@ pub(super) const ENTRIES: &[Entry] = &[
          -1.",
     ),
     entry(
+        "Mapear",
+        "Llama a una función con cada elemento de un arreglo y obtiene otro con lo que devuelve: `Mapear([1, 2], Doble)` es \
+         `[2, 4]`.",
+    ),
+    entry(
+        "Filtrar",
+        "Obtiene un arreglo con los elementos para los que la función devuelve VERDAD.",
+    ),
+    entry(
+        "Reducir",
+        "Acumula los elementos en un solo valor. Llama a la función con lo acumulado, que al empezar es el valor inicial, y con cada \
+         elemento: `Reducir([3, 5], Sumar, 0)` es 8.",
+    ),
+    entry(
+        "Alguno",
+        "Determina si la función devuelve VERDAD con algún elemento. Si el arreglo está vacío, devuelve FALSO.",
+    ),
+    entry(
+        "Todos",
+        "Determina si la función devuelve VERDAD con todos los elementos. Si el arreglo está vacío, devuelve VERDAD.",
+    ),
+    entry(
+        "IndiceSi",
+        "Obtiene el índice del primer elemento con el que la función devuelve VERDAD. Si no hay ninguno, devuelve -1.",
+    ),
+    entry(
         "TipoDe",
         "Obtiene de qué tipo es un valor: `\"numero\"`, `\"cadena\"`, `\"logico\"`, `\"nulo\"`, `\"arreglo\"`, `\"funcion\"` o \
          `\"puntero\"`.",

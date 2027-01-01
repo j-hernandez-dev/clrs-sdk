@@ -712,3 +712,40 @@ fn a_program_that_leaves_its_main_part_waits() {
 
     assert_eq!(result, Ok(None));
 }
+
+/// Una función que espera a la persona también puede llamarla `Mapear`: queda a medias, con el recorrido, y después sigue.
+#[test]
+fn a_received_function_can_wait_for_the_person() {
+    let source = program(
+        "incluir \"clrs.lib.std\"
+Pedir(n)
+    ruta = ElegirArchivo(\"f\", NULO)
+    retornar [n, ruta]",
+        &[
+            "DialogoArchivo(\"f\")",
+            "escribir Mapear([1, 2], Pedir)",
+            "Cerrar(\"v\")",
+        ],
+    );
+    let control = DebugControl::new(plain(&[5]), false);
+    let (result, written) = debug(&source, &control, |person| {
+        person.wait_for_dialogs(1);
+        person.answer(0, "/uno");
+
+        let stop = person.stop();
+
+        assert_eq!(stack(&stop), ["Pedir:5", "Principal:12"]);
+        assert_eq!(
+            (value(&stop, "n"), value(&stop, "ruta")),
+            ("1".to_owned(), "\"/uno\"".to_owned())
+        );
+        person.order(DebugOrder::Continue);
+        person.wait_for_dialogs(1);
+        person.answer(0, "/dos");
+        assert_eq!(value(&person.stop(), "n"), "2");
+        person.order(DebugOrder::Continue);
+    });
+
+    assert_eq!(result, Ok(None));
+    assert_eq!(written, "[[1, \"/uno\"], [2, \"/dos\"]]\n");
+}

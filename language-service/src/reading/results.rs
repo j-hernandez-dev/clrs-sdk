@@ -17,7 +17,7 @@ use super::files::{
 use super::graph::{Graph, NodeId, Rule};
 use super::kinds::Kinds;
 use super::pointed::{RESERVES, SAME_POINTER};
-use super::{NameKind, Origin, Reading, ScopeId, Statement};
+use super::{NameId, NameKind, Origin, Reading, ScopeId, Statement};
 
 /// Las que devuelven el arreglo que reciben, u otro igual.
 const SAME_ARRAY: [&str; 7] = [
@@ -280,6 +280,10 @@ impl<'a> Reader<'a> {
                 }
             }
 
+            if standard::WALKERS.contains(&name) {
+                self.give_elements(name, &arguments);
+            }
+
             let Some(place) = stored_argument(name) else {
                 continue;
             };
@@ -291,6 +295,78 @@ impl<'a> Reader<'a> {
                 self.graph.add_rule(Rule::Writes { from, to });
             }
         }
+    }
+
+    /// Lo que recibe la función de una que recorre un arreglo: cada elemento y, en `Reducir`, antes lo acumulado.
+    fn give_elements(&mut self, walker: &str, arguments: &[Written]) {
+        let Some(function) = self.received_function(arguments) else {
+            return;
+        };
+        let array = self.read(&arguments[0]);
+        let element = self.read_position(array);
+        let given = if walker == standard::REDUCE {
+            vec![self.accumulated(arguments), element]
+        } else {
+            vec![element]
+        };
+        let owner = self.files.reading(function.0);
+
+        for (&parameter, from) in self.files.name(function).parameter_names.iter().zip(given) {
+            let to = self.place(Place::Name(Files::origin(
+                function.0,
+                owner.name(parameter),
+            )));
+
+            self.graph.add_rule(Rule::Gives { from, to });
+        }
+    }
+
+    /// La función del programa que recibe una que recorre un arreglo, si se dice cuál es.
+    fn received_function(&self, arguments: &[Written]) -> Option<(usize, NameId)> {
+        let (file, range) = arguments.get(1)?;
+        let [token] = &self.files.reading(*file).tokens[range.clone()] else {
+            return None;
+        };
+
+        self.files
+            .find(*file, token)
+            .filter(|&found| is_function(self.files.name(found)))
+    }
+
+    /// Lo que devuelve esa función, o la de una biblioteca.
+    fn received_result(&mut self, arguments: &[Written]) -> NodeId {
+        if let Some(function) = self.received_function(arguments) {
+            return self.result(Files::origin(function.0, self.files.name(function)));
+        }
+
+        let known = arguments.get(1).and_then(|(file, range)| {
+            let reading = self.files.reading(*file);
+
+            match &reading.tokens[range.clone()] {
+                [token] if self.files.find(*file, token).is_none() => {
+                    help_for(reading.text(token)).map(|help| help.returns)
+                }
+                _ => None,
+            }
+        });
+
+        self.graph.add(match known {
+            Some(Some(kinds)) => Kinds::of_all(kinds),
+            Some(None) => Kinds::NULL,
+            None => Kinds::UNKNOWN,
+        })
+    }
+
+    /// Lo que acumula `Reducir`: el valor inicial y lo que devuelve la función.
+    fn accumulated(&mut self, arguments: &[Written]) -> NodeId {
+        let to = self.graph.add(Kinds::default());
+        let result = self.received_result(arguments);
+        let initial = arguments.get(2).map(|initial| self.read(initial));
+
+        for from in std::iter::once(result).chain(initial) {
+            self.graph.add_rule(Rule::Same { from, to });
+        }
+        to
     }
 
     // ---- Expresiones
@@ -611,6 +687,26 @@ impl<'a> Reader<'a> {
                     self.graph.add_rule(Rule::Writes { from, to });
                 }
                 to
+            }
+            Some(array) if text == standard::MAP || text == standard::FILTER => {
+                let from = if text == standard::MAP {
+                    let written: Vec<_> = arguments.into_iter().map(|part| (file, part)).collect();
+
+                    self.received_result(&written)
+                } else {
+                    let array = self.read(&(file, array));
+
+                    self.read_position(array)
+                };
+                let (array, to) = self.graph.add_block(kinds);
+
+                self.graph.add_rule(Rule::Same { from, to });
+                array
+            }
+            Some(_) if text == standard::REDUCE => {
+                let written: Vec<_> = arguments.into_iter().map(|part| (file, part)).collect();
+
+                self.accumulated(&written)
             }
             // También da NULO, si está vacío.
             Some(array) if matches!(text, standard::LAST | standard::TAKE_LAST) => {

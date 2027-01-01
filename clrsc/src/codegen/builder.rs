@@ -7,6 +7,7 @@ use bytecode::{
     Capture, CaptureId, Constant, ConstantId, Function, Instruction, Label, Mark, Operand, Outline,
     OwnersId, Place, Register, Scope, Slot, Span, TextId, Variable, VariablePlace,
 };
+use catalog::testing::ASSERT_ERROR;
 
 use super::Generator;
 use crate::location::{Location, size};
@@ -234,14 +235,14 @@ impl Generator<'_> {
     /// Lo que se genere desde ahora tiene algo que terminar si un error lo interrumpe. Sólo importa si el programa puede
     /// seguir después.
     pub(super) fn start_span(&mut self, held: bytecode::Held) {
-        if self.assert_error.is_some() {
+        if self.written.contains_key(ASSERT_ERROR) {
             self.builder().start_span(held);
         }
     }
 
     /// Termina el último tramo.
     pub(super) fn end_span(&mut self) {
-        if self.assert_error.is_some() {
+        if self.written.contains_key(ASSERT_ERROR) {
             self.builder().end_span();
         }
     }

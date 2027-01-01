@@ -4,7 +4,8 @@ use std::collections::HashSet;
 use std::fmt::Write;
 
 use catalog::memory::{OFFSET, Type};
-use catalog::{Accepts, Library, find_function, gui, testing};
+use catalog::standard::arguments_given;
+use catalog::{Accepts, Library, find_function};
 
 use crate::describe::{
     Subprogram, WORDS, describe_fields, describe_function, describe_library,
@@ -166,13 +167,32 @@ fn suggest_names(document: &Document, position: Position) -> Vec<Suggestion> {
     let callee = library_call.map_or("", |call| reading.text(&call.callee));
     let argument = library_call.map_or(usize::MAX, |call| call.position);
 
+    let accepts = find_function(callee)
+        .and_then(|function| function.parameters.get(argument))
+        .map(|parameter| parameter.accepts);
+
     // El argumento es una función que se nombra sin llamarla.
-    if matches!(
-        (callee, argument),
-        (gui::CONNECT, 2) | (testing::ASSERT_ERROR, 0)
-    ) {
+    if accepts == Some(Accepts::Function) {
+        let given = arguments_given(callee).map(usize::from);
+        // `Mapear(A, Absoluto)`: también sirven las de la biblioteca que admiten lo que se les da.
+        let known = Library::Standard
+            .functions()
+            .iter()
+            .filter(|function| {
+                given.is_some_and(|given| {
+                    (function.minimum()..=function.parameters.len()).contains(&given)
+                })
+            })
+            .filter_map(|function| suggest_library_function(Library::Standard, function, None));
+
         return names
             .filter(|name| name.kind == SuggestionKind::Function)
+            .filter(|name| {
+                let count = name.arguments.as_ref().map_or(0, Vec::len);
+
+                given.is_none_or(|given| given == count)
+            })
+            .chain(known)
             .map(Suggestion::without_call)
             .collect();
     }
@@ -214,10 +234,6 @@ fn suggest_names(document: &Document, position: Position) -> Vec<Suggestion> {
         return structures().collect();
     }
 
-    let accepts = (argument == 0)
-        .then(|| find_function(callee)?.parameters.first())
-        .flatten()
-        .map(|parameter| parameter.accepts);
     let named_types: Vec<_> = if matches!(accepts, Some(Accepts::Type | Accepts::TypeOrValue)) {
         types().chain(structures()).collect()
     } else {
