@@ -20,7 +20,7 @@ use crate::error::{ErrorKind, Limit, RuntimeError};
 use crate::following::{DebugControl, Following, TEST_STEPS, TraceEvent, TraceStep};
 use crate::gui::Screen;
 use crate::library::texts::trimmed;
-use crate::machine::{Environment, Linked, Machine, Stop};
+use crate::machine::{Environment, Linked, LocalOffset, Machine, Stop};
 use crate::show::value_text;
 use crate::value::{ArrayRef, Value};
 
@@ -55,6 +55,8 @@ pub struct TestSettings<'a> {
     pub screen: Option<&'a dyn Screen>,
     /// La fecha de hoy: año, mes y día.
     pub today: [i32; 3],
+    /// La hora del equipo.
+    pub local_offset: LocalOffset,
 }
 
 impl Default for TestSettings<'_> {
@@ -69,6 +71,7 @@ impl Default for TestSettings<'_> {
             control: None,
             screen: None,
             today: [2000, 1, 1],
+            local_offset: |_| 0,
         }
     }
 }
@@ -448,6 +451,7 @@ impl<'p> Session<'_, 'p> {
                 }),
                 screen: self.settings.screen,
                 today: self.settings.today,
+                local_offset: self.settings.local_offset,
                 icons: Vec::new(),
             },
             Stop {

@@ -10,7 +10,7 @@ use clrs::faults::{Purpose, show_problem};
 use clrs::files::{self, Source};
 use clrs::results::Results;
 use clrs::stage::Unseen;
-use clrs::system::on_interrupt;
+use clrs::system::{local_offset, on_interrupt};
 use clrs_vm::{TestEvent, TestSettings, run_tests};
 use clrsc::CompileOptions;
 
@@ -59,6 +59,7 @@ pub fn run_file(source: &Source) -> ExitCode {
         cancelled: Some(&cancelled),
         screen: Some(&Unseen),
         today: windowing::today(),
+        local_offset,
         ..TestSettings::default()
     };
     let mut results = Results::in_terminal(&source.name(), &program);

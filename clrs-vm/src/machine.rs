@@ -94,9 +94,14 @@ pub struct Environment<'a> {
     pub screen: Option<&'a dyn Screen>,
     /// La fecha de hoy: año, mes y día.
     pub today: [i32; 3],
+    /// La hora del equipo.
+    pub local_offset: LocalOffset,
     /// Las imágenes que un ejecutable lleva dentro para los iconos de su programa, por el archivo que nombra.
     pub icons: Vec<(String, Arc<[u8]>)>,
 }
+
+/// Cuántos segundos se adelanta la hora del equipo a la universal en un momento, que son los segundos desde que empezó 1970.
+pub type LocalOffset = fn(i64) -> i64;
 
 impl<'a> Environment<'a> {
     /// El de un programa normal, con esa consola.
@@ -108,6 +113,7 @@ impl<'a> Environment<'a> {
             following: None,
             screen: None,
             today: [2000, 1, 1],
+            local_offset: |_| 0,
             icons: Vec::new(),
         }
     }
@@ -357,7 +363,11 @@ impl<'a> Machine<'a> {
             main_end: None,
             library,
             console: environment.console,
-            outside: Outside::new(environment.folder, environment.seed),
+            outside: Outside::new(
+                environment.folder,
+                environment.seed,
+                environment.local_offset,
+            ),
             testing: Testing::new(program.is_test, &program.library),
             counts: vec![[0; 2]; program.points.len()],
             stop,

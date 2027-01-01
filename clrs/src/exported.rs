@@ -7,7 +7,7 @@ use clrs_vm::gui::{Datum, Model, Outcome, Screen, Shared};
 use clrs_vm::{Environment, run};
 
 use crate::package::{Icons, Package, own_package};
-use crate::system::join_console;
+use crate::system::{join_console, local_offset};
 use crate::terminal::Terminal;
 
 /// El código de salida de uno que no puede ejecutarse.
@@ -64,6 +64,7 @@ fn execute(Package { program, icons }: Package, base: &Base<'_>, is_heard: bool)
         Environment {
             screen: base.screen,
             today: base.today,
+            local_offset,
             icons: icons.clone(),
             ..Environment::new(&mut terminal)
         },

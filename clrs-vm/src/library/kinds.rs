@@ -4,11 +4,11 @@ use catalog::values::explain_argument;
 use catalog::{find_function, is_space, number_text};
 
 use super::arrays::MAXIMUM_ITEMS;
-use super::{Answer, Context, list, text};
+use super::{Answer, Context, text};
 use crate::array::Array;
 use crate::machine::TOO_MUCH_MEMORY;
 use crate::text::Units;
-use crate::value::{ArrayRef, Packed, Value};
+use crate::value::{Packed, Value};
 
 /// El mayor código de un carácter.
 const LAST_CODE: u32 = 0x10_ffff;
@@ -214,21 +214,12 @@ pub(super) fn to_bytes(context: &mut Context<'_, '_>, arguments: &[Packed]) -> A
     let written = context.written(text(arguments));
 
     context.count_work(context.heap.text_length(text(arguments)));
-    if written.len() > MAXIMUM_ITEMS {
-        return Err(TOO_MUCH_MEMORY.to_owned());
-    }
-
-    let bytes = written
-        .bytes()
-        .map(|byte| Packed::number(byte.into()))
-        .collect();
-
-    Ok(Value::Array(context.heap.add_array(bytes)))
+    context.new_byte_array(written.as_bytes())
 }
 
 /// `DecodificarUTF8(bytes)`
 pub(super) fn from_bytes(context: &mut Context<'_, '_>, arguments: &[Packed]) -> Answer {
-    let bytes = context.bytes(list(arguments))?;
+    let bytes = context.bytes(arguments, 0)?;
 
     context.new_text(Units::from(&*String::from_utf8_lossy(&bytes)))
 }
@@ -262,8 +253,24 @@ impl Context<'_, '_> {
         })
     }
 
-    /// Los bytes de un arreglo, que es el primer argumento.
-    pub(super) fn bytes(&mut self, array: ArrayRef) -> Result<Vec<u8>, String> {
+    /// Un arreglo con esos bytes.
+    pub(super) fn new_byte_array(&mut self, bytes: &[u8]) -> Answer {
+        if bytes.len() > MAXIMUM_ITEMS {
+            return Err(TOO_MUCH_MEMORY.to_owned());
+        }
+
+        let items = bytes.iter().map(|&byte| Packed::number(byte.into()));
+
+        Ok(Value::Array(self.heap.add_array(items.collect())))
+    }
+
+    /// Un argumento que tiene que ser un arreglo de bytes.
+    pub(super) fn bytes(&mut self, arguments: &[Packed], index: usize) -> Result<Vec<u8>, String> {
+        const EXPECTED: &str = "un arreglo con enteros de 0 a 255";
+
+        let Some(array) = arguments[index].as_array() else {
+            return Err(self.explain_kind(index, EXPECTED, arguments[index]));
+        };
         let array = self.heap.array(array);
         let bytes = read_bytes(array);
         let length = array.len();
@@ -271,8 +278,8 @@ impl Context<'_, '_> {
         self.count_work(length);
         bytes.map_err(|(place, item)| {
             self.explain(
-                0,
-                "un arreglo con enteros de 0 a 255",
+                index,
+                EXPECTED,
                 &format!("en la posición {place} hay {}", describe(item)),
             )
         })

@@ -1,6 +1,7 @@
 //! Las ayudas de `clrs.lib.std`.
 
 use super::{Entry, entry};
+use crate::values::Kind;
 
 pub(super) const ENTRIES: &[Entry] = &[
     entry("LeerArchivo", "Lee el contenido de un archivo."),
@@ -12,6 +13,31 @@ pub(super) const ENTRIES: &[Entry] = &[
         "Agrega contenido al final de un archivo. Si no existe, lo crea.",
     ),
     entry("EliminarArchivo", "Elimina un archivo."),
+    entry(
+        "SobrescribirArchivo",
+        "Sustituye todo el contenido de un archivo. Si no existe, lo crea.",
+    ),
+    entry(
+        "UltimaModificacion",
+        "Obtiene la fecha y la hora en que se cambió un archivo, como `\"2026-12-31 14:50:24\"`. Si no existe, devuelve NULO.",
+    )
+    .returning(&[Kind::Text, Kind::Null]),
+    entry(
+        "MoverArchivo",
+        "Cambia un archivo de lugar o de nombre. Si el destino ya existe, se produce un error.",
+    ),
+    entry(
+        "CopiarArchivo",
+        "Crea una copia de un archivo. Si el destino ya existe, se produce un error.",
+    ),
+    entry(
+        "LeerBytes",
+        "Obtiene los bytes de un archivo como un arreglo de números de 0 a 255. Si no existe, devuelve un arreglo vacío.",
+    ),
+    entry(
+        "EscribirBytes",
+        "Sustituye todo el contenido de un archivo por los bytes de un arreglo. Si no existe, lo crea.",
+    ),
     entry("Absoluto", "Obtiene el valor absoluto de un número."),
     entry("Minimo", "Obtiene el menor de dos números."),
     entry("Maximo", "Obtiene el mayor de dos números."),

@@ -19,6 +19,7 @@ use super::launch::Reports;
 use crate::results::Results;
 use crate::stage::{Stage, Unseen};
 use crate::style::Status;
+use crate::system::local_offset;
 
 /// Lo que va pasando con el programa.
 pub enum News {
@@ -178,6 +179,7 @@ impl Plan {
                 following: following.map(Following::shortened),
                 screen: Some(&screen),
                 today: windowing::today(),
+                local_offset,
                 ..Environment::new(&mut console)
             },
         );
@@ -213,6 +215,7 @@ impl Plan {
             control: self.control.as_deref(),
             screen: Some(&Unseen),
             today: windowing::today(),
+            local_offset,
             ..TestSettings::default()
         };
         let mut results = if self.in_terminal {

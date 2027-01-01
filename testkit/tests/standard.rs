@@ -2,7 +2,11 @@
 //! `docs/standard-library.md`.
 
 use std::fmt::Write;
-use std::io;
+use std::fs::{self, File};
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::time::{Duration, SystemTime};
+use std::{env, io, process};
 
 use clrs_vm::{Console, Environment};
 use clrsc::{CompileOptions, Sources, compile};
@@ -32,14 +36,78 @@ impl Console for Written {
     }
 }
 
+/// Una carpeta que se borra al terminar.
+struct Folder(PathBuf);
+
+impl Folder {
+    fn new() -> Self {
+        static NEXT: AtomicU32 = AtomicU32::new(0);
+
+        let number = NEXT.fetch_add(1, Ordering::Relaxed);
+        let path = env::temp_dir().join(format!("clrs-standard-{}-{number}", process::id()));
+
+        fs::create_dir(&path).unwrap();
+        Self(path)
+    }
+
+    fn write(&self, name: &str, content: impl AsRef<[u8]>) {
+        fs::write(self.0.join(name), content).unwrap();
+    }
+
+    /// Lo que tiene un archivo, si existe.
+    fn read(&self, name: &str) -> Option<String> {
+        fs::read_to_string(self.0.join(name)).ok()
+    }
+
+    /// Los nombres de lo que hay dentro.
+    fn names(&self) -> Vec<String> {
+        let mut names: Vec<_> = fs::read_dir(&self.0)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+            .collect();
+
+        names.sort();
+        names
+    }
+
+    /// Lo que escribe un programa que usa esta carpeta, a seis horas de la universal.
+    fn run(&self, source: &str) -> Result<String, String> {
+        run_with(source, |environment| {
+            environment.folder = Some(self.0.clone());
+            environment.local_offset = |_| -6 * 60 * 60;
+        })
+    }
+
+    /// Comprueba por qué se detiene cada instrucción.
+    #[track_caller]
+    fn assert_errors(&self, cases: &[(&str, &str)]) {
+        for (source, expected) in cases {
+            assert_eq!(self.run(source), Err((*expected).to_owned()), "{source}");
+        }
+    }
+}
+
+impl Drop for Folder {
+    fn drop(&mut self) {
+        // Si no se puede, el sistema la limpia.
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
 /// Lo que escribe un programa, o el error con el que se detiene.
 fn run(source: &str) -> Result<String, String> {
+    run_with(source, |_| {})
+}
+
+fn run_with(source: &str, prepare: impl FnOnce(&mut Environment<'_>)) -> Result<String, String> {
     let source = format!("incluir \"clrs.lib.std\"\n{source}\n");
     let program = compile("/p/a.clrs", &source, &NoFiles, CompileOptions::default())
         .unwrap_or_else(|failure| panic!("no compila: {failure:?}\n{source}"));
     let mut written = Written::default();
+    let mut environment = Environment::new(&mut written);
 
-    clrs_vm::run(&program, Environment::new(&mut written)).map_err(|error| error.message)?;
+    prepare(&mut environment);
+    clrs_vm::run(&program, environment).map_err(|error| error.message)?;
     Ok(written.0)
 }
 
@@ -426,6 +494,410 @@ fn a_number_is_written_with_its_decimals() {
             "El argumento «decimales» de «Formatear» debe ser un entero de 0 a 100, y es 101.",
         ),
     ]);
+}
+
+#[test]
+fn a_file_is_replaced_by_a_text() {
+    let folder = Folder::new();
+
+    for source in [
+        "SobrescribirArchivo(\"a.txt\", \"uno\\n\")",
+        "SobrescribirArchivo(\"a.txt\", \"año \" + 1)",
+    ] {
+        assert_eq!(folder.run(source), Ok(String::new()));
+    }
+    assert_eq!(folder.read("a.txt").unwrap(), "año 1");
+
+    // Cualquier valor se guarda como se ve, y se puede partir de lo que ya tiene.
+    folder
+        .run("SobrescribirArchivo(\"b.txt\", [1, \"dos\", NULO])")
+        .unwrap();
+    assert_eq!(folder.read("b.txt").unwrap(), "[1, \"dos\", NULO]");
+    folder
+        .run("SobrescribirArchivo(\"a.txt\", LeerArchivo(\"a.txt\") + \"!\")")
+        .unwrap();
+    assert_eq!(folder.read("a.txt").unwrap(), "año 1!");
+
+    folder.assert_errors(&[
+        (
+            "SobrescribirArchivo(1, \"x\")",
+            "«SobrescribirArchivo» necesita una cadena, y recibió un número.",
+        ),
+        (
+            "SobrescribirArchivo(\".\", \"x\")",
+            "«.» es una carpeta, no un archivo.",
+        ),
+        (
+            "SobrescribirArchivo(\"no/a.txt\", \"x\")",
+            "No existe la carpeta de «no/a.txt».",
+        ),
+        (
+            "SobrescribirArchivo(\"\", \"x\")",
+            "No existe la carpeta de «».",
+        ),
+        (
+            "SobrescribirArchivo(\"a\" + CaracterDeCodigo(0), \"x\")",
+            "«a\0» no puede ser el nombre de un archivo.",
+        ),
+    ]);
+
+    let long = "x".repeat(300);
+
+    assert_eq!(
+        folder.run(&format!("SobrescribirArchivo(\"{long}\", 1)")),
+        Err(format!("«{long}» no puede ser el nombre de un archivo."))
+    );
+}
+
+#[test]
+fn a_file_has_its_bytes() {
+    let folder = Folder::new();
+
+    folder.write("a.bin", [0, 127, 128, 255]);
+    assert_eq!(
+        folder.run("escribir LeerBytes(\"a.bin\"), LeerBytes(\"no\"), LeerBytes(\"\")"),
+        Ok("[0, 127, 128, 255] [] []\n".to_owned())
+    );
+    folder
+        .run("EscribirBytes(\"b.bin\", CodificarUTF8(\"¡Sí!\"))")
+        .unwrap();
+    assert_eq!(folder.read("b.bin").unwrap(), "¡Sí!");
+    folder.run("EscribirBytes(\"b.bin\", [])").unwrap();
+    assert_eq!(folder.read("b.bin").unwrap(), "");
+
+    // Si algo no es un byte, el archivo queda como estaba.
+    folder.write("a.bin", "como estaba");
+    for (bytes, found) in [
+        ("[1, 256]", "en la posición 1 hay 256"),
+        ("[-1]", "en la posición 0 hay -1"),
+        ("[1, 2, 2.5]", "en la posición 2 hay 2.5"),
+        ("[1, \"2\"]", "en la posición 1 hay una cadena"),
+        ("\"hola\"", "es una cadena"),
+        ("7", "es 7"),
+    ] {
+        assert_eq!(
+            folder.run(&format!("EscribirBytes(\"a.bin\", {bytes})")),
+            Err(format!(
+                "El argumento «bytes» de «EscribirBytes» debe ser un arreglo con enteros de 0 a 255, y {found}."
+            ))
+        );
+    }
+    assert_eq!(folder.read("a.bin").unwrap(), "como estaba");
+    folder.assert_errors(&[
+        (
+            "escribir LeerBytes(\".\")",
+            "«.» es una carpeta, no un archivo.",
+        ),
+        (
+            "EscribirBytes(\"no/a\", [1])",
+            "No existe la carpeta de «no/a».",
+        ),
+    ]);
+}
+
+#[test]
+fn a_file_is_moved_without_replacing_another() {
+    let folder = Folder::new();
+
+    fs::create_dir(folder.0.join("sub")).unwrap();
+    folder.write("a.txt", "a");
+    folder.write("b.txt", "b");
+    folder.assert_errors(&[
+        (
+            "MoverArchivo(\"a.txt\", \"b.txt\")",
+            "Ya existe «b.txt». Bórralo antes con «EliminarArchivo» o elige otro nombre.",
+        ),
+        (
+            "MoverArchivo(\"a.txt\", \"sub\")",
+            "«sub» es una carpeta. Escribe también el nombre del archivo nuevo.",
+        ),
+        (
+            "MoverArchivo(\"a.txt\", \"sub/\")",
+            "«sub/» es una carpeta. Escribe también el nombre del archivo nuevo.",
+        ),
+        (
+            "MoverArchivo(\"a.txt\", \"no/\")",
+            "No existe la carpeta de «no/».",
+        ),
+        (
+            "MoverArchivo(\"a.txt\", \"no/a.txt\")",
+            "No existe la carpeta de «no/a.txt».",
+        ),
+        (
+            "MoverArchivo(\"a.txt\", \"b.txt/a.txt\")",
+            "No existe la carpeta de «b.txt/a.txt».",
+        ),
+        (
+            "MoverArchivo(\"a.txt\", \"\")",
+            "No existe la carpeta de «».",
+        ),
+        (
+            "MoverArchivo(\"no.txt\", \"c.txt\")",
+            "No existe el archivo «no.txt».",
+        ),
+        ("MoverArchivo(\"\", \"c.txt\")", "No existe el archivo «»."),
+        (
+            "MoverArchivo(\"sub\", \"c.txt\")",
+            "«sub» es una carpeta, no un archivo.",
+        ),
+        (
+            "MoverArchivo(NULO, \"c.txt\")",
+            "«MoverArchivo» necesita una cadena, y recibió NULO.",
+        ),
+        (
+            "MoverArchivo(\"a.txt\", 5)",
+            "El argumento «destino» de «MoverArchivo» debe ser una cadena, y es 5.",
+        ),
+    ]);
+    assert_eq!(folder.names(), ["a.txt", "b.txt", "sub"]);
+
+    folder
+        .run("MoverArchivo(\"a.txt\", \"sub/c.txt\")")
+        .unwrap();
+    assert_eq!(folder.names(), ["b.txt", "sub"]);
+    assert_eq!(folder.read("sub/c.txt").unwrap(), "a");
+
+    // Al mismo sitio, sólo puede cambiar cómo se escribe su nombre.
+    folder.run("MoverArchivo(\"b.txt\", \"./b.txt\")").unwrap();
+    folder.run("MoverArchivo(\"b.txt\", \"B.txt\")").unwrap();
+    assert_eq!(folder.names(), ["B.txt", "sub"]);
+    assert_eq!(folder.read("B.txt").unwrap(), "b");
+}
+
+#[test]
+fn a_file_is_copied_without_replacing_another() {
+    let folder = Folder::new();
+    let content: Vec<_> = (0..300_000_u32).flat_map(u32::to_le_bytes).collect();
+
+    folder.write("a.bin", &content);
+    folder.run("CopiarArchivo(\"a.bin\", \"b.bin\")").unwrap();
+    assert_eq!(fs::read(folder.0.join("a.bin")).unwrap(), content);
+    assert_eq!(fs::read(folder.0.join("b.bin")).unwrap(), content);
+
+    folder.assert_errors(&[
+        (
+            "CopiarArchivo(\"a.bin\", \"b.bin\")",
+            "Ya existe «b.bin». Bórralo antes con «EliminarArchivo» o elige otro nombre.",
+        ),
+        (
+            "CopiarArchivo(\"a.bin\", \"./a.bin\")",
+            "«./a.bin» es el mismo archivo que «a.bin». Elige otro nombre para la copia.",
+        ),
+        (
+            "CopiarArchivo(\"a.bin\", \".\")",
+            "«.» es una carpeta. Escribe también el nombre del archivo nuevo.",
+        ),
+        (
+            "CopiarArchivo(\"a.bin\", \"no/a.bin\")",
+            "No existe la carpeta de «no/a.bin».",
+        ),
+        (
+            "CopiarArchivo(\"a.bin\", \"a.bin/b\")",
+            "No existe la carpeta de «a.bin/b».",
+        ),
+        (
+            "CopiarArchivo(\"a.bin\", \"a\" + CaracterDeCodigo(0))",
+            "«a\0» no puede ser el nombre de un archivo.",
+        ),
+        ("CopiarArchivo(\"no\", \"c\")", "No existe el archivo «no»."),
+        (
+            "CopiarArchivo(\".\", \"c\")",
+            "«.» es una carpeta, no un archivo.",
+        ),
+    ]);
+    assert_eq!(folder.names(), ["a.bin", "b.bin"]);
+}
+
+#[test]
+fn a_copy_is_as_new_and_keeps_the_permissions() {
+    let folder = Folder::new();
+    let old = SystemTime::UNIX_EPOCH + Duration::from_secs(951_827_696);
+
+    folder.write("a.txt", "a");
+
+    let file = File::options()
+        .write(true)
+        .open(folder.0.join("a.txt"))
+        .unwrap();
+    let mut permissions = file.metadata().unwrap().permissions();
+
+    file.set_modified(old).unwrap();
+    permissions.set_readonly(true);
+    file.set_permissions(permissions).unwrap();
+    drop(file);
+
+    folder.run("CopiarArchivo(\"a.txt\", \"b.txt\")").unwrap();
+    folder.run("MoverArchivo(\"a.txt\", \"c.txt\")").unwrap();
+
+    let [copy, moved] = ["b.txt", "c.txt"].map(|name| fs::metadata(folder.0.join(name)).unwrap());
+
+    assert!(copy.permissions().readonly() && moved.permissions().readonly());
+    assert!(copy.modified().unwrap() > old + Duration::from_hours(1));
+    assert_eq!(moved.modified().unwrap(), old);
+
+    // Así se puede borrar la carpeta.
+    for name in ["b.txt", "c.txt"] {
+        folder.run(&format!("EliminarArchivo(\"{name}\")")).unwrap();
+    }
+    assert!(folder.names().is_empty());
+}
+
+#[test]
+fn a_file_says_when_it_was_changed() {
+    let folder = Folder::new();
+
+    folder.write("a.txt", "a");
+    for (seconds, expected) in [
+        (951_827_696, "2000-02-29 06:34:56"),
+        // Con seis horas menos, todavía es el año anterior.
+        (1_767_240_000, "2025-12-31 22:00:00"),
+    ] {
+        File::options()
+            .write(true)
+            .open(folder.0.join("a.txt"))
+            .unwrap()
+            .set_modified(SystemTime::UNIX_EPOCH + Duration::from_millis(seconds * 1000 + 900))
+            .unwrap();
+        assert_eq!(
+            folder.run("escribir UltimaModificacion(\"a.txt\")"),
+            Ok(format!("{expected}\n"))
+        );
+    }
+    assert_eq!(
+        folder.run(
+            "escribir UltimaModificacion(\"no\"), UltimaModificacion(\"\"), UltimaModificacion(\"a.txt/b\")"
+        ),
+        Ok("NULO NULO NULO\n".to_owned())
+    );
+    // Lo que no está da lo mismo en todas, también si la ruta pasa por un archivo.
+    assert_eq!(
+        folder.run(
+            "r = \"a.txt/b\"\nEliminarArchivo(r)\nescribir [LeerArchivo(r)], LeerBytes(r), PesoArchivo(r), ExisteArchivo(r)"
+        ),
+        Ok("[\"\"] [] 0 FALSO\n".to_owned())
+    );
+    folder.assert_errors(&[(
+        "escribir UltimaModificacion(\".\")",
+        "«.» es una carpeta, no un archivo.",
+    )]);
+}
+
+/// Un enlace se puede borrar sin perder lo que enseña, pero no es un sitio libre.
+#[cfg(unix)]
+#[test]
+fn a_link_is_another_file() {
+    use std::os::unix::fs::{PermissionsExt, symlink};
+
+    let folder = Folder::new();
+    let link = |name: &str| folder.0.join(name);
+
+    folder.write("a.txt", "a");
+    symlink("a.txt", link("same")).unwrap();
+    symlink("no", link("broken")).unwrap();
+    for name in ["same", "broken"] {
+        for function in ["MoverArchivo", "CopiarArchivo"] {
+            assert_eq!(
+                folder.run(&format!("{function}(\"a.txt\", \"{name}\")")),
+                Err(format!(
+                    "Ya existe «{name}». Bórralo antes con «EliminarArchivo» o elige otro nombre."
+                ))
+            );
+        }
+    }
+    folder.assert_errors(&[(
+        "MoverArchivo(\"same\", \"a.txt\")",
+        "Ya existe «a.txt». Bórralo antes con «EliminarArchivo» o elige otro nombre.",
+    )]);
+    assert_eq!(folder.read("a.txt").unwrap(), "a");
+
+    // Una copia se puede ejecutar si el original se podía.
+    fs::set_permissions(link("a.txt"), fs::Permissions::from_mode(0o750)).unwrap();
+    folder.run("CopiarArchivo(\"a.txt\", \"b.txt\")").unwrap();
+    assert_eq!(
+        fs::metadata(link("b.txt")).unwrap().permissions().mode() & 0o777,
+        0o750
+    );
+}
+
+/// En Linux, `/dev/shm` está en la memoria: no es el disco de los archivos temporales.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_file_is_moved_to_another_disk() {
+    let folder = Folder::new();
+    let memory = PathBuf::from(format!("/dev/shm/clrs-standard-{}", process::id()));
+
+    if fs::create_dir(&memory).is_err() {
+        return;
+    }
+
+    let far = Folder(memory);
+    let path = far.0.join("a.txt");
+
+    folder.write("a.txt", "a");
+    folder
+        .run(&format!("MoverArchivo(\"a.txt\", \"{}\")", path.display()))
+        .unwrap();
+    assert!(folder.names().is_empty());
+    assert_eq!(far.read("a.txt").unwrap(), "a");
+}
+
+/// Windows reserva algunos nombres para los aparatos. Un archivo que se moviera a uno se perdería.
+#[cfg(windows)]
+#[test]
+fn a_device_is_not_a_file() {
+    let folder = Folder::new();
+
+    folder.write("a.txt", "a");
+
+    let origin = folder.0.join("a.txt");
+    let origin = origin.to_str().unwrap().replace('\\', "/");
+
+    for function in ["MoverArchivo", "CopiarArchivo"] {
+        for device in ["NUL", "nul", "CON", "COM1", "//./NUL"] {
+            assert_eq!(
+                run(&format!("{function}(\"{origin}\", \"{device}\")")),
+                Err(format!("«{device}» no puede ser el nombre de un archivo."))
+            );
+        }
+        // Dentro de una carpeta depende de la versión de Windows, pero el archivo no se pierde.
+        let _ = folder.run(&format!("{function}(\"a.txt\", \"NUL\")"));
+        assert!(!folder.names().is_empty(), "{function}");
+        folder.write("a.txt", "a");
+    }
+}
+
+/// En Windows, un programa puede impedir que otros usen un archivo.
+#[cfg(windows)]
+#[test]
+fn a_file_in_use_says_so() {
+    use std::os::windows::fs::OpenOptionsExt;
+
+    let folder = Folder::new();
+
+    folder.write("a.txt", "a");
+
+    let in_use = File::options()
+        .read(true)
+        .share_mode(0)
+        .open(folder.0.join("a.txt"))
+        .unwrap();
+
+    for source in [
+        "MoverArchivo(\"a.txt\", \"b.txt\")",
+        "CopiarArchivo(\"a.txt\", \"b.txt\")",
+        "SobrescribirArchivo(\"a.txt\", \"b\")",
+        "EscribirBytes(\"a.txt\", [1])",
+        "escribir LeerBytes(\"a.txt\")",
+    ] {
+        assert_eq!(
+            folder.run(source),
+            Err("Otro programa está usando «a.txt».".to_owned()),
+            "{source}"
+        );
+    }
+    drop(in_use);
+    assert_eq!(folder.names(), ["a.txt"]);
+    assert_eq!(folder.read("a.txt").unwrap(), "a");
 }
 
 #[test]

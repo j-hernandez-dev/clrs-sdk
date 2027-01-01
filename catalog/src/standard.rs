@@ -15,13 +15,19 @@ pub const APPEND: &str = "Agregar";
 pub const INSERT: &str = "Insertar";
 
 /// Las que cambian un arreglo o el disco, dan algo distinto cada vez o detienen el programa.
-pub(crate) const WITH_EFFECTS: [&str; 13] = [
+pub(crate) const WITH_EFFECTS: [&str; 19] = [
     "LeerArchivo",
     "ExisteArchivo",
     "PesoArchivo",
     "CrearArchivo",
     "AnexarTexto",
     "EliminarArchivo",
+    "SobrescribirArchivo",
+    "UltimaModificacion",
+    "MoverArchivo",
+    "CopiarArchivo",
+    "LeerBytes",
+    "EscribirBytes",
     "Aleatorio",
     "Agregar",
     "Eliminar",
@@ -43,6 +49,32 @@ pub(crate) const FUNCTIONS: &[Function] = &[
     )
     .waiting(),
     function("EliminarArchivo", &[any("ruta")], Returns::Nothing).waiting(),
+    function(
+        "SobrescribirArchivo",
+        &[any("ruta"), any("contenido")],
+        Returns::Nothing,
+    )
+    .waiting(),
+    function("UltimaModificacion", &[any("ruta")], Returns::Unknown).waiting(),
+    function(
+        "MoverArchivo",
+        &[any("origen"), any("destino")],
+        Returns::Nothing,
+    )
+    .waiting(),
+    function(
+        "CopiarArchivo",
+        &[any("origen"), any("destino")],
+        Returns::Nothing,
+    )
+    .waiting(),
+    function("LeerBytes", &[any("ruta")], Returns::Array).waiting(),
+    function(
+        "EscribirBytes",
+        &[any("ruta"), any("bytes")],
+        Returns::Nothing,
+    )
+    .waiting(),
     function("Absoluto", &[any("numero")], Returns::Number),
     function("Minimo", &[any("a"), any("b")], Returns::Number),
     function("Maximo", &[any("a"), any("b")], Returns::Number),

@@ -38,7 +38,7 @@ pub use following::{
     ShownFrame, ShownMemory, ShownState, ShownVariable, StepKind, Stop, StopReason, TEST_STEPS,
     TraceEvent, TraceStep,
 };
-pub use machine::{Environment, run};
+pub use machine::{Environment, LocalOffset, run};
 pub use testing::{
     PointCount, SelectedTest, TestCase, TestEvent, TestResult, TestRun, TestSettings, TestStatus,
     TestSteps, run_tests,

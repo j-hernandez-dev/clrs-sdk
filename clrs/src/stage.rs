@@ -12,6 +12,7 @@ use clrs_vm::{Environment, ErrorKind, Following};
 use windowing::SystemScreen;
 
 use crate::style::{Status, Style};
+use crate::system::local_offset;
 use crate::terminal::{Output, Terminal};
 
 /// Donde nadie mira: el programa cree que sus ventanas se ven. Así no aparecen y desaparecen al probarlo.
@@ -80,6 +81,7 @@ impl Stage {
                 following: following.map(Following::shortened),
                 screen: Some(&screen),
                 today: windowing::today(),
+                local_offset,
                 ..Environment::new(&mut terminal)
             },
         );

@@ -12,7 +12,7 @@ numeros = [5, 2, 8, 3]
 escribir Ordenar(Filtrar(numeros, EsPar))  // [2, 8]
 ```
 
-> **En desarrollo.** Las funciones marcadas con † todavía no se pueden usar: llegan en los [bloques 28 a 32 del
+> **En desarrollo.** Las funciones marcadas con † todavía no se pueden usar: llegan en los [bloques 29 a 32 del
 > plan](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/plan-4.0.md#los-bloques-24-a-34-la-biblioteca-estándar), y cada uno
 > quita aquí las marcas de las suyas.
 
@@ -32,8 +32,8 @@ escribir Ordenar(Filtrar(numeros, EsPar))  // [2, 8]
 ## 2. Reglas para todas
 
 - **Argumentos.** Se dan todos. Si el primero no es de la clase que la función necesita, el error dice cuál esperaba y cuál recibió. De
-  los demás se comprueban las cantidades, las funciones y las condiciones. Las de matemáticas convierten lo que reciben, como `ANumero`, y donde
-  se pide un texto para buscar o reemplazar, otro valor cuenta como lo muestra `escribir`.
+  los demás se comprueban las cantidades, las rutas, las funciones y las condiciones. Las de matemáticas convierten lo que reciben, como
+  `ANumero`, y donde se pide un texto para buscar o reemplazar, otro valor cuenta como lo muestra `escribir`.
 - **Cantidades y anchos.** Son enteros desde cero. Con otro número hay un error; no se redondea.
 - **Posiciones.** Empiezan en cero. Las que buscan dan `-1` si no encuentran nada. En `Eliminar`, `Insertar` y `Subcadena`, una negativa
   cuenta desde el final y una que se pasa se queda en el borde.
@@ -156,21 +156,22 @@ programa. El texto se guarda en UTF-8.
 | --- | --- | --- |
 | `LeerArchivo(ruta)` | Todo su texto. Si no existe, `""` | Lo que mida el archivo |
 | `AnexarTexto(ruta, contenido)` | Añade al final. Si no existe, lo crea | Longitud del contenido |
-| `SobrescribirArchivo(ruta, contenido)` † | Sustituye todo lo que tenía. Si no existe, lo crea | Longitud del contenido |
+| `SobrescribirArchivo(ruta, contenido)` | Sustituye todo lo que tenía. Si no existe, lo crea | Longitud del contenido |
 | `CrearArchivo(ruta)` | Lo crea vacío. Si existe, lo vacía | 1 |
 | `EliminarArchivo(ruta)` | Lo borra. Si no existe, no hace nada | 1 |
 | `ExisteArchivo(ruta)` | Si existe y es un archivo, no una carpeta | 1 |
 | `PesoArchivo(ruta)` | Cuántos bytes ocupa. Si no existe, `0` | 1 |
-| `UltimaModificacion(ruta)` † | Cuándo se cambió, como `"2026-12-31 14:50:24"`. Si no existe, `NULO` | 1 |
-| `MoverArchivo(origen, destino)` † | Lo cambia de lugar o de nombre | Lo que mida el archivo |
-| `CopiarArchivo(origen, destino)` † | Crea otro igual | Lo que mida el archivo |
-| `LeerBytes(ruta)` † | Un arreglo con sus bytes, de `0` a `255`. Si no existe, `[]` | Lo que mida el archivo |
-| `EscribirBytes(ruta, bytes)` † | Sustituye todo lo que tenía por esos bytes. Si no existe, lo crea | Longitud del arreglo |
+| `UltimaModificacion(ruta)` | Cuándo se cambió, como `"2026-12-31 14:50:24"`. Si no existe, `NULO` | 1 |
+| `MoverArchivo(origen, destino)` | Lo cambia de lugar o de nombre | Lo que mida el archivo |
+| `CopiarArchivo(origen, destino)` | Crea otro igual | Lo que mida el archivo |
+| `LeerBytes(ruta)` | Un arreglo con sus bytes, de `0` a `255`. Si no existe, `[]` | Lo que mida el archivo |
+| `EscribirBytes(ruta, bytes)` | Sustituye todo lo que tenía por esos bytes. Si no existe, lo crea | Longitud del arreglo |
 
 - **`contenido`** puede ser cualquier valor: se guarda como lo muestra `escribir`. El salto de línea se pone aparte, con `"\n"`.
 - **`MoverArchivo` y `CopiarArchivo`** fallan si el origen no existe, si es una carpeta o si el destino ya existe:
   `Ya existe «copia.txt». Bórralo antes con «EliminarArchivo» o elige otro nombre.` El destino es la ruta del archivo nuevo, no la de una
-  carpeta.
+  carpeta. `MoverArchivo` también sirve para cambiar sólo las mayúsculas de un nombre, y para llevar el archivo a otro disco.
+- **La hora de una copia** es la del momento en que se hizo. Un archivo que se mueve conserva la suya. Los dos conservan los permisos.
 - **`UltimaModificacion`** usa la hora del equipo. Dos fechas se comparan con `<`, y sus partes se sacan con `Dividir`.
 - **`EscribirBytes`** revisa todo el arreglo antes de tocar el archivo. Si algo no es un entero de `0` a `255`, el error dice su posición y el
   archivo queda como estaba.

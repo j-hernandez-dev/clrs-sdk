@@ -34,6 +34,12 @@ pub fn join_console() -> bool {
     own::join_console()
 }
 
+/// Cuántos segundos se adelanta la hora del equipo a la universal en un momento: depende de si entonces era horario de verano.
+/// El momento son los segundos desde que empezó 1970. Si el sistema no lo sabe, ninguno.
+pub fn local_offset(seconds: i64) -> i64 {
+    own::local_offset(seconds).unwrap_or(0)
+}
+
 /// Hace lo que se pidió. Dice si había algo que hacer.
 fn interrupt() -> bool {
     HANDLER.get().is_some_and(|handler| {
@@ -44,12 +50,22 @@ fn interrupt() -> bool {
 
 #[cfg(windows)]
 mod own {
+    use windows::Win32::Foundation::{FILETIME, SYSTEMTIME};
     use windows::Win32::System::Console::{
         ATTACH_PARENT_PROCESS, AttachConsole, CONSOLE_MODE, ENABLE_VIRTUAL_TERMINAL_PROCESSING,
         GetConsoleMode, GetStdHandle, STD_ERROR_HANDLE, STD_HANDLE, STD_OUTPUT_HANDLE,
         SetConsoleCtrlHandler, SetConsoleMode,
     };
+    use windows::Win32::System::Time::{
+        FileTimeToSystemTime, SystemTimeToFileTime, SystemTimeToTzSpecificLocalTimeEx,
+    };
     use windows::core::BOOL;
+
+    /// Las partes de un segundo en que Windows cuenta el tiempo.
+    const TICKS: i64 = 10_000_000;
+
+    /// Los segundos desde que empezó 1601, que es desde donde cuenta, hasta que empezó 1970.
+    const BEFORE_1970: i64 = 11_644_473_600;
 
     unsafe extern "system" fn handle(_: u32) -> BOOL {
         // Si no había nada que hacer, Windows termina el programa.
@@ -80,6 +96,28 @@ mod own {
             })
     }
 
+    pub fn local_offset(seconds: i64) -> Option<i64> {
+        let moment = u64::try_from(seconds.checked_add(BEFORE_1970)?.checked_mul(TICKS)?).ok()?;
+        let moment = FILETIME {
+            dwLowDateTime: u32::try_from(moment & u64::from(u32::MAX)).ok()?,
+            dwHighDateTime: u32::try_from(moment >> 32).ok()?,
+        };
+        let (mut universal, mut local) = (SYSTEMTIME::default(), SYSTEMTIME::default());
+        let mut shown = FILETIME::default();
+
+        // SAFETY: todos los datos existen mientras duran las llamadas, que sólo calculan. Sin una zona, usan la del equipo.
+        unsafe {
+            FileTimeToSystemTime(&raw const moment, &raw mut universal).ok()?;
+            SystemTimeToTzSpecificLocalTimeEx(None, &raw const universal, &raw mut local).ok()?;
+            SystemTimeToFileTime(&raw const local, &raw mut shown).ok()?;
+        }
+
+        let ticks =
+            |time: FILETIME| i64::from(time.dwHighDateTime) << 32 | i64::from(time.dwLowDateTime);
+
+        Some((ticks(shown) - ticks(moment)) / TICKS)
+    }
+
     pub fn join_console() -> bool {
         has_handle(STD_ERROR_HANDLE)
             // SAFETY: sólo se une a una consola que ya existe.
@@ -93,6 +131,25 @@ mod own {
     }
 }
 
+#[cfg(test)]
+mod tests {
+    use super::local_offset;
+
+    #[test]
+    fn local_time_is_near_the_universal() {
+        // En 1970, en 2026 y en 2100. Hay sitios que se adelantan 14 horas, y otros que se atrasan 12.
+        for moment in [0, 1_798_728_624, 4_107_542_400] {
+            let offset = local_offset(moment);
+
+            assert!((-12 * 3600..=14 * 3600).contains(&offset), "{offset}");
+            assert_eq!(offset % 60, 0, "{offset}");
+        }
+        // Lo que el sistema no puede saber no es un error.
+        assert_eq!(local_offset(i64::MAX), 0);
+        assert_eq!(local_offset(i64::MIN), 0);
+    }
+}
+
 #[cfg(not(windows))]
 mod own {
     use std::mem::MaybeUninit;
@@ -101,6 +158,17 @@ mod own {
 
     /// Las que llegan al pulsar `Ctrl` + `C`, al pedir que termine y al cerrar la terminal.
     const SIGNALS: [i32; 3] = [libc::SIGINT, libc::SIGTERM, libc::SIGHUP];
+
+    pub fn local_offset(seconds: i64) -> Option<i64> {
+        let mut local = MaybeUninit::<libc::tm>::uninit();
+
+        // SAFETY: los dos datos existen mientras dura la llamada, que sólo calcula. Si da algo, llenó el segundo.
+        unsafe {
+            let is_known = !libc::localtime_r(&raw const seconds, local.as_mut_ptr()).is_null();
+
+            is_known.then(|| local.assume_init().tm_gmtoff)
+        }
+    }
 
     pub fn watch_interrupts() {
         let mut signals = MaybeUninit::uninit();

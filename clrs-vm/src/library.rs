@@ -8,6 +8,7 @@ mod files;
 pub(crate) mod gui;
 mod kinds;
 mod memory;
+mod moment;
 mod numbers;
 mod order;
 mod random;
@@ -20,6 +21,7 @@ use catalog::values::{Kind, explain_argument_kind};
 
 use crate::convert::{TOO_LONG, add, plain_text, to_number};
 use crate::heap::Heap;
+use crate::machine::LocalOffset;
 use crate::show::value_text;
 use crate::testing::{self, Testing};
 use crate::text::Units;
@@ -62,13 +64,15 @@ pub(crate) struct Outside {
     /// La carpeta donde están sus archivos. Nada, si es la del proceso.
     folder: Option<PathBuf>,
     random: Random,
+    local_offset: LocalOffset,
 }
 
 impl Outside {
-    pub fn new(folder: Option<PathBuf>, seed: Option<u32>) -> Self {
+    pub fn new(folder: Option<PathBuf>, seed: Option<u32>, local_offset: LocalOffset) -> Self {
         Self {
             folder,
             random: Random::new(seed),
+            local_offset,
         }
     }
 }
@@ -106,13 +110,19 @@ pub(crate) const fn native(
 }
 
 /// Las funciones de `clrs.lib.std`, en el orden del catálogo.
-static STANDARD: [Native; 84] = [
+static STANDARD: [Native; 90] = [
     native("LeerArchivo", TEXT, files::read),
     native("ExisteArchivo", TEXT, files::exists),
     native("PesoArchivo", TEXT, files::size),
     native("CrearArchivo", TEXT, files::create),
     native("AnexarTexto", TEXT, files::append),
     native("EliminarArchivo", TEXT, files::delete),
+    native("SobrescribirArchivo", TEXT, files::overwrite),
+    native("UltimaModificacion", TEXT, files::modified),
+    native("MoverArchivo", TEXT, files::relocate),
+    native("CopiarArchivo", TEXT, files::copy),
+    native("LeerBytes", TEXT, files::read_bytes),
+    native("EscribirBytes", TEXT, files::write_bytes),
     math!("Absoluto", f64::abs),
     native("Minimo", &[], numbers::minimum).with_quick(|_, arguments| {
         numbers::both(arguments).map(|(left, right)| numbers::least(left, right).into())
