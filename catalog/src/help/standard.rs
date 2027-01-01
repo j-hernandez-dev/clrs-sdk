@@ -4,15 +4,15 @@ use super::{Entry, entry};
 use crate::values::Kind;
 
 pub(super) const ENTRIES: &[Entry] = &[
-    entry("LeerArchivo", "Lee el contenido de un archivo."),
+    entry("LeerArchivo", "Lee todo el texto de un archivo. Si no existe, devuelve una cadena vacía."),
     entry("ExisteArchivo", "Determina si un archivo existe."),
-    entry("PesoArchivo", "Obtiene el tamaño de un archivo en bytes."),
-    entry("CrearArchivo", "Crea un archivo vacío."),
+    entry("PesoArchivo", "Obtiene el tamaño de un archivo en bytes. Si no existe, devuelve 0."),
+    entry("CrearArchivo", "Crea un archivo vacío. Si ya existe, borra lo que tenía."),
     entry(
         "AnexarTexto",
         "Agrega contenido al final de un archivo. Si no existe, lo crea.",
     ),
-    entry("EliminarArchivo", "Elimina un archivo."),
+    entry("EliminarArchivo", "Elimina un archivo. Si no existe, no hace nada."),
     entry(
         "SobrescribirArchivo",
         "Sustituye todo el contenido de un archivo. Si no existe, lo crea.",
@@ -41,7 +41,7 @@ pub(super) const ENTRIES: &[Entry] = &[
     entry("Absoluto", "Obtiene el valor absoluto de un número."),
     entry("Minimo", "Obtiene el menor de dos números."),
     entry("Maximo", "Obtiene el mayor de dos números."),
-    entry("Redondear", "Redondea un número al entero más cercano."),
+    entry("Redondear", "Redondea un número al entero más cercano. Justo en medio, sube: `Redondear(2.5)` es 3."),
     entry("Piso", "Obtiene el entero inferior de un número."),
     entry("Techo", "Obtiene el entero superior de un número."),
     entry("Truncar", "Quita los decimales de un número."),
@@ -80,13 +80,13 @@ pub(super) const ENTRIES: &[Entry] = &[
     entry("AGrados", "Convierte radianes a grados."),
     entry("PI", "Obtiene el valor de π."),
     entry("E", "Obtiene el número de Euler."),
-    entry("Aleatorio", "Genera un número aleatorio entre dos límites."),
+    entry("Aleatorio", "Genera un número aleatorio con decimales, desde el mínimo y sin llegar al máximo. Para un dado: `Piso(Aleatorio(1, 7))`."),
     entry(
         "Longitud",
         "Obtiene la longitud de una cadena o un arreglo.",
     ),
-    entry("CaracterEn", "Obtiene el carácter ubicado en una posición."),
-    entry("Subcadena", "Obtiene una subcadena dentro de un rango."),
+    entry("CaracterEn", "Obtiene el carácter ubicado en una posición. Si no hay ninguno, devuelve una cadena vacía."),
+    entry("Subcadena", "Obtiene la parte de una cadena que va desde `inicio` y no llega a `fin`. Con un arreglo, da otro arreglo."),
     entry("AMayusculas", "Convierte una cadena a mayúsculas."),
     entry("AMinusculas", "Convierte una cadena a minúsculas."),
     entry("Recortar", "Elimina los espacios al inicio y al final."),
@@ -97,7 +97,7 @@ pub(super) const ENTRIES: &[Entry] = &[
         "ReemplazarPrimero",
         "Reemplaza sólo la primera aparición de un texto.",
     ),
-    entry("Dividir", "Divide una cadena utilizando un separador."),
+    entry("Dividir", "Divide una cadena utilizando un separador. Con `\"\"`, da sus caracteres."),
     entry(
         "Lineas",
         "Obtiene las líneas de una cadena. También separa las de un archivo de Windows.",
@@ -123,7 +123,7 @@ pub(super) const ENTRIES: &[Entry] = &[
         "EsCadenaNumerica",
         "Determina si una cadena representa un número.",
     ),
-    entry("EsVacia", "Determina si una cadena está vacía."),
+    entry("EsVacia", "Determina si una cadena no tiene caracteres, o un arreglo, elementos."),
     entry(
         "EmpiezaCon",
         "Determina si una cadena comienza con otro texto.",
@@ -133,14 +133,11 @@ pub(super) const ENTRIES: &[Entry] = &[
         "Determina si una cadena termina con otro texto.",
     ),
     entry("Agregar", "Agrega un elemento al final de un arreglo."),
-    entry("Eliminar", "Elimina el elemento ubicado en un índice."),
-    entry("Insertar", "Inserta un elemento en un índice determinado."),
-    entry(
-        "IndiceDe",
-        "Obtiene el índice de un elemento en un arreglo.",
-    ),
-    entry("Contiene", "Determina si un arreglo contiene un elemento."),
-    entry("Ordenar", "Ordena un arreglo de forma ascendente."),
+    entry("Eliminar", "Elimina el elemento ubicado en un índice. Uno negativo cuenta desde el final."),
+    entry("Insertar", "Inserta un elemento en un índice y mueve los siguientes. Uno negativo cuenta desde el final."),
+    entry("IndiceDe", "Obtiene el índice donde un elemento está por primera vez, o un texto dentro de otro. Si no está, devuelve -1."),
+    entry("Contiene", "Determina si un arreglo contiene un elemento, o una cadena, otro texto."),
+    entry("Ordenar", "Ordena un arreglo de menor a mayor: los números por su valor, y lo demás, por orden alfabético."),
     entry(
         "Invertir",
         "Invierte el orden de los elementos de un arreglo.",
@@ -153,10 +150,7 @@ pub(super) const ENTRIES: &[Entry] = &[
         "Unir",
         "Une los elementos de un arreglo mediante un separador.",
     ),
-    entry(
-        "UltimoIndiceDe",
-        "Obtiene el índice donde un elemento está por última vez. Si no está, devuelve -1.",
-    ),
+    entry("UltimoIndiceDe", "Obtiene el índice donde un elemento está por última vez, o un texto dentro de otro. Si no está, devuelve -1."),
     entry(
         "Ultimo",
         "Obtiene el último elemento de un arreglo, sin quitarlo. Si está vacío, devuelve NULO.",
@@ -218,9 +212,9 @@ pub(super) const ENTRIES: &[Entry] = &[
         "EsFinito",
         "Determina si un valor es un número y no es infinito ni `NaN`.",
     ),
-    entry("ANumero", "Convierte un valor a número."),
-    entry("ACadena", "Convierte un valor a cadena."),
-    entry("ALogico", "Convierte un valor a lógico."),
+    entry("ANumero", "Convierte un valor a número. Si no se puede, devuelve `NaN`."),
+    entry("ACadena", "Convierte un valor a cadena, como lo muestra `escribir`."),
+    entry("ALogico", "Convierte un valor a lógico. Da FALSO con `0`, `\"\"`, `NULO` y `NaN`."),
     entry(
         "CodigoDeCaracter",
         "Obtiene el número de un carácter en Unicode. El de `\"A\"` es 65.",

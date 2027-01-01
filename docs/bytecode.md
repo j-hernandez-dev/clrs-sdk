@@ -260,6 +260,7 @@ Tiempo total, medido en Windows, con el arranque incluido:
 | Conjetura de Collatz hasta 300,000 | 1,254 ms |
 | Crear, ordenar y resumir un arreglo de un millón de números | 155 ms |
 | Ordenar, unir, cambiar y separar 200,000 cadenas | 574 ms |
+| Cambiar y separar una cadena de diez millones de letras | 430 ms |
 | 30 millones de llamadas a `Longitud` | 425 ms |
 | 20 millones de llamadas a `Piso`, `RaizCuadrada`, `Seno` y `Maximo` | 285 ms |
 | Árbol de búsqueda de 200,000 nodos, con memoria manual | 1,107 ms |

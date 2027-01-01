@@ -137,6 +137,20 @@ impl Array {
             .filter(|(_, value)| *value != Packed::UNSET)
     }
 
+    /// La primera posición que tiene valor, desde otra.
+    pub fn entry_from(&self, start: usize) -> Option<(usize, Packed)> {
+        match self {
+            Self::Dense(items) => items[start..]
+                .iter()
+                .position(|value| *value != Packed::UNSET)
+                .map(|place| (start + place, items[start + place])),
+            Self::Sparse { items, .. } => items
+                .range(start..)
+                .next()
+                .map(|(&index, &value)| (index, value)),
+        }
+    }
+
     /// La última posición que tiene valor, antes de otra.
     pub fn entry_before(&self, end: usize) -> Option<(usize, Packed)> {
         match self {

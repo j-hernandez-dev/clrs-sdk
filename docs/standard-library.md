@@ -67,6 +67,11 @@ escribir Ordenar(Filtrar(numeros, EsPar))  // [2, 8]
 Es el trabajo de la función al ejecutarse, y es lo que usa el analizador de complejidad de CLRS Kit. `n` es la longitud del primer argumento, y
 `f`, lo que cuesta la función recibida cada vez. «De 1 a n» quiere decir que puede terminar antes.
 
+- **Las de cadenas** cuentan los caracteres que leen y los que escriben.
+- **Las de arreglos** cuentan elementos, midan lo que midan: `Unir` cuesta lo mismo con letras que con frases.
+- **Cambiar un valor de clase cuenta 1,** como escribirlo o compararlo: `ANumero`, `ACadena`, `escribir`, `==`. También con un arreglo.
+- **Ninguna tarda más de lo que dice su costo.** Se comprueba midiendo cada una con un argumento mucho mayor.
+
 ## 3. Arreglos
 
 | Función | Qué hace | Costo |
@@ -184,12 +189,12 @@ programa. El texto se guarda en UTF-8.
 | `AMayusculas(cadena)`, `AMinusculas(cadena)` | Cambia las letras | n |
 | `Recortar(cadena)` | Sin los espacios ni los saltos de línea de los dos lados | n |
 | `RecortarInicio(cadena)`, `RecortarFin(cadena)` | Lo mismo, de un solo lado | n |
-| `Reemplazar(cadena, viejo, nuevo)` | Cambia todas las apariciones | n |
-| `ReemplazarPrimero(cadena, viejo, nuevo)` | Cambia sólo la primera. Si no está, da la misma cadena | n |
+| `Reemplazar(cadena, viejo, nuevo)` | Cambia todas las apariciones | n, y lo que escribe |
+| `ReemplazarPrimero(cadena, viejo, nuevo)` | Cambia sólo la primera. Si no está, da la misma cadena | n, y lo que escribe |
 | `Dividir(cadena, separador)` | Un arreglo con las partes. Con `""`, los caracteres | n |
 | `Lineas(cadena)` | Un arreglo con sus líneas | n |
 | `EsVacia(cadena)` | Si no tiene nada. También admite un arreglo | 1 |
-| `EmpiezaCon(cadena, texto)`, `TerminaCon(cadena, texto)` | Si empieza o termina así | Longitud del texto |
+| `EmpiezaCon(cadena, texto)`, `TerminaCon(cadena, texto)` | Si empieza o termina así | De 1 a la longitud del texto |
 | `Comparar(a, b)` | `-1` si `a` va antes, `1` si va después y `0` si van juntas | Longitud de las dos |
 | `Repetir(cadena, veces)` | La cadena, varias veces seguidas. Con `0`, `""` | Lo que devuelve |
 | `RellenarInicio(cadena, ancho, relleno)`, `RellenarFin(cadena, ancho, relleno)` | Añade el relleno hasta llegar al ancho | Lo que devuelve |

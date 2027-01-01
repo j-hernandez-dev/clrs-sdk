@@ -1,5 +1,10 @@
 //! Cómo se escriben y se leen los números.
 
+use std::iter::repeat_n;
+
+/// Hasta aquí se guardan justo todos los enteros.
+const MAXIMUM_WHOLE: f64 = 9_007_199_254_740_992.0;
+
 /// El texto más corto que identifica un número: `3`, `0.1`, `1e+21` o `1.5e-7`.
 ///
 /// Usa notación científica desde 10²¹ y por debajo de 10⁻⁶.
@@ -16,12 +21,17 @@ pub fn number_text(value: f64) -> String {
         .to_owned();
     }
 
+    // Un entero que se guarda justo se escribe con todas sus cifras. Así son casi todos, y es mucho más rápido.
+    if value.fract() == 0.0 && value.abs() <= MAXIMUM_WHOLE {
+        #[allow(clippy::cast_possible_truncation, reason = "es entero y cabe")]
+        return (value as i64).to_string();
+    }
+
     // Rust da las cifras mínimas que distinguen al número, siempre como «d.ddde±n».
     let scientific = format!("{:e}", value.abs());
     let (mantissa, exponent) = scientific.split_once('e').expect("lleva exponente");
     let mut digits = mantissa.replace('.', "");
     let exponent: i32 = exponent.parse().expect("el exponente es un entero");
-    let sign = if value < 0.0 { "-" } else { "" };
     let count = i32::try_from(digits.len()).expect("son como mucho 17 cifras");
     // Cuántas cifras van antes del punto.
     let whole = exponent + 1;
@@ -32,19 +42,28 @@ pub fn number_text(value: f64) -> String {
         digits.push(char::from_digit(last as u32 - '1' as u32, 10).expect("no era cero"));
     }
 
-    let text = if (count..=21).contains(&whole) {
-        digits + &"0".repeat(offset(whole - count))
+    let mut text = String::with_capacity(digits.len() + 8);
+
+    if value < 0.0 {
+        text.push('-');
+    }
+    if (count..=21).contains(&whole) {
+        text.push_str(&digits);
+        text.extend(repeat_n('0', offset(whole - count)));
     } else if (1..=21).contains(&whole) {
         let (integer, fraction) = digits.split_at(offset(whole));
-        format!("{integer}.{fraction}")
-    } else if (-5..=0).contains(&whole) {
-        format!("0.{}{digits}", "0".repeat(offset(-whole)))
-    } else {
-        let direction = if exponent < 0 { '-' } else { '+' };
-        format!("{mantissa}e{direction}{}", exponent.abs())
-    };
 
-    format!("{sign}{text}")
+        text.extend([integer, ".", fraction]);
+    } else if (-5..=0).contains(&whole) {
+        text.push_str("0.");
+        text.extend(repeat_n('0', offset(-whole)));
+        text.push_str(&digits);
+    } else {
+        let direction = if exponent < 0 { "-" } else { "+" };
+
+        text.extend([mantissa, "e", direction, &exponent.abs().to_string()]);
+    }
+    text
 }
 
 /// Lo mismo, con las cifras separadas de tres en tres: `-2 147 483 648`.
@@ -161,6 +180,10 @@ mod tests {
             (0.1 + 0.2, "0.30000000000000004"),
             (1.0 / 3.0, "0.3333333333333333"),
             (100.0, "100"),
+            (-7_919.0, "-7919"),
+            (9_007_199_254_740_991.0, "9007199254740991"),
+            (-9_007_199_254_740_992.0, "-9007199254740992"),
+            (9_007_199_254_740_994.0, "9007199254740994"),
             (123_456_789_012_345_680_000.0, "123456789012345680000"),
             (1e21, "1e+21"),
             (1.234_567_890_123_456_8e29, "1.2345678901234568e+29"),

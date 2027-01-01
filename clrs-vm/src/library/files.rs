@@ -28,6 +28,14 @@ impl Context<'_, '_> {
         Place { written, path }
     }
 
+    /// Lo que se va a guardar, que es el segundo argumento.
+    fn content(&mut self, arguments: &[Packed]) -> String {
+        let content = self.text_of(arguments[1]);
+
+        self.count_work(self.heap.text_length(content));
+        self.written(content)
+    }
+
     /// Lo que hace algo con el archivo que dice el primer argumento.
     fn with_file<T>(
         &mut self,
@@ -230,6 +238,7 @@ fn is_busy(error: &io::Error) -> bool {
 pub(super) fn read(context: &mut Context<'_, '_>, arguments: &[Packed]) -> Answer {
     let bytes = context.with_found(arguments, |path| fs::read(path))?;
 
+    context.count_work(bytes.len());
     context.new_text(Units::from(&*String::from_utf8_lossy(&bytes)))
 }
 
@@ -245,6 +254,7 @@ pub(super) fn read_bytes(context: &mut Context<'_, '_>, arguments: &[Packed]) ->
         Ok(bytes)
     })?;
 
+    context.count_work(bytes.len());
     context.new_byte_array(&bytes)
 }
 
@@ -302,8 +312,7 @@ pub(super) fn create(context: &mut Context<'_, '_>, arguments: &[Packed]) -> Ans
 
 /// Añade al final de lo que ya tiene el archivo.
 pub(super) fn append(context: &mut Context<'_, '_>, arguments: &[Packed]) -> Answer {
-    let content = context.text_of(arguments[1]);
-    let content = context.written(content);
+    let content = context.content(arguments);
 
     context.with_file(arguments, |path| {
         OpenOptions::new()
@@ -317,11 +326,7 @@ pub(super) fn append(context: &mut Context<'_, '_>, arguments: &[Packed]) -> Ans
 
 /// `SobrescribirArchivo(ruta, contenido)`
 pub(super) fn overwrite(context: &mut Context<'_, '_>, arguments: &[Packed]) -> Answer {
-    let content = context.text_of(arguments[1]);
-
-    context.count_work(context.heap.text_length(content));
-
-    let content = context.written(content);
+    let content = context.content(arguments);
 
     context.with_file(arguments, |path| fs::write(path, content))?;
     Ok(Value::Null)

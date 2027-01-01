@@ -4,10 +4,13 @@
 //! caben en un byte se guarda así, y los demás, con dos. Unir dos textos no los copia: el resultado los recuerda, y se
 //! copian una sola vez cuando hace falta leerlo. Así, añadir letras a una cadena en un ciclo no cuesta más cada vez.
 
+use std::borrow::Cow;
 use std::cmp::Ordering;
 use std::ops::Range;
 
 use crate::value::TextRef;
+
+mod search;
 
 /// La mayor longitud de un texto. Es la de la 3.0.0.
 pub(crate) const MAXIMUM_LENGTH: usize = 536_870_888;
@@ -137,73 +140,68 @@ impl Units {
         }
     }
 
-    /// Si un texto está justo en esa posición.
-    pub fn has_at(&self, part: &Self, start: usize) -> bool {
-        fn is_at<T: Copy + Into<u16>, U: Copy + Into<u16>>(
-            whole: &[T],
-            part: &[U],
-            start: usize,
-        ) -> bool {
+    /// Cuántas unidades de un texto coinciden con las que hay desde una posición, hasta la primera que no.
+    pub fn matching(&self, part: &Self, start: usize) -> usize {
+        fn count<T: Copy + Into<u16>, U: Copy + Into<u16>>(whole: &[T], part: &[U]) -> usize {
             whole
-                .get(start..start + part.len())
-                .is_some_and(|found| same(found, part))
+                .iter()
+                .zip(part)
+                .take_while(|&(&left, &right)| left.into() == right.into())
+                .count()
         }
 
         match (self, part) {
-            (Self::Narrow(whole), Self::Narrow(part)) => is_at(whole, part, start),
-            (Self::Narrow(whole), Self::Wide(part)) => is_at(whole, part, start),
-            (Self::Wide(whole), Self::Narrow(part)) => is_at(whole, part, start),
-            (Self::Wide(whole), Self::Wide(part)) => is_at(whole, part, start),
+            (Self::Narrow(whole), Self::Narrow(part)) => count(&whole[start..], part),
+            (Self::Narrow(whole), Self::Wide(part)) => count(&whole[start..], part),
+            (Self::Wide(whole), Self::Narrow(part)) => count(&whole[start..], part),
+            (Self::Wide(whole), Self::Wide(part)) => count(&whole[start..], part),
         }
     }
 
-    /// Dónde está un texto dentro de éste, desde una posición.
-    pub fn find(&self, part: &Self, start: usize) -> Option<usize> {
-        fn search<T: Copy + Into<u16>, U: Copy + Into<u16>>(
-            whole: &[T],
-            part: &[U],
-            start: usize,
-        ) -> Option<usize> {
-            let Some(&first) = part.first() else {
-                return (start <= whole.len()).then_some(start);
-            };
-            let first = first.into();
-            let last = whole.len().checked_sub(part.len())?;
-
-            (start..=last).find(|&place| {
-                whole[place].into() == first && same(&whole[place..place + part.len()], part)
-            })
-        }
-
-        match (self, part) {
-            (Self::Narrow(whole), Self::Narrow(part)) => {
-                // Así el tiempo nunca es el producto de las dos longitudes.
-                if let (Ok(ascii), Ok(part)) =
-                    (std::str::from_utf8(whole), std::str::from_utf8(part))
-                    && ascii.is_ascii()
-                {
-                    return ascii.get(start..)?.find(part).map(|place| start + place);
-                }
-                search(whole, part, start)
-            }
-            (Self::Narrow(whole), Self::Wide(part)) => search(whole, part, start),
-            (Self::Wide(whole), Self::Narrow(part)) => search(whole, part, start),
-            (Self::Wide(whole), Self::Wide(part)) => search(whole, part, start),
+    /// Dónde está un texto por primera vez dentro de éste.
+    pub fn find(&self, part: &Self) -> Option<usize> {
+        match self {
+            Self::Narrow(whole) => search::find_first(whole, &part.narrow()?),
+            Self::Wide(whole) => search::find_first(whole, &part.wide()),
         }
     }
 
     /// Dónde está un texto por última vez dentro de éste. Uno vacío está también al final.
     pub fn find_last(&self, part: &Self) -> Option<usize> {
-        if let (Self::Narrow(whole), Self::Narrow(part)) = (self, part)
-            && let (Ok(whole), Ok(part)) = (std::str::from_utf8(whole), std::str::from_utf8(part))
-            && whole.is_ascii()
-        {
-            return whole.rfind(part);
+        match self {
+            Self::Narrow(whole) => search::find_last(whole, &part.narrow()?),
+            Self::Wide(whole) => search::find_last(whole, &part.wide()),
         }
+    }
 
-        let last = self.len().checked_sub(part.len())?;
+    /// Todas las veces que un texto está dentro de éste, sin que una se monte en la siguiente. Uno vacío está entre cada dos unidades.
+    pub fn find_all(&self, part: &Self) -> Vec<usize> {
+        match self {
+            Self::Narrow(whole) => part
+                .narrow()
+                .map_or_else(Vec::new, |part| search::find_all(whole, &part)),
+            Self::Wide(whole) => search::find_all(whole, &part.wide()),
+        }
+    }
 
-        (0..=last).rev().find(|&place| self.has_at(part, place))
+    /// Sus unidades en un byte, si caben todas.
+    fn narrow(&self) -> Option<Cow<'_, [u8]>> {
+        match self {
+            Self::Narrow(units) => Some(Cow::Borrowed(units)),
+            Self::Wide(units) => units
+                .iter()
+                .map(|&unit| u8::try_from(unit).ok())
+                .collect::<Option<_>>()
+                .map(Cow::Owned),
+        }
+    }
+
+    /// Sus unidades en dos bytes.
+    fn wide(&self) -> Cow<'_, [u16]> {
+        match self {
+            Self::Narrow(units) => units.iter().copied().map(u16::from).collect(),
+            Self::Wide(units) => Cow::Borrowed(units),
+        }
     }
 
     /// El texto para la consola. La mitad de un emoji no se puede escribir: sale como `�`.
@@ -219,12 +217,6 @@ impl Units {
             ),
         }
     }
-}
-
-fn same<T: Copy + Into<u16>, U: Copy + Into<u16>>(left: &[T], right: &[U]) -> bool {
-    left.iter()
-        .zip(right)
-        .all(|(&left, &right)| left.into() == right.into())
 }
 
 /// Un texto que se va escribiendo. Sólo usa dos bytes por unidad desde que hace falta.
@@ -344,7 +336,9 @@ mod tests {
     #[test]
     fn a_text_is_found_wherever_it_is() {
         for (whole, part, places) in [
-            ("banana", "ana", vec![1, 3]),
+            ("banana", "ana", vec![1]),
+            ("banana", "na", vec![2, 4]),
+            ("banana", "", vec![0, 1, 2, 3, 4, 5, 6]),
             ("banana", "x", vec![]),
             ("ñandú ñu", "ñ", vec![0, 6]),
             ("a€b€", "€", vec![1, 3]),
@@ -353,15 +347,23 @@ mod tests {
             ("ab", "€", vec![]),
         ] {
             let (whole, part) = (Units::from(whole), Units::from(part));
-            let mut found = Vec::new();
 
-            while let Some(place) = whole.find(&part, found.last().map_or(0, |last| last + 1)) {
-                assert!(whole.has_at(&part, place));
-                found.push(place);
-            }
-            assert_eq!(found, places);
+            assert!(
+                places
+                    .iter()
+                    .all(|&place| whole.matching(&part, place) == part.len())
+            );
+            assert_eq!(whole.find(&part), places.first().copied());
+            assert_eq!(whole.find_all(&part), places);
         }
-        assert!(!Units::from("ab").has_at(&Units::from("bc"), 1));
+        assert_eq!(Units::from("ab").matching(&Units::from("bc"), 1), 1);
+        assert_eq!(Units::from("a€b").matching(&Units::from("a€c"), 0), 2);
+        assert_eq!(
+            Units::from("banana").find_last(&Units::from("ana")),
+            Some(3)
+        );
+        assert_eq!(Units::from("a€bñ").find_last(&Units::from("ñ")), Some(3));
+        assert_eq!(Units::from("ab").find_last(&Units::from("")), Some(2));
     }
 
     #[test]

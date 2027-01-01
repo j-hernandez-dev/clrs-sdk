@@ -59,30 +59,27 @@ impl Context<'_, '_> {
             });
         }
         if value.is_pointer() {
-            let pointers: Vec<_> = items
-                .entries()
-                .filter(|(_, item)| item.is_pointer())
-                .collect();
-
             // Como con «==», es el mismo si apunta al mismo sitio.
-            return pointers
-                .into_iter()
-                .find(|(_, item)| self.heap.memory.is_same(item.value(), value.value()))
-                .map(|(index, _)| index);
+            return items.find(|item| {
+                item.is_pointer() && self.heap.memory.is_same(item.value(), value.value())
+            });
         }
         if !matches!(value.value(), Value::Text(_)) {
             return items.find(|item| item == value);
         }
 
-        let texts: Vec<_> = items
-            .entries()
-            .filter(|(_, item)| matches!(item.value(), Value::Text(_)))
-            .collect();
+        // Comparar dos textos puede juntar sus partes, así que se busca cada elemento por separado.
+        let mut start = 0;
 
-        texts
-            .into_iter()
-            .find(|(_, item)| is_equal(self.heap, item.value(), value.value()))
-            .map(|(index, _)| index)
+        while let Some((place, item)) = self.heap.array(array).entry_from(start) {
+            if matches!(item.value(), Value::Text(_))
+                && is_equal(self.heap, item.value(), value.value())
+            {
+                return Some(place);
+            }
+            start = place + 1;
+        }
+        None
     }
 
     /// Dónde está por última vez. Empieza por el final.
@@ -121,7 +118,11 @@ impl Context<'_, '_> {
         let part = self.text_of(arguments[1]);
         let (whole, part) = self.heap.both_units(text(arguments), part);
 
-        whole.find(part, 0)
+        let (place, length) = (whole.find(part), whole.len());
+        let read = place.map_or(length, |place| place + part.len());
+
+        self.count_work(read);
+        place
     }
 }
 
@@ -174,7 +175,10 @@ pub(super) fn last_index_of(context: &mut Context<'_, '_>, arguments: &[Packed])
         let part = context.text_of(arguments[1]);
         let (whole, part) = context.heap.both_units(text(arguments), part);
 
-        whole.find_last(part)
+        let (place, length) = (whole.find_last(part), whole.len());
+
+        context.count_work(length - place.unwrap_or(0));
+        place
     };
 
     #[allow(clippy::cast_precision_loss, reason = "ninguno es tan largo")]

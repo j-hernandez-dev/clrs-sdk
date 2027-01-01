@@ -219,7 +219,7 @@ fn assert_contains(context: &mut Context<'_, '_>, arguments: &[Packed]) -> Answe
             Value::Text(part) => {
                 let (text, part) = values.heap.both_units(text, part);
 
-                if text.find(part, 0).is_some() {
+                if text.find(part).is_some() {
                     return Ok(Value::Null);
                 }
                 None
@@ -243,7 +243,7 @@ fn assert_contains(context: &mut Context<'_, '_>, arguments: &[Packed]) -> Answe
                 {
                     let (text, part) = values.heap.both_units(text, part);
 
-                    if part.len() > 0 && text.find(part, 0).is_some() {
+                    if part.len() > 0 && text.find(part).is_some() {
                         partial = Some((index, item));
                     }
                 }

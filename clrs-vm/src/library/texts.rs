@@ -6,7 +6,7 @@ use super::{Answer, Context, TOO_LONG, position, text};
 use crate::collation::Key;
 use crate::heap::Heap;
 use crate::text::{MAXIMUM_LENGTH, TextBuilder, Units};
-use crate::value::{Packed, TextRef, Value};
+use crate::value::{Packed, Value};
 
 /// `CaracterEn` con una posición que existe y una letra que ya está en el almacén.
 pub(super) fn known_character_at(heap: &mut Heap, arguments: &[Packed]) -> Option<Packed> {
@@ -170,15 +170,16 @@ pub(super) fn replace(context: &mut Context<'_, '_>, arguments: &[Packed]) -> An
     let (old, new) = (context.text_of(arguments[1]), context.text_of(arguments[2]));
     let whole = text(arguments);
 
-    count_whole(context, arguments);
-
-    let places = places(context, whole, old);
+    let (units, part) = context.heap.both_units(whole, old);
+    let places = units.find_all(part);
     let (old_length, new_length) = (context.heap.text_length(old), context.heap.text_length(new));
     let length = context.heap.text_length(whole);
 
     if length - places.len() * old_length + places.len() * new_length > MAXIMUM_LENGTH {
         return Err(TOO_LONG.to_owned());
     }
+    // Lo que lee y lo que escribe nuevo.
+    context.count_work(length + places.len() * new_length);
 
     let (whole, new) = context.heap.both_units(whole, new);
     let mut result = TextBuilder::default();
@@ -202,9 +203,12 @@ pub(super) fn replace_first(context: &mut Context<'_, '_>, arguments: &[Packed])
     count_whole(context, arguments);
 
     let (units, old) = context.heap.both_units(whole, old);
-    let Some(place) = units.find(old, 0) else {
+    let Some(place) = units.find(old) else {
         return Ok(arguments[0].value());
     };
+
+    context.count_work(context.heap.text_length(new));
+
     let (whole, new) = context.heap.both_units(whole, new);
     let mut result = TextBuilder::default();
 
@@ -212,19 +216,6 @@ pub(super) fn replace_first(context: &mut Context<'_, '_>, arguments: &[Packed])
     result.push_units(new, 0..new.len());
     result.push_units(whole, place + old_length..whole.len());
     context.new_text(result.finish())
-}
-
-/// Dónde está un texto dentro de otro, sin que una vez se monte en la siguiente. Uno vacío está entre cada dos unidades.
-fn places(context: &mut Context<'_, '_>, whole: TextRef, part: TextRef) -> Vec<usize> {
-    let (whole, part) = context.heap.both_units(whole, part);
-
-    if part.len() == 0 {
-        return (0..=whole.len()).collect();
-    }
-    std::iter::successors(whole.find(part, 0), |place| {
-        whole.find(part, place + part.len())
-    })
-    .collect()
 }
 
 pub(super) fn split(context: &mut Context<'_, '_>, arguments: &[Packed]) -> Answer {
@@ -249,12 +240,11 @@ pub(super) fn split(context: &mut Context<'_, '_>, arguments: &[Packed]) -> Answ
             parts.push(Value::Text(context.heap.letter(unit)).into());
         }
     } else {
+        let (units, part) = context.heap.both_units(whole, separator);
+        let places = units.find_all(part);
         let mut last = 0;
 
-        for place in places(context, whole, separator)
-            .into_iter()
-            .chain([length])
-        {
+        for place in places.into_iter().chain([length]) {
             let part = context.heap.units(whole).slice(last..place);
 
             parts.push(Value::Text(context.heap.add_text(part)).into());
@@ -406,28 +396,25 @@ pub(super) fn is_numeric(context: &mut Context<'_, '_>, arguments: &[Packed]) ->
 }
 
 pub(super) fn starts_with(context: &mut Context<'_, '_>, arguments: &[Packed]) -> Answer {
-    let part = context.text_of(arguments[1]);
-
-    context.count_work(context.heap.text_length(part));
-
-    let (whole, part) = context.heap.both_units(text(arguments), part);
-
-    Ok(Value::Boolean(whole.has_at(part, 0)))
+    Ok(Value::Boolean(has_part(context, arguments, false)))
 }
 
 pub(super) fn ends_with(context: &mut Context<'_, '_>, arguments: &[Packed]) -> Answer {
+    Ok(Value::Boolean(has_part(context, arguments, true)))
+}
+
+/// Si el primer texto tiene el segundo al principio o al final. Para en la primera unidad distinta.
+fn has_part(context: &mut Context<'_, '_>, arguments: &[Packed], is_at_end: bool) -> bool {
     let part = context.text_of(arguments[1]);
-
-    context.count_work(context.heap.text_length(part));
-
     let (whole, part) = context.heap.both_units(text(arguments), part);
+    let length = part.len();
+    let Some(rest) = whole.len().checked_sub(length) else {
+        return false;
+    };
+    let matching = whole.matching(part, if is_at_end { rest } else { 0 });
 
-    Ok(Value::Boolean(
-        whole
-            .len()
-            .checked_sub(part.len())
-            .is_some_and(|start| whole.has_at(part, start)),
-    ))
+    context.count_work(length.min(matching + 1));
+    matching == length
 }
 
 #[cfg(test)]
