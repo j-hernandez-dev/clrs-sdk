@@ -88,6 +88,15 @@ impl Context<'_, '_> {
 impl Place {
     /// Qué pasó al usarla.
     fn explain(&self, error: &io::Error) -> String {
+        let has_folder = self
+            .path
+            .parent()
+            .is_none_or(|folder| folder.as_os_str().is_empty() || folder.is_dir());
+
+        // Algunas versiones de Windows dicen que `a.txt/b.txt` no es un nombre, y lo que pasa es que `a.txt` no es una carpeta.
+        if error.kind() == ErrorKind::InvalidFilename && !has_folder {
+            return self.explain(&ErrorKind::NotADirectory.into());
+        }
         explain(error, &self.written, self.path.is_dir())
     }
 
@@ -364,6 +373,7 @@ pub(super) fn delete(context: &mut Context<'_, '_>, arguments: &[Packed]) -> Ans
 #[cfg(test)]
 mod tests {
     use std::fs::{self, File};
+    use std::io::ErrorKind;
     use std::path::Path;
     use std::time::{Duration, SystemTime};
 
@@ -405,6 +415,33 @@ mod tests {
         assert_eq!((content.as_str(), time, is_left), ("a", old, false));
         assert!(again.is_err_and(|problem| problem.starts_with("Ya existe «b».")));
         assert_eq!(content_again, "a");
+    }
+
+    /// Cada versión de Windows da un error distinto, y el mensaje es el mismo.
+    #[test]
+    fn a_missing_folder_is_not_an_invalid_name() {
+        let folder = std::env::temp_dir().join(format!("clrs-names-{}", std::process::id()));
+        let explain = |name: &str| place(&folder, name).explain(&ErrorKind::InvalidFilename.into());
+
+        fs::create_dir(&folder).unwrap();
+        fs::write(folder.join("a.txt"), "a").unwrap();
+
+        let messages = ["a.txt/b.txt", "no/b.txt", "b?.txt"].map(explain);
+
+        fs::remove_dir_all(&folder).unwrap();
+        assert_eq!(
+            messages,
+            [
+                "No existe la carpeta de «a.txt/b.txt».",
+                "No existe la carpeta de «no/b.txt».",
+                "«b?.txt» no puede ser el nombre de un archivo.",
+            ]
+        );
+        // Uno sin carpeta está en la del proceso.
+        assert_eq!(
+            place(Path::new(""), "b?.txt").explain(&ErrorKind::InvalidFilename.into()),
+            "«b?.txt» no puede ser el nombre de un archivo."
+        );
     }
 
     #[test]
