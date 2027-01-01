@@ -1,7 +1,7 @@
 //! Las funciones matemáticas de `clrs.lib.std`.
 //!
-//! La biblioteca de cada sistema puede dar otra última cifra. Éstas son los mismos cálculos que usaba la 3.0.0 por medio
-//! de Node.js, que son públicos: un programa escribe lo mismo que antes, en Windows y en Linux. La raíz cuadrada y
+//! La biblioteca de cada sistema puede dar otra última cifra. Éstas son los cálculos que usa también Node.js, que son
+//! públicos: un programa escribe lo mismo en Windows y en Linux. La raíz cuadrada y
 //! redondear son exactas en todas partes, y no hace falta escribirlas aquí.
 //!
 //! Son los de fdlibm, salvo la reducción de los ángulos enormes:
@@ -11,13 +11,18 @@
 //! > is preserved.
 
 mod exponential;
+mod hyperbolic;
 mod inverse;
 mod reduction;
 mod sine;
 mod tangent;
 
 pub(crate) use exponential::{cube_root, exponential, logarithm, logarithm_2, logarithm_10};
-pub(crate) use inverse::{arccosine, arcsine};
+pub(crate) use hyperbolic::{
+    hyperbolic_arccosine, hyperbolic_arcsine, hyperbolic_arctangent, hyperbolic_cosine,
+    hyperbolic_sine, hyperbolic_tangent,
+};
+pub(crate) use inverse::{arccosine, arcsine, arctangent, arctangent_2};
 pub(crate) use sine::{cosine, sine};
 pub(crate) use tangent::tangent;
 
@@ -53,8 +58,9 @@ fn power_of_two(exponent: i32) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::{
-        arccosine, arcsine, cosine, cube_root, exponential, logarithm, logarithm_2, logarithm_10,
-        sine, tangent,
+        arccosine, arcsine, arctangent, arctangent_2, cosine, cube_root, exponential,
+        hyperbolic_arccosine, hyperbolic_arcsine, hyperbolic_arctangent, hyperbolic_cosine,
+        hyperbolic_sine, hyperbolic_tangent, logarithm, logarithm_2, logarithm_10, sine, tangent,
     };
 
     /// Un número a partir de unos bits al azar: pequeño, entero, grande o cualquiera.
@@ -92,7 +98,7 @@ mod tests {
     }
 
     #[test]
-    fn every_digit_is_the_one_of_the_3_0_0() {
+    fn every_digit_is_the_one_of_node() {
         // Las mismas huellas, calculadas con `Math` de Node.js 24.
         for (name, function, expected) in [
             ("sine", sine as fn(f64) -> f64, 0xb044_5d11_96ba_ff36),
@@ -105,6 +111,42 @@ mod tests {
             ("logarithm_2", logarithm_2, 0xdf6e_21f5_e871_0985),
             ("logarithm_10", logarithm_10, 0x7de4_b864_644b_d234),
             ("cube_root", cube_root, 0xde4d_b012_6341_c97f),
+            ("arctangent", arctangent, 0x7cfa_6338_6eef_b2b8),
+            (
+                "arctangent_2",
+                |x| arctangent_2(x, x * x - 2.0),
+                0x2566_db8a_d2d7_986a,
+            ),
+            (
+                "hyperbolic_sine",
+                |x| hyperbolic_sine(x / 40.0),
+                0x452f_9da8_369f_a049,
+            ),
+            (
+                "hyperbolic_cosine",
+                |x| hyperbolic_cosine(x / 40.0),
+                0x8619_48be_3b85_9624,
+            ),
+            (
+                "hyperbolic_tangent",
+                |x| hyperbolic_tangent(x / 40.0),
+                0xa31b_3b5e_1700_fe5d,
+            ),
+            (
+                "hyperbolic_arcsine",
+                hyperbolic_arcsine,
+                0x0df0_e7bc_fab5_5ed4,
+            ),
+            (
+                "hyperbolic_arccosine",
+                |x| hyperbolic_arccosine(x.abs() + 1.0),
+                0x883c_57b1_4a8f_8cb3,
+            ),
+            (
+                "hyperbolic_arctangent",
+                hyperbolic_arctangent,
+                0x1459_035b_38aa_7c73,
+            ),
         ] {
             assert_eq!(fingerprint(function), expected, "{name}");
         }

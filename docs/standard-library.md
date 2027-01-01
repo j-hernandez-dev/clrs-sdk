@@ -12,7 +12,7 @@ numeros = [5, 2, 8, 3]
 escribir Ordenar(Filtrar(numeros, EsPar))  // [2, 8]
 ```
 
-> **En desarrollo.** Las funciones marcadas con † todavía no se pueden usar: llegan en los [bloques 26 a 32 del
+> **En desarrollo.** Las funciones marcadas con † todavía no se pueden usar: llegan en los [bloques 27 a 32 del
 > plan](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/plan-4.0.md#los-bloques-24-a-34-la-biblioteca-estándar), y cada uno
 > quita aquí las marcas de las suyas.
 
@@ -126,23 +126,23 @@ total = Reducir([3, 5, 2], Sumar, 0)  // 10
 ## 4. Matemáticas
 
 Todas cuestan 1. Los ángulos van en radianes. Fuera de su dominio dan `NaN`, y no un error: `RaizCuadrada(-1)`. Dan la misma última cifra en
-cualquier equipo, y las nuevas también deben hacerlo.
+cualquier equipo.
 
 | Función | Qué hace |
 | --- | --- |
 | `Absoluto(numero)`, `Minimo(a, b)`, `Maximo(a, b)` | Sin signo, el menor y el mayor |
 | `Redondear(numero)` | El entero más cercano. Justo en medio, sube: `2.5` da `3` y `-2.5` da `-2` |
 | `Piso(numero)` | El entero de abajo |
-| `Techo(numero)` † | El entero de arriba: `Techo(2.1)` es `3` y `Techo(-2.1)`, `-2` |
-| `Truncar(numero)` † | Quita los decimales: `Truncar(-2.7)` es `-2`, y `Piso(-2.7)`, `-3` |
+| `Techo(numero)` | El entero de arriba: `Techo(2.1)` es `3` y `Techo(-2.1)`, `-2` |
+| `Truncar(numero)` | Quita los decimales: `Truncar(-2.7)` es `-2`, y `Piso(-2.7)`, `-3` |
 | `RaizCuadrada(numero)`, `RaizCubica(numero)` | Las raíces. Para una potencia está `^` |
 | `Exponencial(numero)`, `LogaritmoN(numero)`, `Logaritmo10(numero)`, `Logaritmo2(numero)` | `e` elevado al número y los logaritmos |
 | `Seno(radianes)`, `Coseno(radianes)`, `Tangente(radianes)` | Las trigonométricas |
 | `Arcoseno(numero)`, `Arcocoseno(numero)` | Sus inversas, de `-1` a `1` |
-| `Arcotangente(numero)` † | La inversa de la tangente, entre `-PI() / 2` y `PI() / 2` |
-| `Arcotangente2(y, x)` † | El ángulo del punto `(x, y)`, entre `-PI()` y `PI()`. A diferencia de `Arcotangente(y / x)`, distingue los cuatro cuadrantes y admite `x = 0` |
-| `SenoHiperbolico(numero)` †, `CosenoHiperbolico(numero)` †, `TangenteHiperbolica(numero)` † | Las hiperbólicas |
-| `ArcosenoHiperbolico(numero)` †, `ArcocosenoHiperbolico(numero)` †, `ArcotangenteHiperbolica(numero)` † | Sus inversas: la segunda, desde `1`; la tercera, entre `-1` y `1`, y en ellos da `-Infinity` e `Infinity` |
+| `Arcotangente(numero)` | La inversa de la tangente, entre `-PI() / 2` y `PI() / 2` |
+| `Arcotangente2(y, x)` | El ángulo del punto `(x, y)`, entre `-PI()` y `PI()`. A diferencia de `Arcotangente(y / x)`, distingue los cuatro cuadrantes y admite `x = 0` |
+| `SenoHiperbolico(numero)`, `CosenoHiperbolico(numero)`, `TangenteHiperbolica(numero)` | Las hiperbólicas |
+| `ArcosenoHiperbolico(numero)`, `ArcocosenoHiperbolico(numero)`, `ArcotangenteHiperbolica(numero)` | Sus inversas: la segunda, desde `1`; la tercera, entre `-1` y `1`, y en ellos da `-Infinity` e `Infinity` |
 | `ARadianes(grados)`, `AGrados(radianes)` | Cambian la unidad de un ángulo |
 | `PI()`, `E()` | Las constantes |
 | `Aleatorio(minimo, maximo)` | Un número con decimales, desde el mínimo y sin llegar al máximo. Un dado es `Piso(Aleatorio(1, 7))` |
@@ -225,20 +225,20 @@ escribir RellenarFin("Pan", 8, ".")       // Pan.....
 
 | Función | Qué hace | Costo |
 | --- | --- | --- |
-| `TipoDe(valor)` † | `"numero"`, `"cadena"`, `"logico"`, `"nulo"`, `"arreglo"`, `"funcion"` o `"puntero"` | 1 |
-| `EsNumero(valor)`, `EsCadena(valor)`, `EsLogico(valor)`, `EsArreglo(valor)` † | Si es de esa clase | 1 |
-| `EsEntero(valor)` † | Si es un número sin decimales. `3.0` lo es, y `"3"` no | 1 |
-| `EsFinito(valor)` † | Si es un número y no es `Infinity`, `-Infinity` ni `NaN` | 1 |
+| `TipoDe(valor)` | `"numero"`, `"cadena"`, `"logico"`, `"nulo"`, `"arreglo"`, `"funcion"` o `"puntero"` | 1 |
+| `EsNumero(valor)`, `EsCadena(valor)`, `EsLogico(valor)`, `EsArreglo(valor)` | Si es de esa clase | 1 |
+| `EsEntero(valor)` | Si es un número sin decimales. `3.0` lo es, y `"3"` no | 1 |
+| `EsFinito(valor)` | Si es un número y no es `Infinity`, `-Infinity` ni `NaN` | 1 |
 | `EsCadenaNumerica(cadena)` | Si se puede leer como un número | n |
 | `ANumero(valor)` | Lo convierte. Si no se puede, `NaN` | 1 |
 | `ACadena(valor)` | Como lo muestra `escribir` | 1 |
 | `ALogico(valor)` | `FALSO` con `FALSO`, `0`, `""`, `NULO` y `NaN`; con lo demás, `VERDAD` | 1 |
-| `CodigoDeCaracter(caracter)` † | Su número en Unicode: el de `"A"` es `65` | 1 |
-| `CaracterDeCodigo(codigo)` † | El carácter con ese número, de `0` a `1114111` | 1 |
-| `ACadenaEnBase(numero, base)` † | Un entero escrito en esa base, de `2` a `36`: `ACadenaEnBase(5, 2)` es `"101"` | 1 |
-| `LeerEnteroEnBase(texto, base)` † | El entero escrito en esa base, de `2` a `36` | n |
-| `CodificarUTF8(cadena)` † | Un arreglo con los bytes que ocupa | n |
-| `DecodificarUTF8(bytes)` † | La cadena que forman esos bytes | n |
+| `CodigoDeCaracter(caracter)` | Su número en Unicode: el de `"A"` es `65` | 1 |
+| `CaracterDeCodigo(codigo)` | El carácter con ese número, de `0` a `1114111` | 1 |
+| `ACadenaEnBase(numero, base)` | Un entero escrito en esa base, de `2` a `36`: `ACadenaEnBase(5, 2)` es `"101"` | 1 |
+| `LeerEnteroEnBase(texto, base)` | El entero escrito en esa base, de `2` a `36` | n |
+| `CodificarUTF8(cadena)` | Un arreglo con los bytes que ocupa | n |
+| `DecodificarUTF8(bytes)` | La cadena que forman esos bytes | n |
 
 - **`CodigoDeCaracter`** necesita un solo carácter. Con una cadena vacía o con varios hay un error. Un emoji cuenta como uno, aunque
   `Longitud` diga dos.

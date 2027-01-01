@@ -17,6 +17,8 @@ pub(super) const ENTRIES: &[Entry] = &[
     entry("Maximo", "Obtiene el mayor de dos números."),
     entry("Redondear", "Redondea un número al entero más cercano."),
     entry("Piso", "Obtiene el entero inferior de un número."),
+    entry("Techo", "Obtiene el entero superior de un número."),
+    entry("Truncar", "Quita los decimales de un número."),
     entry("RaizCuadrada", "Calcula la raíz cuadrada de un número."),
     entry("RaizCubica", "Calcula la raíz cúbica de un número."),
     entry(
@@ -31,6 +33,23 @@ pub(super) const ENTRIES: &[Entry] = &[
     entry("Tangente", "Calcula la tangente de un ángulo en radianes."),
     entry("Arcoseno", "Calcula el arcoseno."),
     entry("Arcocoseno", "Calcula el arcocoseno."),
+    entry("Arcotangente", "Calcula la arcotangente, entre -π/2 y π/2."),
+    entry(
+        "Arcotangente2",
+        "Calcula el ángulo del punto `(x, y)`, entre -π y π. Distingue los cuatro cuadrantes y admite `x = 0`.",
+    ),
+    entry("SenoHiperbolico", "Calcula el seno hiperbólico."),
+    entry("CosenoHiperbolico", "Calcula el coseno hiperbólico."),
+    entry("TangenteHiperbolica", "Calcula la tangente hiperbólica."),
+    entry("ArcosenoHiperbolico", "Calcula el arcoseno hiperbólico."),
+    entry(
+        "ArcocosenoHiperbolico",
+        "Calcula el arcocoseno hiperbólico de un número desde 1.",
+    ),
+    entry(
+        "ArcotangenteHiperbolica",
+        "Calcula la arcotangente hiperbólica de un número entre -1 y 1.",
+    ),
     entry("ARadianes", "Convierte grados a radianes."),
     entry("AGrados", "Convierte radianes a grados."),
     entry("PI", "Obtiene el valor de π."),
@@ -81,12 +100,50 @@ pub(super) const ENTRIES: &[Entry] = &[
         "Unir",
         "Une los elementos de un arreglo mediante un separador.",
     ),
+    entry(
+        "TipoDe",
+        "Obtiene de qué tipo es un valor: `\"numero\"`, `\"cadena\"`, `\"logico\"`, `\"nulo\"`, `\"arreglo\"`, `\"funcion\"` o \
+         `\"puntero\"`.",
+    ),
     entry("EsNumero", "Determina si un valor es de tipo número."),
     entry("EsCadena", "Determina si un valor es de tipo cadena."),
     entry("EsLogico", "Determina si un valor es de tipo lógico."),
+    entry("EsArreglo", "Determina si un valor es un arreglo."),
+    entry(
+        "EsEntero",
+        "Determina si un valor es un número sin decimales.",
+    ),
+    entry(
+        "EsFinito",
+        "Determina si un valor es un número y no es infinito ni `NaN`.",
+    ),
     entry("ANumero", "Convierte un valor a número."),
     entry("ACadena", "Convierte un valor a cadena."),
     entry("ALogico", "Convierte un valor a lógico."),
+    entry(
+        "CodigoDeCaracter",
+        "Obtiene el número de un carácter en Unicode. El de `\"A\"` es 65.",
+    ),
+    entry(
+        "CaracterDeCodigo",
+        "Obtiene el carácter que tiene un número en Unicode, de 0 a 1114111.",
+    ),
+    entry(
+        "ACadenaEnBase",
+        "Escribe un entero en una base de 2 a 36: `ACadenaEnBase(5, 2)` es `\"101\"`.",
+    ),
+    entry(
+        "LeerEnteroEnBase",
+        "Obtiene el entero escrito en una base de 2 a 36: `LeerEnteroEnBase(\"101\", 2)` es 5. Si no hay uno, da `NaN`.",
+    ),
+    entry(
+        "CodificarUTF8",
+        "Obtiene los bytes de una cadena, de 0 a 255.",
+    ),
+    entry(
+        "DecodificarUTF8",
+        "Obtiene la cadena que forman unos bytes, de 0 a 255.",
+    ),
     entry(
         "LanzarError",
         "Interrumpe el programa con un error definido por el usuario.",

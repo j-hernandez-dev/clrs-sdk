@@ -35,6 +35,19 @@ impl Kind {
         }
     }
 
+    /// Como lo da `TipoDe`, para compararlo en un programa: `"numero"`.
+    pub const fn word(self) -> &'static str {
+        match self {
+            Self::Number => "numero",
+            Self::Text => "cadena",
+            Self::Boolean => "logico",
+            Self::Null => "nulo",
+            Self::Array => "arreglo",
+            Self::Function => "funcion",
+            Self::Pointer => "puntero",
+        }
+    }
+
     /// Como se nombra en la firma de una función: «Número».
     pub const fn name(self) -> &'static str {
         match self {
@@ -155,6 +168,11 @@ pub fn explain_argument_kind(name: &str, kinds: &[Kind], received: Kind) -> Stri
         describe_kinds(kinds),
         received.describe()
     )
+}
+
+/// Por qué no sirve un argumento, por el nombre de su parámetro. `found` termina la frase: «es 2.5».
+pub fn explain_argument(name: &str, parameter: &str, expected: &str, found: &str) -> String {
+    format!("El argumento «{parameter}» de «{name}» debe ser {expected}, y {found}.")
 }
 
 /// Por qué no se puede llamar a una función con esa cantidad de argumentos. `minimum` es cuántos necesita y `maximum`,

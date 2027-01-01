@@ -36,6 +36,13 @@ pub(super) fn maximum(context: &mut Context<'_, '_>, arguments: &[Packed]) -> An
     Ok(Value::Number(greatest(left, right)))
 }
 
+/// `Arcotangente2(y, x)`
+pub(super) fn angle(context: &mut Context<'_, '_>, arguments: &[Packed]) -> Answer {
+    let (y, x) = (context.number(arguments[0])?, context.number(arguments[1])?);
+
+    Ok(Value::Number(crate::math::arctangent_2(y, x)))
+}
+
 /// Los dos argumentos, si son números.
 pub(super) fn both(arguments: &[Packed]) -> Option<(f64, f64)> {
     Some((arguments[0].as_number()?, arguments[1].as_number()?))

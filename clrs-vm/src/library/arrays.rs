@@ -13,7 +13,7 @@ use crate::text::{MAXIMUM_LENGTH, TextBuilder};
 use crate::value::{ArrayRef, Packed, Value};
 
 /// Cuántos elementos caben en la memoria de un programa.
-const MAXIMUM_ITEMS: usize = 1 << 29;
+pub(super) const MAXIMUM_ITEMS: usize = 1 << 29;
 
 impl Context<'_, '_> {
     /// Todos los elementos de un arreglo, también las posiciones sin valor.

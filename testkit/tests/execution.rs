@@ -468,8 +468,8 @@ fn a_damaged_call_to_a_library_does_not_run() {
 
     assert_eq!(run(|_| {}), Ok(None));
     assert_eq!(
-        run(|program| program.library[0] = "Techo".to_owned()).unwrap_err(),
-        "El programa usa «Techo», que no existe en esta versión de CLRS."
+        run(|program| program.library[0] = "Inexistente".to_owned()).unwrap_err(),
+        "El programa usa «Inexistente», que no existe en esta versión de CLRS."
     );
 
     // `Maximo` necesita dos argumentos, y las llamadas sólo tienen uno.

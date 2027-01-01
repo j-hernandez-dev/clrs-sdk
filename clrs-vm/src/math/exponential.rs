@@ -3,12 +3,23 @@
 use super::{high, power_of_two, with_high, without_low};
 
 const TWO_54: f64 = 18_014_398_509_481_984.0;
-const LN2_HIGH: f64 = f64::from_bits(0x3fe6_2e42_fee0_0000);
-const LN2_LOW: f64 = f64::from_bits(0x3dea_39ef_3579_3c76);
+pub(super) const LN2_HIGH: f64 = f64::from_bits(0x3fe6_2e42_fee0_0000);
+pub(super) const LN2_LOW: f64 = f64::from_bits(0x3dea_39ef_3579_3c76);
+pub(super) const INVERSE_LN2: f64 = f64::from_bits(0x3ff7_1547_652b_82fe);
+
+/// Los términos de la serie de `log(1 + f)`.
+pub(super) const LOGARITHM: [f64; 7] = [
+    f64::from_bits(0x3fe5_5555_5555_5593),
+    f64::from_bits(0x3fd9_9999_9997_fa04),
+    f64::from_bits(0x3fd2_4924_9422_9359),
+    f64::from_bits(0x3fcc_71c5_1d8e_78af),
+    f64::from_bits(0x3fc7_4664_96cb_03de),
+    f64::from_bits(0x3fc3_9a09_d078_c69f),
+    f64::from_bits(0x3fc2_f112_df3e_5244),
+];
 
 /// `e ^ x`
 pub(crate) fn exponential(x: f64) -> f64 {
-    const INVERSE_LN2: f64 = f64::from_bits(0x3ff7_1547_652b_82fe);
     const P: [f64; 5] = [
         f64::from_bits(0x3fc5_5555_5555_553e),
         f64::from_bits(0xbf66_c16c_16be_bd93),
@@ -122,15 +133,7 @@ impl Split {
 
 /// Las dos mitades de la serie de `log(1 + f)`, sumadas.
 fn series(z: f64) -> f64 {
-    const L: [f64; 7] = [
-        f64::from_bits(0x3fe5_5555_5555_5593),
-        f64::from_bits(0x3fd9_9999_9997_fa04),
-        f64::from_bits(0x3fd2_4924_9422_9359),
-        f64::from_bits(0x3fcc_71c5_1d8e_78af),
-        f64::from_bits(0x3fc7_4664_96cb_03de),
-        f64::from_bits(0x3fc3_9a09_d078_c69f),
-        f64::from_bits(0x3fc2_f112_df3e_5244),
-    ];
+    const L: [f64; 7] = LOGARITHM;
 
     let w = z * z;
     let even = w * (L[1] + w * (L[3] + w * L[5]));

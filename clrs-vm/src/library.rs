@@ -6,6 +6,7 @@
 mod arrays;
 mod files;
 pub(crate) mod gui;
+mod kinds;
 mod memory;
 mod numbers;
 mod order;
@@ -105,7 +106,7 @@ pub(crate) const fn native(
 }
 
 /// Las funciones de `clrs.lib.std`, en el orden del catálogo.
-static STANDARD: [Native; 55] = [
+static STANDARD: [Native; 75] = [
     native("LeerArchivo", TEXT, files::read),
     native("ExisteArchivo", TEXT, files::exists),
     native("PesoArchivo", TEXT, files::size),
@@ -121,6 +122,8 @@ static STANDARD: [Native; 55] = [
     }),
     math!("Redondear", numbers::round),
     math!("Piso", f64::floor),
+    math!("Techo", f64::ceil),
+    math!("Truncar", f64::trunc),
     math!("RaizCuadrada", f64::sqrt),
     math!("RaizCubica", crate::math::cube_root),
     math!("Exponencial", crate::math::exponential),
@@ -132,6 +135,19 @@ static STANDARD: [Native; 55] = [
     math!("Tangente", crate::math::tangent),
     math!("Arcoseno", crate::math::arcsine),
     math!("Arcocoseno", crate::math::arccosine),
+    math!("Arcotangente", crate::math::arctangent),
+    native("Arcotangente2", &[], numbers::angle).with_quick(|_, arguments| {
+        numbers::both(arguments).map(|(y, x)| Packed::number(crate::math::arctangent_2(y, x)))
+    }),
+    math!("SenoHiperbolico", crate::math::hyperbolic_sine),
+    math!("CosenoHiperbolico", crate::math::hyperbolic_cosine),
+    math!("TangenteHiperbolica", crate::math::hyperbolic_tangent),
+    math!("ArcosenoHiperbolico", crate::math::hyperbolic_arcsine),
+    math!("ArcocosenoHiperbolico", crate::math::hyperbolic_arccosine),
+    math!(
+        "ArcotangenteHiperbolica",
+        crate::math::hyperbolic_arctangent
+    ),
     math!("ARadianes", numbers::to_radians),
     math!("AGrados", numbers::to_degrees),
     native("PI", &[], |_, _| Ok(Value::Number(std::f64::consts::PI))),
@@ -169,6 +185,7 @@ static STANDARD: [Native; 55] = [
     native("Invertir", LIST, arrays::reverse),
     native("Copiar", SEQUENCE, arrays::copy),
     native("Unir", LIST, arrays::join),
+    native("TipoDe", &[], kinds::kind_of),
     native("EsNumero", &[], |_, arguments| {
         is_kind(arguments, Kind::Number)
     }),
@@ -177,6 +194,15 @@ static STANDARD: [Native; 55] = [
     }),
     native("EsLogico", &[], |_, arguments| {
         is_kind(arguments, Kind::Boolean)
+    }),
+    native("EsArreglo", &[], |_, arguments| {
+        is_kind(arguments, Kind::Array)
+    }),
+    native("EsEntero", &[], |_, arguments| {
+        Ok(Value::Boolean(kinds::is_whole(arguments[0])))
+    }),
+    native("EsFinito", &[], |_, arguments| {
+        Ok(Value::Boolean(kinds::is_finite(arguments[0])))
     }),
     native("ANumero", &[], |context, arguments| {
         Ok(Value::Number(context.number(arguments[0])?))
@@ -190,6 +216,12 @@ static STANDARD: [Native; 55] = [
             arguments[0].value(),
         )))
     }),
+    native("CodigoDeCaracter", TEXT, kinds::code_of),
+    native("CaracterDeCodigo", &[], kinds::character_of),
+    native("ACadenaEnBase", &[], kinds::to_base),
+    native("LeerEnteroEnBase", TEXT, kinds::from_base),
+    native("CodificarUTF8", TEXT, kinds::to_bytes),
+    native("DecodificarUTF8", LIST, kinds::from_bytes),
     native("LanzarError", &[], |context, arguments| {
         Err(match arguments[0].value() {
             Value::Null | Value::Unset => {
