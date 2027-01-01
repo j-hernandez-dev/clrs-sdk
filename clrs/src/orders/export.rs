@@ -186,7 +186,7 @@ fn show_look(look: &Look, style: Style) {
     if look.is_computed && look.first().is_none() {
         println!(
             "  Lleva el icono de CLRS: la ruta del suyo se calcula al ejecutarlo. Para que lo lleve, escríbela en \
-             EstablecerIconoAplicacion."
+             EstablecerLogo."
         );
     }
 }

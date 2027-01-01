@@ -467,7 +467,7 @@ Para `tecla_presionada`, si la función devuelve `VERDAD`, la tecla no llega a n
 
 ---
 
-# 9. Temas e icono
+# 9. Temas y logo
 
 ## 9.1 Temas
 
@@ -485,19 +485,19 @@ escribir ObtenerTema()
 
 Cómo se ve cada uno está en la [apariencia](gui-appearance.md#3-temas).
 
-## 9.2 El icono del programa
+## 9.2 El logo del programa
 
 ```clrs
-EstablecerIconoAplicacion("logo.png")
-escribir ObtenerIconoAplicacion()
+EstablecerLogo("logo.png")
+escribir ObtenerLogo()
 ```
 
 | Función | Qué hace |
 |---|---|
-| `EstablecerIconoAplicacion(archivo)` | Elige la imagen. Con `NULO` vuelve al icono de CLRS. Se puede llamar en cualquier momento, también con las ventanas abiertas |
-| `ObtenerIconoAplicacion()` | Da el archivo que se eligió, o `NULO` si el programa tiene el icono de CLRS |
+| `EstablecerLogo(archivo)` | Elige la imagen. Con `NULO` vuelve al logo de CLRS. Se puede llamar en cualquier momento, también con las ventanas abiertas |
+| `ObtenerLogo()` | Da el archivo que se eligió, o `NULO` si el programa tiene el logo de CLRS |
 
-La misma imagen vale para todo el programa:
+La misma imagen es el icono de todo el programa:
 
 - **Sus ventanas:** arriba a la izquierda, en la barra de tareas y al cambiar de una ventana a otra. En Linux con Wayland no se ve: ahí el
   icono es el del programa instalado.
@@ -506,7 +506,7 @@ La misma imagen vale para todo el programa:
 Puede ser PNG, JPEG, GIF, BMP, ICO o SVG, de cualquier tamaño: se ajusta sola a los que pide cada sitio. Si no es cuadrada, se ve entera
 en el centro, con lo demás transparente. Un cuadrado de 256 píxeles o más, o un SVG, es lo que mejor queda.
 
-Si el archivo no existe o no es una de esas imágenes no es un error: queda el icono de CLRS, `ObtenerIconoAplicacion` da `NULO` y sale un
+Si el archivo no existe o no es una de esas imágenes no es un error: queda el logo de CLRS, `ObtenerLogo` da `NULO` y sale un
 aviso en la terminal. La ruta parte de la carpeta del programa, como la de `Imagen`.
 
 ---
@@ -2507,8 +2507,8 @@ Las funciones globales quedan fuera de esta tabla porque no operan sobre un comp
 |---|---|
 | `EstablecerTema(nombre)` | Elegir `"sistema"`, `"claro"` u `"oscuro"` |
 | `ObtenerTema()` | Consultar cuál se eligió |
-| `EstablecerIconoAplicacion(archivo)` | Elegir el icono del programa, o `NULO` para el de CLRS |
-| `ObtenerIconoAplicacion()` | Consultar cuál se eligió |
+| `EstablecerLogo(archivo)` | Elegir el logo del programa, o `NULO` para el de CLRS |
+| `ObtenerLogo()` | Consultar cuál se eligió |
 
 ---
 

@@ -71,7 +71,7 @@ Hay dos bases, que van junto a `clrs`:
 
 ### El icono
 
-Un programa con ventanas elige el suyo con [`EstablecerIconoAplicacion("logo.png")`](gui-api.md#92-el-icono-del-programa). Al exportarlo,
+Un programa con ventanas elige el suyo con [`EstablecerLogo("logo.png")`](gui-api.md#92-el-logo-del-programa). Al exportarlo,
 la imagen va dentro del ejecutable, así que no hay que entregarla con él. En Windows es además el icono del archivo, con todos los tamaños
 que usa el sistema.
 

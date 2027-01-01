@@ -45,8 +45,8 @@ fn an_icon_is_a_picture_that_exists() {
     let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../windowing/icon");
     let mut model = Model::new(Some(folder.into()), [2000, 1, 1], false);
     let mut choose = |file: Datum| {
-        call(&mut model, "EstablecerIconoAplicacion", &[file]).expect("se puede elegir");
-        call(&mut model, "ObtenerIconoAplicacion", &[]).expect("se puede consultar")
+        call(&mut model, "EstablecerLogo", &[file]).expect("se puede elegir");
+        call(&mut model, "ObtenerLogo", &[]).expect("se puede consultar")
     };
 
     assert_eq!(choose(text("program-32.png")), text("program-32.png"));
@@ -62,24 +62,18 @@ fn an_icon_is_a_picture_that_exists() {
 
     let mut model = self::model();
 
-    assert_eq!(
-        call(&mut model, "ObtenerIconoAplicacion", &[]),
-        Ok(Datum::Null)
-    );
+    assert_eq!(call(&mut model, "ObtenerLogo", &[]), Ok(Datum::Null));
     for wrong in [text(""), Datum::Number(1.0)] {
         assert_eq!(
-            call(&mut model, "EstablecerIconoAplicacion", &[wrong]),
+            call(&mut model, "EstablecerLogo", &[wrong]),
             Err(Problem::InvalidArgument)
         );
     }
 
     // La que lleva dentro un ejecutable no necesita su archivo.
     model.carry(vec![("logo.png".to_owned(), b"imagen"[..].into())]);
-    call(&mut model, "EstablecerIconoAplicacion", &[text("logo.png")]).unwrap();
-    assert_eq!(
-        call(&mut model, "ObtenerIconoAplicacion", &[]),
-        Ok(text("logo.png"))
-    );
+    call(&mut model, "EstablecerLogo", &[text("logo.png")]).unwrap();
+    assert_eq!(call(&mut model, "ObtenerLogo", &[]), Ok(text("logo.png")));
 }
 
 const CALLBACK: Callback = Callback {

@@ -217,11 +217,11 @@ impl Model {
                 return Ok(Outcome::NOTHING);
             }
             catalogue::GET_THEME => return Ok(Outcome::Value(choice_datum(self.theme))),
-            catalogue::SET_ICON => {
+            catalogue::SET_LOGO => {
                 self.choose_icon(arguments[0].optional_text());
                 return Ok(Outcome::NOTHING);
             }
-            catalogue::GET_ICON => {
+            catalogue::GET_LOGO => {
                 let usable = self.icon.picture.as_ref().and(self.icon.file.clone());
 
                 return Ok(Outcome::Value(usable.datum()));

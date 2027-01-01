@@ -2,7 +2,7 @@
 
 use std::process::ExitCode;
 
-use catalog::gui::SET_ICON;
+use catalog::gui::SET_LOGO;
 use clrs_vm::gui::{Datum, Model, Outcome, Screen, Shared};
 use clrs_vm::{Environment, ErrorKind, run};
 
@@ -109,7 +109,7 @@ fn show_alert(screen: &dyn Screen, today: [i32; 3], icons: Icons, report: &str) 
     model.carry(icons);
 
     let orders = [
-        (SET_ICON, vec![icon]),
+        (SET_LOGO, vec![icon]),
         (
             "DialogoAlerta",
             vec![text("error"), text(heading.trim_start_matches("✕ "))],

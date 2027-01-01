@@ -1,13 +1,13 @@
 //! El icono de un programa que se exporta, visto sin ejecutarlo.
 //!
-//! El ejecutable tiene que llevarlo antes de abrirse, así que sale de las rutas escritas en `EstablecerIconoAplicacion`: un texto, o
+//! El ejecutable tiene que llevarlo antes de abrirse, así que sale de las rutas escritas en `EstablecerLogo`: un texto, o
 //! una variable a la que sólo se le da uno. La que se calcula al ejecutar no se puede saber.
 
 use std::fs;
 use std::path::Path;
 
 use bytecode::{Constant, Function, Instruction, Operand, Program, Register};
-use catalog::gui::SET_ICON;
+use catalog::gui::SET_LOGO;
 use clrs::package::Icons;
 use windowing::AppIcon;
 
@@ -76,7 +76,7 @@ enum Written<'a> {
 }
 
 fn written_files(program: &Program) -> Vec<Written<'_>> {
-    let is_wanted = |id: usize| program.library.get(id).map(String::as_str) == Some(SET_ICON);
+    let is_wanted = |id: usize| program.library.get(id).map(String::as_str) == Some(SET_LOGO);
 
     program
         .functions
@@ -185,17 +185,14 @@ mod tests {
     #[test]
     fn the_path_is_found_where_it_is_written() {
         for (source, expected) in [
+            ("EstablecerLogo(\"logo.png\")\n", &["logo.png"][..]),
             (
-                "EstablecerIconoAplicacion(\"logo.png\")\n",
-                &["logo.png"][..],
-            ),
-            (
-                "ICONO = \"a.svg\"\nPrincipal()\n    EstablecerIconoAplicacion(ICONO)\n",
+                "ICONO = \"a.svg\"\nPrincipal()\n    EstablecerLogo(ICONO)\n",
                 &["a.svg"],
             ),
             (
-                "Principal()\n    ruta = \"a.ico\"\n    EstablecerIconoAplicacion(ruta)\n    \
-                 EstablecerIconoAplicacion(NULO)\n",
+                "Principal()\n    ruta = \"a.ico\"\n    EstablecerLogo(ruta)\n    \
+                 EstablecerLogo(NULO)\n",
                 &["a.ico", "-"],
             ),
             ("EstablecerTema(\"claro\")\n", &[]),
@@ -207,9 +204,9 @@ mod tests {
     #[test]
     fn a_computed_path_is_not_guessed() {
         for source in [
-            "EstablecerIconoAplicacion(\"logo\" + \".png\")\n",
-            "Poner(ruta)\n    EstablecerIconoAplicacion(ruta)\nPoner(\"a.png\")\n",
-            "ruta = \"a.png\"\nruta = \"b.png\"\nEstablecerIconoAplicacion(ruta)\n",
+            "EstablecerLogo(\"logo\" + \".png\")\n",
+            "Poner(ruta)\n    EstablecerLogo(ruta)\nPoner(\"a.png\")\n",
+            "ruta = \"a.png\"\nruta = \"b.png\"\nEstablecerLogo(ruta)\n",
         ] {
             assert_eq!(written(source), ["?"], "{source}");
         }

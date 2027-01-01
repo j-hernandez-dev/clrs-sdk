@@ -17,10 +17,10 @@ pub const CONNECT: &str = "Conectar";
 pub const SET_THEME: &str = "EstablecerTema";
 /// Dice qué colores se eligieron.
 pub const GET_THEME: &str = "ObtenerTema";
-/// Elige el icono de las ventanas y del ejecutable.
-pub const SET_ICON: &str = "EstablecerIconoAplicacion";
-/// Dice qué icono se eligió.
-pub const GET_ICON: &str = "ObtenerIconoAplicacion";
+/// Elige el logo: el icono de las ventanas y del ejecutable.
+pub const SET_LOGO: &str = "EstablecerLogo";
+/// Dice qué logo se eligió.
+pub const GET_LOGO: &str = "ObtenerLogo";
 /// Crea un medidor. Su rango no puede estar vacío.
 pub const METER: &str = "Medidor";
 /// Consulta una propiedad.
@@ -615,9 +615,9 @@ pub(crate) const FUNCTIONS: &[Function] = &[
     ),
     function("ObtenerTema", &[], Returns::Text),
     function(
-        SET_ICON,
+        SET_LOGO,
         &[parameter("archivo", OptionalNonEmptyText)],
         Returns::Nothing,
     ),
-    function(GET_ICON, &[], Returns::Unknown),
+    function(GET_LOGO, &[], Returns::Unknown),
 ];

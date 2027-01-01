@@ -193,7 +193,7 @@ fn an_exported_program_says_where_its_icon_comes_from() {
     ] {
         let (_, told) = export_told(
             &folder,
-            &format!("incluir \"clrs.lib.gui\"\nEstablecerIconoAplicacion({chosen})\n"),
+            &format!("incluir \"clrs.lib.gui\"\nEstablecerLogo({chosen})\n"),
         );
 
         assert!(told.contains(says), "{chosen}: {told}");
@@ -356,7 +356,7 @@ mod in_windows {
 
         let name = export(
             &folder,
-            "incluir \"clrs.lib.gui\"\nEstablecerIconoAplicacion(\"logo.png\")\n",
+            "incluir \"clrs.lib.gui\"\nEstablecerLogo(\"logo.png\")\n",
         );
         let executable = Executable(folder.read(&name));
         // Una sección más que su base, donde están ahora sus recursos.
@@ -411,8 +411,8 @@ fn an_executable_with_windows_works_alone() {
     // Lleva dentro la imagen de su icono.
     let name = export(
         &folder,
-        "incluir \"clrs.lib.gui\"\nPrincipal()\n    EstablecerIconoAplicacion(\"logo.png\")\n    escribir \
-         ObtenerIconoAplicacion()\n    Ventana(\"v\", \"Exportado\")\n    Etiqueta(\"e\", \"Hola\")\n    \
+        "incluir \"clrs.lib.gui\"\nPrincipal()\n    EstablecerLogo(\"logo.png\")\n    escribir \
+         ObtenerLogo()\n    Ventana(\"v\", \"Exportado\")\n    Etiqueta(\"e\", \"Hola\")\n    \
          Contener(\"v\", \"e\")\n    Mostrar(\"v\")\n    escribir \"abierta\"\n    Cerrar(\"v\")\n    escribir \"cerrada\"\n",
     );
     let other = Folder::new();

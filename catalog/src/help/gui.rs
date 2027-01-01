@@ -443,15 +443,15 @@ pub(super) const ENTRIES: &[Entry] = &[
         "Consulta el tema que se eligió: \"sistema\", \"claro\" u \"oscuro\". Al empezar es \"sistema\".",
     ),
     entry(
-        "EstablecerIconoAplicacion",
-        "Elige el icono del programa: el de sus ventanas, el de la barra de tareas y el del ejecutable que crea `clrs \
-         exportar`. La imagen puede ser PNG, JPEG, GIF, BMP, ICO o SVG, de cualquier tamaño: se ajusta sola. Si no se \
-         puede usar, queda el icono de CLRS.\n\nEjemplo: `EstablecerIconoAplicacion(\"logo.png\")`.",
+        "EstablecerLogo",
+        "Elige el logo del programa: el icono de sus ventanas, el de la barra de tareas y el del ejecutable que crea \
+         `clrs exportar`. La imagen puede ser PNG, JPEG, GIF, BMP, ICO o SVG, de cualquier tamaño: se ajusta sola. Si no se \
+         puede usar, queda el de CLRS.\n\nEjemplo: `EstablecerLogo(\"logo.png\")`.",
     )
-    .receiving(&["Ruta de la imagen, o NULO para volver al icono de CLRS."]),
+    .receiving(&["Ruta de la imagen, o NULO para volver al logo de CLRS."]),
     entry(
-        "ObtenerIconoAplicacion",
-        "Consulta la imagen que se eligió como icono. Da `NULO` si el programa tiene el de CLRS, también cuando la \
+        "ObtenerLogo",
+        "Consulta la imagen que se eligió como logo. Da `NULO` si el programa tiene el de CLRS, también cuando la \
          imagen no se pudo usar.",
     )
     .returning(&[Kind::Text, Kind::Null]),
