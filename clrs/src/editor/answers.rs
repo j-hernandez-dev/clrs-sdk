@@ -21,7 +21,7 @@ pub struct Abilities {
     pub snippets: bool,
     /// Admite el lugar de cada parámetro en la firma, y no sólo su nombre.
     pub parameter_places: bool,
-    /// Sabe enseñar una explicación: ver `docs/editors.md`.
+    /// Sabe enseñar una explicación: ver `docs/tools/editors.md`.
     pub explanations: bool,
     /// Quiere saber cuándo cambia un programa por uno de los archivos que incluye.
     pub program_changes: bool,

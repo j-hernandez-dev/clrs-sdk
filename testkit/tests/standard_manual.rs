@@ -1,4 +1,4 @@
-//! Lo que dice `docs/standard-library.md`: las funciones que hay, sus parámetros y el resultado de sus ejemplos.
+//! Lo que dice `docs/libraries/standard.md`: las funciones que hay, sus parámetros y el resultado de sus ejemplos.
 
 use std::fmt::Write;
 use std::{fs, io};
@@ -48,7 +48,7 @@ fn run(source: &str) -> String {
 }
 
 fn manual() -> String {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../docs/standard-library.md");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../docs/libraries/standard.md");
 
     fs::read_to_string(path).unwrap().replace("\r\n", "\n")
 }
@@ -90,7 +90,7 @@ fn every_example_does_what_it_says() {
     let manual = manual();
     let mut checked = 0;
 
-    for example in between(&manual, "```clrs-es\n", "```") {
+    for example in between(&manual, "```clrs\n", "```") {
         let include = "incluir \"clrs.lib.std\"\n";
         let example = example.replace(include, "");
         let mut lines = String::new();

@@ -2,7 +2,7 @@
 
 Las funciones que casi todo programa necesita: arreglos, matemáticas, archivos, cadenas, tipos y errores. Son 106.
 
-```clrs-es
+```clrs
 incluir "clrs.lib.std"
 
 EsPar(n)
@@ -41,7 +41,7 @@ escribir Ordenar(Filtrar(numeros, EsPar))  // [2, 8]
 - **Cadenas.** Nunca cambian: la función da otra.
 - **Comparar valores.** `IndiceDe`, `UltimoIndiceDe` y `Contiene` comparan como `==`: dos arreglos son iguales si son el
   mismo. Sólo `Contiene` encuentra además `NaN`.
-- **Nombres libres.** Un programa puede declarar una función con el nombre de una de éstas y usa la suya ([cómo](language.md#inclusión-de-bibliotecas)).
+- **Nombres libres.** Un programa puede declarar una función con el nombre de una de éstas y usa la suya ([cómo](../language.md#inclusión-de-bibliotecas)).
 
 ### Las que reciben una función
 
@@ -60,7 +60,7 @@ escribir Ordenar(Filtrar(numeros, EsPar))  // [2, 8]
 - **Si falla,** el error es el suyo y señala su línea. Al depurar se puede entrar en ella. También puede esperar a una persona, como con
   `ElegirArchivo`: el recorrido sigue después donde estaba.
 - **Bloques con propiedad.** No se guardan en un arreglo, así que `Mapear` no los admite como resultado, ni `Reducir` como acumulado. El
-  error es [el mismo de siempre](memory-library.md#1-decisiones).
+  error es [el mismo de siempre](memory.md#1-decisiones).
 
 ### Cómo se lee el costo
 
@@ -100,9 +100,9 @@ Es el trabajo de la función al ejecutarse, y es lo que usa el analizador de com
 
 `Longitud`, `Copiar`, `IndiceDe`, `UltimoIndiceDe` y `Contiene` admiten también una cadena.
 
-**`Rellenar`** crea arreglos y también los reinicia. Usa el mismo orden de argumentos que [`RellenarMemoria`](memory-library.md):
+**`Rellenar`** crea arreglos y también los reinicia. Usa el mismo orden de argumentos que [`RellenarMemoria`](memory.md):
 
-```clrs-es
+```clrs
 tabla = Rellenar([], 0, n)                  // n ceros
 Rellenar(tabla, -1, Longitud(tabla))        // todos a -1
 matriz = Rellenar([], Rellenar([], 0, m), n)  // n filas de m ceros
@@ -120,7 +120,7 @@ matriz = Rellenar([], Rellenar([], 0, m), n)  // n filas de m ceros
 
 **`Reducir`** llama a `funcion(acumulado, elemento)`. Con un arreglo vacío da `inicial`:
 
-```clrs-es
+```clrs
 Sumar(a, b)
     retornar a + b
 
@@ -211,7 +211,7 @@ cada una. El salto con el que acaba el último renglón no añade otro vacío, y
 
 **`RellenarInicio` y `RellenarFin`** alinean columnas:
 
-```clrs-es
+```clrs
 escribir RellenarInicio("7", 3, "0")      // 007
 escribir RellenarFin("Pan", 8, ".")       // Pan.....
 ```
@@ -265,7 +265,7 @@ escribir RellenarFin("Pan", 8, ".")       // Pan.....
 | `TerminarPrograma(codigo)` | Termina el programa en ese momento | 1 |
 | `EscribirError(mensaje)` | Escribe una línea en la salida de errores. No detiene nada | 1 |
 
-```clrs-es
+```clrs
 Retirar(saldo, monto)
     Asegurar(monto > 0, "El monto debe ser positivo")
     si monto > saldo
@@ -281,7 +281,7 @@ si ObtenerError() != NULO
 
 - **Qué atrapa.** Cualquier error de la función o de las que ella llama: el de `LanzarError`, el de `Asegurar`, un índice que no es válido o
   una recursión que no termina.
-- **Qué no atrapa.** Que se acabe la memoria, `TerminarPrograma`, ni una afirmación de [`clrs.lib.tst`](testing-library.md) que no se cumple.
+- **Qué no atrapa.** Que se acabe la memoria, `TerminarPrograma`, ni una afirmación de [`clrs.lib.tst`](testing.md) que no se cumple.
 - **Lo que la función ya cambió se queda así.** Un arreglo a medio ordenar sigue a medio ordenar.
 - **La memoria no se pierde.** Un bloque con propiedad que tenía la función se libera, y sus préstamos terminan. Uno manual que no llegó a
   liberar sigue reservado, y al final se avisa.

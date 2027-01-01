@@ -5,7 +5,10 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
-const documents = ["README.md", "NOTICES.md", ...readdirSync(path.join(ROOT, "docs")).filter(name => name.endsWith(".md")).map(name => `docs/${name}`)];
+const documents = [
+    "README.md", "NOTICES.md",
+    ...readdirSync(path.join(ROOT, "docs"), { recursive: true }).filter(name => name.endsWith(".md")).map(name => `docs/${name.replaceAll("\\", "/")}`)
+];
 
 /** El texto sin sus ejemplos de código, que pueden llevar almohadillas y corchetes. */
 const read = file => readFileSync(file, "utf8").replace(/^```[^]*?^```/gmu, "");
@@ -30,4 +33,11 @@ test("los enlaces de los documentos llevan a algo que existe", () => {
     });
 
     assert.deepEqual(broken, []);
+});
+
+test("el índice lleva a todos los documentos", () => {
+    const index = read(path.join(ROOT, "docs/README.md"));
+    const missing = documents.filter(name => name.startsWith("docs/") && name !== "docs/README.md" && !index.includes(`](${name.slice("docs/".length)})`));
+
+    assert.deepEqual(missing, []);
 });

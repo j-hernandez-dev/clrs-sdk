@@ -31,7 +31,7 @@ Mayor  (2 parámetros)
 `r0` y `r1` son los parámetros, `r2` es `mayor`, `r3` es `i` y `r4` guarda resultados intermedios. El primer dato de
 casi todas las instrucciones es donde dejan su resultado.
 
-Así se ve el de cualquier programa, con el [comando `clrs`](command.md):
+Así se ve el de cualquier programa, con el [comando `clrs`](../tools/command.md):
 
 ```text
 clrs bytecode programa.clrs
@@ -67,7 +67,7 @@ clrs bytecode programa.clrs
   mientras se ejecuta.
 
 Las instrucciones, con lo que hace cada una, están en
-[`instruction.rs`](../bytecode/src/instruction.rs).
+[`instruction.rs`](../../bytecode/src/instruction.rs).
 
 ## Las que recorren un arreglo
 
@@ -182,11 +182,11 @@ Doble  (1 parámetro)
 - **`entrar` y `salir`** dicen qué función empieza y cuál termina.
 - **`olvidar_variables`** empieza un bloque de código: las suyas todavía no tienen valor, aunque otra usara antes esos registros.
 
-La función lleva aparte los nombres de sus variables, en qué registro está cada una y entre qué instrucciones se ven. Desde la
-carpeta `sdk`, se ve con:
+La función lleva aparte los nombres de sus variables, en qué registro está cada una y entre qué instrucciones se ven. Se ven
+con:
 
 ```powershell
-cargo run --package pruebas -- pasos programa.clrs
+cargo run --package testkit -- steps programa.clrs
 ```
 
 ## El archivo `.clrsb`
@@ -208,11 +208,11 @@ compilar el programa.
 | `heap.rs`, `text.rs`, `array.rs` | El almacén: los textos, los arreglos y lo que recuerdan las funciones |
 | `convert.rs`, `power.rs` | Qué hace una operación con cada clase de valor |
 | `show.rs` | Cómo se escribe un valor |
-| `library.rs` | Las funciones de las bibliotecas. [Cómo se ejecutan](development.md#cómo-ejecuta-clrs-vm-las-bibliotecas) |
-| `following.rs`, `machine/following.rs`, `machine/evaluation.rs` | [Seguir un programa](development.md#seguir-un-programa): sus pasos, sus paradas y las condiciones |
-| `machine/guards.rs` | [Cómo se atrapa un error](development.md#los-errores) |
-| `testing.rs` | [Las pruebas](development.md#las-pruebas) de `clrs.lib.tst` |
-| `memory.rs` | [La memoria](development.md#la-memoria) de `clrs.lib.mem` |
+| `library.rs` | Las funciones de las bibliotecas. [Cómo se ejecutan](architecture.md#cómo-ejecuta-clrs-vm-las-bibliotecas) |
+| `following.rs`, `machine/following.rs`, `machine/evaluation.rs` | [Seguir un programa](architecture.md#seguir-un-programa): sus pasos, sus paradas y las condiciones |
+| `machine/guards.rs` | [Cómo se atrapa un error](architecture.md#los-errores) |
+| `testing.rs` | [Las pruebas](architecture.md#las-pruebas) de `clrs.lib.tst` |
+| `memory.rs` | [La memoria](architecture.md#la-memoria) de `clrs.lib.mem` |
 | `math.rs`, `collation.rs` | Los cálculos matemáticos y el orden alfabético |
 | `console.rs` | Por dónde lee y escribe un programa. Quien usa la máquina decide si es la terminal u otra cosa |
 

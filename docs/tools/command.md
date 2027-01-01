@@ -14,7 +14,7 @@ clrs programa.clrs
 | `probar` | Ejecuta las pruebas de un archivo `.prueba.clrs` |
 | `compilar` | Crea un archivo `.clrsb`: se ejecuta igual y no necesita el código |
 | `exportar` | Crea un ejecutable, que funciona en un equipo sin CLRS SDK |
-| `bytecode` | Muestra las [instrucciones](bytecode.md) en las que se compila un programa |
+| `bytecode` | Muestra las [instrucciones](../internals/bytecode.md) en las que se compila un programa |
 | `lsp` | Atiende a un [editor](editors.md). La ejecuta él |
 | `dap` | [Depura](debugger.md) los programas que pide un editor. También la ejecuta él |
 
@@ -29,12 +29,12 @@ clrs programa.clrs
 | 0 | Todo fue bien |
 | 1 | El programa tiene errores, se detuvo por uno, se interrumpió o alguna prueba no pasó |
 | 2 | La orden no se entiende |
-| De 0 a 255 | El programa llamó a [`TerminarPrograma`](standard-library.md#terminarprograma) con ese código |
+| De 0 a 255 | El programa llamó a [`TerminarPrograma`](../libraries/standard.md#terminarprograma) con ese código |
 
 ## Lo que se ve al ejecutar
 
 Un encabezado, lo que escribe el programa, sus errores o el resumen de sus pruebas, y el estado al final.
-[`terminal.txt`](../clrs/tests/terminal.txt) tiene 22 casos con todo lo que debe verse, letra por letra.
+[`terminal.txt`](../../clrs/tests/terminal.txt) tiene 22 casos con todo lo que debe verse, letra por letra.
 
 - Los errores, y lo que escribe `EscribirError`, van a la salida de errores; lo demás, a la normal.
 - Hay colores si es una terminal. La variable `NO_COLOR` los quita.
@@ -71,7 +71,7 @@ Hay dos bases, que van junto a `clrs`:
 
 ### El icono
 
-Un programa con ventanas elige el suyo con [`EstablecerLogo("logo.png")`](gui-api.md#92-el-logo-del-programa). Al exportarlo,
+Un programa con ventanas elige el suyo con [`EstablecerLogo("logo.png")`](../libraries/gui.md#5-el-logo-del-programa). Al exportarlo,
 la imagen va dentro del ejecutable, así que no hay que entregarla con él. En Windows es además el icono del archivo, con todos los tamaños
 que usa el sistema.
 
@@ -104,15 +104,15 @@ quiera.
   mira, y al abrirlo es lo primero que se busca.
 - **Que Windows abra o no una consola** es un número de su cabecera. `clrs-gui` no la abre, y `exportar` lo cambia si el
   programa lee datos.
-- **Los iconos** están en [`icon/`](../clrs/icon/). `clrs.ico`, con el logotipo de CLRS, es el de `clrs` y el del instalador.
+- **Los iconos** están en [`icon/`](../../clrs/icon/). `clrs.ico`, con el logotipo de CLRS, es el de `clrs` y el del instalador.
   `program.ico`, sólo con su hexágono, es el de los programas exportados: son de quien los escribió, y no se confunden con el SDK.
-  [`build.rs`](../clrs/build.rs) los pone en los ejecutables de Windows sin necesitar el compilador de recursos de Microsoft.
+  [`build.rs`](../../clrs/build.rs) los pone en los ejecutables de Windows sin necesitar el compilador de recursos de Microsoft.
 - **El icono propio de un programa** se pone sin pedírselo a Windows: sus recursos pasan a una sección nueva, al final del ejecutable. Va
   también el manifiesto, porque Windows no abre un programa si no está con los demás.
 
 ### Los avisos
 
-Están en [`notices/`](../clrs/notices/): los de cualquier ejecutable y los que añaden las ventanas. Los reúne un guion,
+Están en [`notices/`](../../clrs/notices/): los de cualquier ejecutable y los que añaden las ventanas. Los reúne un guion,
 que recorre lo que se enlaza en los dos sistemas:
 
 ```powershell

@@ -3,7 +3,7 @@
 Una prueba es **una función normal de CLRS**: se escribe con lo que el estudiante ya sabe y se ejecuta como cualquier programa, desde la
 terminal o desde un editor.
 
-```clrs-es
+```clrs
 incluir "clrs.lib.tst"
 incluir "./orden.clrs"
 
@@ -49,7 +49,7 @@ Once funciones, con un número fijo de argumentos y sin acentos, como las de
 
 | Función | Afirma o hace |
 | --- | --- |
-| `AfirmarIgual(esperado, obtenido)` | Son iguales. En arreglos compara todo el contenido, también anidado. Dos [punteros](memory-library.md) son iguales si apuntan al mismo sitio. |
+| `AfirmarIgual(esperado, obtenido)` | Son iguales. En arreglos compara todo el contenido, también anidado. Dos [punteros](memory.md) son iguales si apuntan al mismo sitio. |
 | `AfirmarDistinto(noEsperado, obtenido)` | No son iguales. |
 | `AfirmarVerdadero(condicion)` | La condición es `VERDAD`. |
 | `AfirmarFalso(condicion)` | La condición es `FALSO`. |
@@ -73,7 +73,7 @@ como dar una tolerancia negativa, es un error de quien escribe la prueba y se in
 **Errores.** La función se pasa por su nombre, que CLRS ya admite, y sus argumentos
 en un arreglo:
 
-```clrs-es
+```clrs
 ProbarSaldoInsuficiente()
     mensaje = AfirmarError(Retirar, [100, 500])
     AfirmarContiene("Saldo", mensaje)
@@ -85,7 +85,7 @@ vale `NULO`.
 
 **Entrada y salida.** Permiten probar un programa completo:
 
-```clrs-es
+```clrs
 ProbarSaludo()
     PrepararEntrada(["Ana"])
     Principal()
@@ -115,7 +115,7 @@ otra palabra. Las funciones `Probar…` de un archivo incluido son de ese archiv
 variables globales recién creadas. Por eso no hacen falta funciones de preparación
 y limpieza: basta con declarar los datos comunes arriba.
 
-```clrs-es
+```clrs
 incluir "clrs.lib.tst"
 datos = [3, 1, 2]
 
@@ -138,7 +138,7 @@ Si la prueba tiene parámetros, sus datos salen de la función con el mismo nomb
 empieza con `Casos`, igual que `@MethodSource` en JUnit. Cada fila es un caso
 independiente y su primer valor lo nombra:
 
-```clrs-es
+```clrs
 CasosOrdenar()
     retornar [
         ["vacío", [], []],
@@ -188,8 +188,8 @@ De las que no pasan se muestra además lo que escribieron. Si todas fallan por l
 error al cargar el archivo, la causa se explica una sola vez. Las rutas relativas parten de la
 carpeta de la terminal, igual que en un programa.
 
-Un editor las pide a [`clrs dap`](debugger.md), con sus resultados, sus pasos y su cobertura. CLRS Kit las lleva al
-[panel de pruebas de VS Code](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/testing/panel.md) y al diagrama de flujo.
+Un editor las pide a [`clrs dap`](../tools/debugger.md), con sus resultados, sus pasos y su cobertura. CLRS Kit las lleva al
+[panel de pruebas de VS Code](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/tools/tests.md) y al diagrama de flujo.
 
 ### Resultados
 
@@ -209,7 +209,7 @@ Una etiqueta es una palabra que agrupa pruebas para ejecutar sólo esas. Va en e
 comentario, porque describe la prueba y no se ejecuta. Así el panel puede filtrar sin
 haber corrido nada:
 
-```clrs-es
+```clrs
 /* @etiquetas humo, integracion */
 ProbarProgramaCompleto()
     PrepararEntrada(["3"])
@@ -255,7 +255,7 @@ incluyen los de pruebas. Los avisos aparecen cuando el programa no tiene errores
 
 ## 9. Cómo se ejecuta por dentro
 
-Las ejecuta CLRS VM: [cómo](development.md#las-pruebas).
+Las ejecuta CLRS VM: [cómo](../internals/architecture.md#las-pruebas).
 
 - **Un ciclo infinito** sólo pierde su caso. El límite de 5 segundos es para cada paso: cargar el archivo, pedir los datos o ejecutar
   un caso. Si lo que falla es cargar el archivo, no se insiste: todas sus pruebas dan ese error.

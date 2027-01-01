@@ -1,4 +1,4 @@
-//! Las funciones de errores de `clrs.lib.std`: lo que dice la sección 8 de `docs/standard-library.md`.
+//! Las funciones de errores de `clrs.lib.std`: lo que dice la sección 8 de `docs/libraries/standard.md`.
 
 use std::fmt::Write;
 use std::io;

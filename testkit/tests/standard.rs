@@ -1,5 +1,5 @@
 //! Las funciones de `clrs.lib.std` que no tenía la 3.0.0. No hay con qué compararlas, así que se comprueba lo que dice
-//! `docs/standard-library.md`.
+//! `docs/libraries/standard.md`.
 
 use std::fmt::Write;
 use std::fs::{self, File};

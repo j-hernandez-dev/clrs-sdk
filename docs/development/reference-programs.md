@@ -2,8 +2,7 @@
 
 Un cambio en el SDK no debe alterar lo que hacen los programas. Para comprobarlo hay miles guardados, con el resultado exacto de cada uno.
 
-Esos resultados se grabaron con el primer compilador de CLRS, el de la versión 3.0.0 de la extensión, que ya no está en uso. Aquí se dice
-qué se compara y cómo se usan. Donde el SDK se aparta de ellos a propósito, manda lo que dicen [el lenguaje](language.md) y los documentos de
+Esos resultados se grabaron con el primer compilador de CLRS, que ya no está en uso. Aquí se dice qué se compara y cómo se usan. Donde el SDK se aparta de ellos a propósito, manda lo que dicen [el lenguaje](../language.md) y los documentos de
 cada biblioteca.
 
 ## Qué se compara
@@ -22,8 +21,7 @@ una diferencia. `run` falta en los programas que no se ejecutan, porque tienen e
 llevan una sesión de depuración, y `tests`, en los archivos `.prueba.clrs`.
 
 - De los errores se guarda lo que recibe quien usa el lenguaje: código, texto, lugar, datos para corregirlo y los de un archivo incluido.
-- El programa se ejecuta con `CLRS_TEST_MODE=1` y la semilla 1, así que `Aleatorio` da siempre los mismos
-  números. No lleva el encabezado ni el tiempo que muestra la terminal.
+- El programa se ejecuta con la semilla 1, así que `Aleatorio` da siempre los mismos números. No lleva el encabezado ni el tiempo que muestra la terminal.
 - Las pruebas se ejecutan todas y midiendo la cobertura. `points` son los puntos que se miden, por archivo y en el orden de su
   texto: qué son, su nombre si son una función, y su archivo, sus líneas y sus columnas. La `coverage` de una prueba son
   ternas: la posición de un punto, las veces que se pasó por él y, si es una condición, las que no se cumplió. Cada paso
@@ -35,7 +33,7 @@ llevan una sesión de depuración, y `tests`, en los archivos `.prueba.clrs`.
 
 ## Los casos guardados
 
-Están en [`testkit/cases/`](../testkit/cases/), con un archivo por grupo y un programa por línea:
+Están en [`testkit/cases/`](../../testkit/cases/), con un archivo por grupo y un programa por línea:
 
 | Grupo | Programas | Contenido |
 | --- | ---: | --- |
@@ -56,13 +54,13 @@ Se eligieron entre más de 23,000 programas distintos, con cientos escritos al a
 mensaje de error que apareció: más de 470 distintos.
 
 Dos cambiaron con el SDK, en lo que se dice de un campo: ahora puede ser [otra
-estructura](memory-library.md#una-estructura-dentro-de-otra). Lo que eso añade se comprueba aparte, también con programas al azar, en
-[`nested.rs`](../testkit/tests/nested.rs).
+estructura](../libraries/memory.md#una-estructura-dentro-de-otra). Lo que eso añade se comprueba aparte, también con programas al azar, en
+[`nested.rs`](../../testkit/tests/nested.rs).
 
 En otros 160, los resultados los dio el propio SDK, cuando ya coincidía en todos los demás.
 
 Quedaron fuera los que no terminan, los de más de 6,000 caracteres, los que tienen cientos de niveles, uno dentro de otro, y los que se
-llaman a sí mismos sin fin. Los [límites](bytecode.md#límites) tienen sus propias pruebas.
+llaman a sí mismos sin fin. Los [límites](../internals/bytecode.md#límites) tienen sus propias pruebas.
 
 ## Comparar con el SDK
 
@@ -74,7 +72,7 @@ Compara todos los casos y dice cuántos son iguales y cuáles no. `cargo test` h
 
 ## Los programas con ventanas
 
-Sus resultados se guardan aparte, en [`testkit/gui`](../testkit/gui/), sin que nadie use las ventanas:
+Sus resultados se guardan aparte, en [`testkit/gui`](../../testkit/gui/), sin que nadie use las ventanas:
 
 | Archivo | Qué guarda |
 | --- | --- |
@@ -82,15 +80,15 @@ Sus resultados se guardan aparte, en [`testkit/gui`](../testkit/gui/), sin que n
 | `programs.jsonl` | 158 programas, con lo que escriben y cómo terminan: uno por cada componente, evento y combinación básica, y 120 con eventos al azar |
 
 `SelectorColor`, `BotonMenu`, `BarraEstado` y `Medidor` tienen sus propias pruebas, en
-[`additions.rs`](../testkit/tests/additions.rs). Lo que hace una persona con cada componente, en
-[`windows.rs`](../testkit/tests/windows.rs).
+[`additions.rs`](../../testkit/tests/additions.rs). Lo que hace una persona con cada componente, en
+[`windows.rs`](../../testkit/tests/windows.rs).
 
 ## El editor
 
-[`testkit/editor/`](../testkit/editor/) guarda 330 programas y más de 10,000 preguntas para [`clrs lsp`](editors.md), con la huella de cada
-respuesta. Las de la ayuda de las funciones son [las de este SDK](editors.md#la-ayuda-de-una-función), y también las del tipo de un campo. [`differences.rs`](../language-service/tests/differences.rs) comprueba aparte lo que ahí no se puede guardar.
+[`testkit/editor/`](../../testkit/editor/) guarda 330 programas y más de 10,000 preguntas para [`clrs lsp`](../tools/editors.md), con la huella de cada
+respuesta. Las de la ayuda de las funciones son [las de este SDK](../tools/editors.md#la-ayuda-de-una-función), y también las del tipo de un campo. [`differences.rs`](../../language-service/tests/differences.rs) comprueba aparte lo que ahí no se puede guardar.
 
 ## El depurador
 
-Lo que se ve en cada parada de [`clrs dap`](debugger.md) está en los casos, en `stops`. La conversación con el editor, y los programas con
-ventanas, tienen sus propios ensayos: [cómo se comprueban](debugger.md#comprobarlo).
+Lo que se ve en cada parada de [`clrs dap`](../tools/debugger.md) está en los casos, en `stops`. La conversación con el editor, y los programas con
+ventanas, tienen sus propios ensayos: [cómo se comprueban](../tools/debugger.md#comprobarlo).

@@ -2,7 +2,7 @@
 
 `clrs lsp` es un servidor: un editor lo abre y le pide ayuda sobre los programas que tiene abiertos. Hablan por LSP
 (*Language Server Protocol*), el protocolo común para eso, por la entrada y la salida del comando. La extensión de VS Code
-[lo usa](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/extension/sdk.md#las-ayudas-del-editor); cualquier otro editor con LSP puede hacerlo también.
+[lo usa](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/architecture/sdk.md#las-ayudas-del-editor); cualquier otro editor con LSP puede hacerlo también.
 
 ```text
 clrs lsp
@@ -114,8 +114,8 @@ En un archivo de 1,000 líneas, desde que se cambia una letra hasta que llega la
 | Sugerencias | 10 ms |
 | El árbol del programa, ya leído por JavaScript | 10 ms |
 
-La meta era menos de 50. El árbol preocupaba porque ocupa unas 30 veces más que su programa. Esto es lo que se tarda en
-recibirlo y en saber a qué se refiere cada nombre, que es lo que necesitan los diagramas y la complejidad:
+El árbol ocupa unas 30 veces más que su programa. Esto es lo que se tarda en recibirlo y en saber a qué se refiere cada nombre, que es lo que
+necesitan los diagramas y la complejidad:
 
 | Programa | Tiempo |
 | --- | ---: |
@@ -127,8 +127,8 @@ recibirlo y en saber a qué se refiere cada nombre, que es lo que necesitan los 
 
 | Pieza | Qué hace |
 | --- | --- |
-| [`language-service`](../language-service/src/lib.rs) | Sabe qué contestar, sin saber de protocolos |
-| [`clrs/src/editor/`](../clrs/src/editor.rs) | Habla LSP: guarda los documentos abiertos y da a cada respuesta la forma que espera un editor |
+| [`language-service`](../../language-service/src/lib.rs) | Sabe qué contestar, sin saber de protocolos |
+| [`clrs/src/editor/`](../../clrs/src/editor.rs) | Habla LSP: guarda los documentos abiertos y da a cada respuesta la forma que espera un editor |
 
 Todo parte de un `Document`: un texto analizado con los archivos que incluye. De él hay dos lecturas:
 
@@ -149,6 +149,6 @@ Todo parte de un `Document`: un texto analizado con los archivos que incluye. De
 
 ## Comprobarlo
 
-[`editor.rs`](../testkit/tests/editor.rs) hace más de 10,000 preguntas sobre 330 programas, y exige las respuestas
-guardadas: [programas de referencia](reference-programs.md#el-editor). [`signatures.rs`](../language-service/tests/signatures.rs)
+[`editor.rs`](../../testkit/tests/editor.rs) hace más de 10,000 preguntas sobre 330 programas, y exige las respuestas
+guardadas: [programas de referencia](../development/reference-programs.md#el-editor). [`signatures.rs`](../../language-service/tests/signatures.rs)
 comprueba la ayuda de las funciones y lo que se deduce de ellas.

@@ -9,9 +9,9 @@
 
 # CLRS SDK
 
-El compilador y la máquina virtual de **CLRS**, un lenguaje para aprender algoritmos inspirado en el pseudocódigo de *Introducción a los
-algoritmos*, de Cormen, Leiserson, Rivest y Stein. Lee, ejecuta, prueba, depura y exporta programas, en Windows y en Linux, sin instalar
-nada más.
+El compilador y la máquina virtual de **CLRS**, un lenguaje en español para aprender algoritmos, inspirado en el pseudocódigo de
+*Introducción a los algoritmos*, de Cormen, Leiserson, Rivest y Stein. Ejecuta, prueba, depura y exporta programas, en Windows y en Linux,
+sin instalar nada más.
 
 ```clrs
 incluir "clrs.lib.std"
@@ -24,46 +24,62 @@ Principal()
 
 ## Instalarlo
 
-Es para Windows 10 u 11 y para Linux con glibc 2.35 o posterior, como Ubuntu 22.04 o Debian 12, de 64 bits. Se instala sólo para tu
-usuario, sin permisos de administrador, y se puede quitar entero: [cómo](docs/distribution.md).
+| Sistema | Qué hace falta |
+| --- | --- |
+| Windows | Windows 10 u 11, de 64 bits |
+| Linux | glibc 2.35 o posterior, como Ubuntu 22.04 o Debian 12, de 64 bits |
 
-La primera versión, 4.0.0-beta.1, todavía no está publicada. Estará en las
-[publicaciones](https://github.com/j-hernandez-dev/clrs-sdk/releases). Mientras tanto se puede
-[compilar](docs/development.md#compilar-y-probar).
+Se instala sólo para tu usuario, sin permisos de administrador, y se puede quitar entero: [cómo](docs/tools/installation.md).
 
-## Usarlo
+La primera versión, 4.0.0-beta.1, todavía no está publicada. Estará en [clrs-lang.org](https://clrs-lang.org/descargar/). Mientras tanto se
+puede [compilar](docs/development/guide.md#compilar-y-probar).
 
-En la terminal:
+## Las órdenes
 
 | Orden | Qué hace |
 | --- | --- |
 | `clrs programa.clrs` | Ejecuta un programa |
 | `clrs probar programa.prueba.clrs` | Ejecuta las pruebas de un archivo |
-| `clrs exportar programa.clrs` | Crea un ejecutable que funciona en un equipo sin nada instalado |
+| `clrs compilar programa.clrs` | Crea un archivo `.clrsb`, que se ejecuta igual y no necesita el código |
+| `clrs exportar programa.clrs` | Crea un ejecutable, que funciona en un equipo sin nada instalado |
+| `clrs bytecode programa.clrs` | Muestra las instrucciones en las que se compila |
+| `clrs lsp` | Ayuda a escribir en cualquier editor con [LSP](docs/tools/editors.md): errores, sugerencias y navegación |
+| `clrs dap` | Depura desde cualquier editor con [DAP](docs/tools/debugger.md) |
 | `clrs --ayuda` | Explica todas las órdenes |
 
-En un editor:
-
-- **Visual Studio Code**, con la extensión [CLRS Kit Español](https://github.com/j-hernandez-dev/clrs-kit-esp), que añade diagramas de
-  flujo, análisis de complejidad y requisitos.
-- **Cualquier otro** que hable [LSP](docs/editors.md) o [DAP](docs/debugger.md): los errores, las sugerencias, la navegación y el
-  depurador los da el propio `clrs`.
+Sus opciones y sus códigos de salida están en [el comando `clrs`](docs/tools/command.md).
 
 ## Las bibliotecas
 
 | Biblioteca | Para qué |
 | --- | --- |
-| `clrs.lib.std` | Matemáticas, cadenas, arreglos y archivos |
-| `clrs.lib.gui` | Ventanas, con 48 componentes |
-| `clrs.lib.tst` | Escribir pruebas |
-| `clrs.lib.mem` | Punteros, estructuras y memoria |
+| [`clrs.lib.std`](docs/libraries/standard.md) | Arreglos, matemáticas, archivos, cadenas, tipos y errores: 106 funciones |
+| [`clrs.lib.gui`](docs/libraries/gui.md) | Ventanas, con 48 componentes |
+| [`clrs.lib.tst`](docs/libraries/testing.md) | Escribir pruebas |
+| [`clrs.lib.mem`](docs/libraries/memory.md) | Punteros, estructuras y memoria |
 
-Las reglas del lenguaje y de cada biblioteca están en [la documentación](docs/README.md).
+## La estructura
 
-## Desarrollarlo
+Está hecho en Rust, en piezas separadas:
 
-Está hecho en Rust. [Desarrollo del SDK](docs/development.md) explica sus piezas, cómo se compila y cómo se prueba.
+| Carpeta | Qué es |
+| --- | --- |
+| `clrsc` | El compilador: lee un programa, busca sus errores y lo convierte en bytecode |
+| `bytecode` | El formato de ese bytecode |
+| `clrs-vm` | CLRS VM, la máquina virtual que lo ejecuta |
+| `windowing` | Las ventanas de `clrs.lib.gui` |
+| `catalog` | Las funciones de las bibliotecas, con su ayuda |
+| `language-service` | Las ayudas para los editores |
+| `clrs` | La orden `clrs` y los ejecutables que exporta |
+| `installer` | Los instaladores |
+| `testkit` | Miles de programas que comprueban todo lo anterior |
+
+## Documentación
+
+La [documentación](docs/README.md) tiene las reglas del lenguaje, cada biblioteca, las órdenes, cómo está hecho el SDK y cómo se desarrolla.
 Los cambios de cada versión están en el [historial](CHANGELOG.md).
+
+Para trabajar con CLRS en Visual Studio Code está la extensión [CLRS Kit](https://github.com/j-hernandez-dev/clrs-kit-esp), que usa este SDK.
 
 ## Licencia
 

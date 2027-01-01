@@ -1,7 +1,7 @@
 # Apariencia de `clrs.lib.gui`
 
-El diseño es uno solo para los 48 [componentes](gui-library.md), igual en Windows y en Linux. Cómo se dibuja está en
-[las ventanas del SDK](windowing.md).
+El diseño es uno solo para los 48 [componentes](gui.md), igual en Windows y en Linux. Cómo se dibuja está en
+[las ventanas del SDK](../internals/windowing.md).
 
 ## 1. Qué es del sistema y qué es nuestro
 
@@ -37,7 +37,7 @@ Hay un solo diseño, con dos juegos de colores. `EstablecerTema(nombre)` elige u
 | `"claro"` | Siempre los colores claros |
 | `"oscuro"` | Siempre los oscuros |
 
-`ObtenerTema()` da uno de esos tres nombres. Más adelante puede haber otros juegos de colores, que se elegirían igual.
+`ObtenerTema()` da uno de esos tres nombres.
 
 | Color | Dónde se usa | Claro | Oscuro |
 | --- | --- | --- | --- |
@@ -125,7 +125,7 @@ programa avisa en la terminal y se ve una figura neutra.
 | Personas, correo y equipo | `avatar-default`, `mail-send`, `send-to`, `x-office-calendar`, `preferences-system-time`, `preferences-system`, `system-run`, `system-shutdown`, `network-wireless`, `network-server`, `web-browser`, `weather-clear`, `weather-clear-night` |
 
 Algunos tienen además otros nombres habituales, como `folder-open` o `system-search`. Todos están en
-[`icons.rs`](../windowing/src/icons.rs).
+[`icons.rs`](../../windowing/src/icons.rs).
 
 ## 7. Movimiento
 

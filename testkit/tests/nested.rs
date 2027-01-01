@@ -1,5 +1,5 @@
 //! Las estructuras que van dentro de otras: `nacimiento: Fecha`. La 3.0.0 no las tenía, así que no hay con qué compararlas. Se
-//! comprueba lo que dice `docs/memory-library.md` y, con programas al azar, que cada campo guarda lo suyo y nada más.
+//! comprueba lo que dice `docs/libraries/memory.md` y, con programas al azar, que cada campo guarda lo suyo y nada más.
 
 use std::collections::HashMap;
 use std::fmt::Write;

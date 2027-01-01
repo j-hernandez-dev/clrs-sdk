@@ -2,7 +2,7 @@
 
 `clrs dap` ejecuta los programas que pide un editor y los detiene donde haga falta. Hablan por DAP (*Debug Adapter Protocol*), el
 protocolo común para eso, por la entrada y la salida del comando. La extensión de VS Code
-[lo usa](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/extension/sdk.md) para ejecutar, depurar y probar; cualquier otro editor con DAP puede hacerlo también.
+[lo usa](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/architecture/sdk.md) para ejecutar, depurar y probar; cualquier otro editor con DAP puede hacerlo también.
 
 ```text
 clrs dap
@@ -103,7 +103,7 @@ Un programa detenido espera sin gastar nada, y las órdenes le llegan en el mome
 | `reports.rs` | Los avisos propios |
 
 Detener el programa, calcular las condiciones y saber qué variables se ven es cosa de CLRS VM:
-[seguir un programa](development.md#seguir-un-programa).
+[seguir un programa](../internals/architecture.md#seguir-un-programa).
 
 - **Pedir que termine** es una orden más. Si en 0.3 segundos no lo ha hecho, porque espera una línea o está dentro de una
   operación larga, se deja a medias.
@@ -111,9 +111,9 @@ Detener el programa, calcular las condiciones y saber qué variables se ven es c
 
 ## Comprobarlo
 
-[`debugger.rs`](../clrs/tests/debugger.rs) hace los ensayos del depurador con un editor simulado, que abre
+[`debugger.rs`](../../clrs/tests/debugger.rs) hace los ensayos del depurador con un editor simulado, que abre
 la terminal o no sabe hacerlo. Los de programas con ventanas están en
-[`debugging_windows.rs`](../testkit/tests/debugging_windows.rs), con una persona simulada.
+[`debugging_windows.rs`](../../testkit/tests/debugging_windows.rs), con una persona simulada.
 
 Las paradas de muchos otros programas, con todo lo que se ve en ellas, están en los
-[programas de referencia](reference-programs.md#el-depurador).
+[programas de referencia](../development/reference-programs.md#el-depurador).

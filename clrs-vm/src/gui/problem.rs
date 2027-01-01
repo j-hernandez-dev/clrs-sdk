@@ -10,6 +10,9 @@ macro_rules! problems {
         }
 
         impl Problem {
+            /// Todos.
+            pub const ALL: &'static [Self] = &[$(Self::$name,)*];
+
             /// Su código, que es el mismo en todas las versiones.
             pub const fn code(self) -> &'static str {
                 match self {

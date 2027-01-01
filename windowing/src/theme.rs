@@ -1,4 +1,4 @@
-//! Los colores, las medidas y la letra: lo que dice `docs/gui-appearance.md`.
+//! Los colores, las medidas y la letra: lo que dice `docs/libraries/gui-appearance.md`.
 
 use std::sync::Arc;
 

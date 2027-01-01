@@ -1,6 +1,6 @@
-//! Lo que no tenía la 3.0.0: `SelectorColor`, `BotonMenu`, `BarraEstado`, `Medidor` y el icono del programa.
+//! Lo que no está en los programas de referencia: `SelectorColor`, `BotonMenu`, `BarraEstado`, `Medidor` y el icono del programa.
 //!
-//! No hay con qué compararlo, así que se comprueba con lo que dice su diseño: `docs/new-components.md` y `docs/gui-api.md`.
+//! No hay con qué compararlo, así que se comprueba lo que dicen `docs/libraries/gui.md` y `docs/libraries/gui-reference.md`.
 
 use clrs_vm::gui::{Callback, Datum, Model, Notice, Outcome, Problem};
 

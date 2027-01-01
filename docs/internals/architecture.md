@@ -1,7 +1,15 @@
-# Desarrollo del CLRS SDK
+# Cómo está hecho el CLRS SDK
 
-El SDK es un proyecto de Rust. No necesita Node.js ni nada de
-[CLRS Kit](https://github.com/j-hernandez-dev/clrs-kit-esp), la extensión de VS Code, que lo usa como cualquier otro editor. Su alcance y sus bloques están en el [plan](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/plan-4.0.md).
+Un programa CLRS pasa por dos piezas: el compilador `clrsc`, que lo lee, busca sus errores y lo convierte en [bytecode](bytecode.md), y la
+máquina virtual CLRS VM, que lo ejecuta. Las demás las usan: la orden `clrs`, los servidores para los editores y las ventanas.
+
+```text
+programa.clrs ── clrsc ── bytecode ── CLRS VM ── resultado
+                   │                     │
+          language-service           windowing
+                   │                     │
+                   └──────── clrs ───────┘
+```
 
 ## Piezas
 
@@ -11,42 +19,19 @@ El SDK es un proyecto de Rust. No necesita Node.js ni nada de
 | `clrsc` | Compilador | `bytecode`, `catalog` |
 | `clrs-vm` | Máquina virtual | `bytecode`, `catalog` |
 | `windowing` | Dibuja los componentes de `clrs.lib.gui` y [abre las ventanas](windowing.md) | `clrs-vm` |
-| `language-service` | [Ayudas del editor](editors.md#cómo-está-hecho), sin protocolos | `clrsc`, `catalog` |
-| `clrs` | [Comando](command.md) para la terminal, servidores de [ayuda](editors.md) y de [depuración](debugger.md) para los editores, y bases de los ejecutables que exporta | Todas menos `testkit` |
-| `installer` | [Instala y quita el SDK](distribution.md) en Windows y en Linux | Nada |
-| `testkit` | Comprueba el SDK con miles de [programas de referencia](reference-programs.md) | Todas |
+| `language-service` | [Ayudas del editor](../tools/editors.md#cómo-está-hecho), sin protocolos | `clrsc`, `catalog` |
+| `clrs` | [Comando](../tools/command.md) para la terminal, servidores de [ayuda](../tools/editors.md) y de [depuración](../tools/debugger.md) para los editores, y bases de los ejecutables que exporta | Todas menos `testkit` |
+| `installer` | [Instala y quita el SDK](../tools/installation.md) en Windows y en Linux | Nada |
+| `testkit` | Comprueba el SDK con miles de [programas de referencia](../development/reference-programs.md) | Todas |
 | `catalog` | Funciones y tipos de las bibliotecas, sus ayudas, y cómo se nombran y se escriben los valores | Nada |
 
-[`boundaries.rs`](../clrs/tests/boundaries.rs) comprueba esta tabla. También falla si una pieza usa un
+[`boundaries.rs`](../../clrs/tests/boundaries.rs) comprueba esta tabla. También falla si una pieza usa un
 archivo de fuera del repositorio o una dependencia externa que no esté aprobada en él. Antes de aprobar una se
 revisa que su licencia, y las de lo que trae, sean compatibles con MIT.
 
-## Compilar y probar
-
-Con [Rust](https://www.rust-lang.org/tools/install) instalado, `rustup` toma de `rust-toolchain.toml` la
-versión exacta. En Windows hacen falta además las herramientas de C++ de Visual Studio.
-
-```powershell
-cargo test --workspace
-cargo fmt --all --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo run --package clrs -- programa.clrs
-```
-
-Para usarlo como se publica, `cargo build --release --package clrs` deja en `target/release` los tres programas que van
-juntos: `clrs`, `clrs-console` y `clrs-gui`.
-
-En Windows, las bibliotecas de C van dentro de cada programa. Lo pide [`.cargo/config.toml`](../.cargo/config.toml): sin
-eso, en un equipo recién instalado no se abriría ninguno.
-
-GitHub hace lo mismo en Windows y en Ubuntu 22.04, con
-[`sdk.yml`](../.github/workflows/sdk.yml). Además crea los [instaladores](distribution.md), los prueba, exporta un programa y lo
-ejecuta en un Windows y en un Linux recién instalados, que no tienen nada más. Se usa el Ubuntu más antiguo que ofrece porque un programa
-compilado en un Linux reciente puede no abrir en uno anterior.
-
 ## Cómo analiza un programa clrsc
 
-`analyze`, en [`lib.rs`](../clrsc/src/lib.rs), recibe un archivo y da el programa y sus errores: lo lee, lo
+`analyze`, en [`lib.rs`](../../clrsc/src/lib.rs), recibe un archivo y da el programa y sus errores: lo lee, lo
 une con los que incluye y busca lo que fallaría siempre. También da un `Index`, que dice a qué se refiere cada nombre: es lo que
 usan los editores para navegar. Analiza 1000 líneas en unos 3.5 ms.
 
@@ -67,7 +52,7 @@ Va por pasos y se detiene en el primero que falla.
   esperaba. Algunas decisiones miran hasta tres símbolos antes de empezar: así el error señala el lugar
   que se espera.
 - **Árbol.** Es más simple que el que reciben los editores, donde un `para` son tres operaciones.
-  [`tree.rs`](../clrs/src/tree.rs), en `clrs`, lo escribe con esa forma, que es la que usan los diagramas.
+  [`tree.rs`](../../clrs/src/tree.rs), en `clrs`, lo escribe con esa forma, que es la que usan los diagramas.
 - **Niveles.** Un programa admite 5000, uno dentro de otro; también cuentan las operaciones seguidas, como
   `a + b + c`. Al pasar el límite da un error claro. Quien usa clrsc envuelve su trabajo en `with_deep_stack`,
   porque la pila normal de un programa no alcanza para tantos.
@@ -120,7 +105,7 @@ Va por pasos y se detiene en el primero que falla.
   programa normal no lleva nada de eso, y por eso no va más lento. Con pruebas no se llama a `Principal`: al terminar da las
   funciones `Probar…` y `Casos…`.
 
-[`watch.rs`](../clrsc/src/watch.rs) lee lo que se escribe en un punto de interrupción: su condición, en cuáles de las veces
+[`watch.rs`](../../clrsc/src/watch.rs) lee lo que se escribe en un punto de interrupción: su condición, en cuáles de las veces
 cuenta y su mensaje. Rechaza lo que podría cambiar el programa, como llamar a una de sus funciones.
 
 Cómo se ejecutan y se muestran los programas con ventanas está en [las ventanas del SDK](windowing.md).
@@ -128,11 +113,11 @@ Cómo se ejecutan y se muestran los programas con ventanas está en [las ventana
 ## Cómo ejecuta CLRS VM las bibliotecas
 
 El bytecode nombra las funciones de biblioteca que usa el programa, y CLRS VM las busca al empezar. Cuántos datos recibe cada
-una está en `catalog`; lo que hace, en [`library.rs`](../clrs-vm/src/library.rs) y su carpeta. Una función es una
+una está en `catalog`; lo que hace, en [`library.rs`](../../clrs-vm/src/library.rs) y su carpeta. Una función es una
 entrada de esa tabla: su nombre, de qué clase debe ser su primer dato y el código. Las más sencillas llevan además un
 camino corto, que da el resultado sin preparar nada cuando los datos son los normales.
 
-- **Matemáticas.** Cada sistema puede dar otra última cifra en `Seno` o `LogaritmoN`. [`math.rs`](../clrs-vm/src/math.rs)
+- **Matemáticas.** Cada sistema puede dar otra última cifra en `Seno` o `LogaritmoN`. [`math.rs`](../../clrs-vm/src/math.rs)
   tiene sus propios cálculos, así que el resultado es igual en todos los equipos, hasta la última cifra.
 - **Orden alfabético.** `Ordenar` usa siempre el del español, aunque el equipo esté en otro idioma. Los datos están en
   `collation.bin`, que se crea con `node scripts/update-unicode.mjs`. Sólo hay que repetirlo para cambiar a
@@ -141,13 +126,13 @@ camino corto, que da el resultado sin preparar nada cuando los datos son los nor
   abrió el programa.
 - **Números al azar.** Son distintos cada vez. `Environment` admite una semilla, que los repite.
 
-Parte de esto viene de otros autores. Sus licencias están en [`NOTICES.md`](../NOTICES.md), y las de todo lo que lleva
-dentro cada programa, en sus [avisos](command.md#los-avisos).
+Parte de esto viene de otros autores. Sus licencias están en [`NOTICES.md`](../../NOTICES.md), y las de todo lo que lleva
+dentro cada programa, en sus [avisos](../tools/command.md#los-avisos).
 
 ### La memoria
 
-Cómo se comporta está en [la biblioteca de memoria](memory-library.md). En la máquina virtual,
-[`memory/`](../clrs-vm/src/memory/) es un asignador de memoria de verdad, que comprueba cada acceso:
+Cómo se comporta está en [la biblioteca de memoria](../libraries/memory.md). En la máquina virtual,
+[`memory/`](../../clrs-vm/src/memory/) es un asignador de memoria de verdad, que comprueba cada acceso:
 
 | Archivo | Qué hace |
 | --- | --- |
@@ -178,16 +163,16 @@ Cómo se comporta está en [la biblioteca de memoria](memory-library.md). En la 
   `TerminarPrograma` y algo que se agotó. `Intentar` y `AfirmarError` sólo atrapan los primeros.
 - **Atrapar un error termina lo que quedó a medias**, igual que si cada función hubiera acabado. Las funciones de un programa
   que usa `Intentar` o `AfirmarError` llevan apuntado en qué instrucciones tiene dueños cada bloque de código; no cuesta nada
-  mientras no haya un error. Está en [`guards.rs`](../clrs-vm/src/machine/guards.rs).
+  mientras no haya un error. Está en [`guards.rs`](../../clrs-vm/src/machine/guards.rs).
 - **Mientras una llamada puede fallar se apunta qué bloque se queda sin dueño**, aunque sea un momento. Si falla, sólo se miran ésos, y no toda
-  la memoria. Está en [`recovery.rs`](../clrs-vm/src/memory/recovery.rs).
+  la memoria. Está en [`recovery.rs`](../../clrs-vm/src/memory/recovery.rs).
 - **El último error es de cada actividad.** El programa principal y la respuesta a cada evento tienen el suyo, que se guarda con sus
   llamadas cuando quedan a medias.
 
 ### Las pruebas
 
-Cómo se escriben está en [la biblioteca de pruebas](testing-library.md). En la máquina virtual están en
-[`testing/`](../clrs-vm/src/testing/):
+Cómo se escriben está en [la biblioteca de pruebas](../libraries/testing.md). En la máquina virtual están en
+[`testing/`](../../clrs-vm/src/testing/):
 
 | Archivo | Qué hace |
 | --- | --- |
@@ -206,9 +191,9 @@ Los acentos que se ignoran al explicar una diferencia, y al leer las etiquetas d
 ### Seguir un programa
 
 El diagrama necesita los pasos de un programa, y el depurador, detenerlo. En los dos casos se compila con `steps` y se da a
-CLRS VM un `Following`, que recibe lo que va pasando. Está en [`following/`](../clrs-vm/src/following/) y en dos archivos
-de la máquina, [`machine/following.rs`](../clrs-vm/src/machine/following.rs) y
-[`machine/evaluation.rs`](../clrs-vm/src/machine/evaluation.rs), que calcula las condiciones.
+CLRS VM un `Following`, que recibe lo que va pasando. Está en [`following/`](../../clrs-vm/src/following/) y en dos archivos
+de la máquina, [`machine/following.rs`](../../clrs-vm/src/machine/following.rs) y
+[`machine/evaluation.rs`](../../clrs-vm/src/machine/evaluation.rs), que calcula las condiciones.
 
 - **Pasos.** Cada instrucción, y cada función que empieza o termina. Se anotan los primeros 100,000, y 10,000 de cada prueba;
   después el programa sigue sin ellos.
@@ -223,26 +208,4 @@ de la máquina, [`machine/following.rs`](../clrs-vm/src/machine/following.rs) y
   programa, como cerrar una ventana, es la excepción: sus llamadas continúan las de quien lo pidió. Mientras el programa espera
   a la persona también se puede pausar.
 
-Cómo le llega todo eso a un editor está en [depurar desde un editor](debugger.md).
-
-## Un cambio que también necesita la extensión
-
-CLRS Kit prueba con una versión concreta del SDK, que está en su
-[`integral-corpus.yml`](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/.github/workflows/integral-corpus.yml). Así un cambio
-de aquí no la rompe sin avisar:
-
-1. Se hace y se sube aquí, con sus pruebas.
-2. En la extensión se cambia esa versión por el commit nuevo, junto con lo que lo use.
-3. Si la extensión deja de funcionar con un SDK anterior, sube además la
-   [versión mínima](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/extension/sdk.md#qué-versiones-sirven).
-
-Con las dos carpetas una junto a otra, las pruebas de la extensión usan el SDK que haya compilado aquí.
-
-## Convenciones
-
-- **En inglés, lo que es desarrollo:** carpetas, archivos, piezas, funciones, variables, también las de entorno, y las órdenes de las
-  herramientas internas, como `testkit measure`.
-- **En español, lo que lee o escribe quien usa CLRS:** los mensajes, las órdenes de `clrs`, los archivos que abre al instalarlo, como
-  `instalar.sh` o `LEEME.txt`, y los programas CLRS de ejemplo. También los comentarios y los documentos.
-- `unsafe` está prohibido. Una pieza que lo necesite lo permite en el lugar exacto y explica por qué es seguro.
-- Todo lo público lleva su documentación.
+Cómo le llega todo eso a un editor está en [depurar desde un editor](../tools/debugger.md).

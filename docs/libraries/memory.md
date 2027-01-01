@@ -4,7 +4,7 @@ Un programa que incluye esta biblioteca reserva, usa y libera memoria como en C,
 préstamo de Rust. La meta es que un error de memoria **se entienda**: el programa se detiene, dice qué pasó y en qué líneas se reservó y
 se liberó el bloque.
 
-```clrs-es
+```clrs
 incluir "clrs.lib.mem"
 
 Nodo
@@ -44,7 +44,7 @@ El simulador de la computadora será otro módulo. Éste sólo deja preparado lo
 | 13 | El registro de cada lectura y escritura es del simulador. |
 | 14 | La memoria se comporta igual al ejecutar, al depurar y en un ejecutable, incluido el aviso de fugas. |
 | 15 | Un bloque con propiedad no se guarda en un arreglo normal, que no tiene un final definido donde liberarlo. Sí en un campo o una posición de otro bloque con propiedad. |
-| 16 | En el diagrama, una estructura es la figura «Tipo de dato»: el símbolo de clase de UML, con su nombre, sus campos y sus métodos, en el flujo global. Se crea con [un botón propio](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/visualization/structures.md), que `clrs.lib.mem` habilita. |
+| 16 | En el diagrama, una estructura es la figura «Tipo de dato»: el símbolo de clase de UML, con su nombre, sus campos y sus métodos, en el flujo global. Se crea con [un botón propio](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/tools/diagram-structures.md), que `clrs.lib.mem` habilita. |
 | 17 | Una estructura se compone de campos y, si se quiere, de métodos: `Persona.CumplirAnios()`, con `este` dentro, y `p.CumplirAnios()` para llamarlo ([sección 2](#métodos)). |
 | 18 | Un campo puede ser de otra estructura, que va dentro de la primera y no es un puntero ([sección 2](#una-estructura-dentro-de-otra)). |
 
@@ -122,7 +122,7 @@ Un puntero a una estructura y otro a su primer campo son iguales con `==`, porqu
 
 #### Una estructura dentro de otra
 
-```clrs-es
+```clrs
 Fecha
     dia: Entero8
     mes: Entero8
@@ -187,7 +187,7 @@ El mensaje dice qué puede ser:
 Una estructura se compone de **campos** y, si se quiere, de **métodos**: funciones que trabajan con una estructura
 concreta, como en Go. Se declaran fuera de ella, con su nombre delante:
 
-```clrs-es
+```clrs
 Persona
     edad: Entero32
     altura: Real32
@@ -257,7 +257,7 @@ estructura ya no existe. Rust tampoco lo admite.
 
 Lo mismo se hace con una función normal que llama al método. Para un evento, la estructura es de una variable del programa:
 
-```clrs-es
+```clrs
 Aumentar(id)
     contador.Aumentar()
 
@@ -367,7 +367,7 @@ comprueba que no queda nada sin liberar.
 | Un campo que no tiene | «`x` apunta a una estructura `Punto`, que no tiene el campo `clave`. Tiene `x` e `y`.» |
 | Un valor que no cabe | «`Entero32` guarda enteros de -2 147 483 648 a 2 147 483 647, y recibió 3.5. Para quitar los decimales usa `Piso`.» |
 | `Direccion(x)` de una variable | «`x` es una variable y no está en esta memoria. Reserva un bloque para tener su dirección.» |
-| `Reservar(Entero32, 3, 4)` | «Reservar(tipo, cantidad)» recibe 1 o 2 argumentos, y aquí hay 3: [una llamada da los argumentos de la función](language.md#argumentos). Una matriz es un bloque de `filas * columnas`. |
+| `Reservar(Entero32, 3, 4)` | «Reservar(tipo, cantidad)» recibe 1 o 2 argumentos, y aquí hay 3: [una llamada da los argumentos de la función](../language.md#funciones). Una matriz es un bloque de `filas * columnas`. |
 | `Longitud(datos)`, `Ordenar(datos)` | «… recibió un puntero. Un bloque no es un arreglo: se recorre con sus índices, y cuántos elementos tiene se guarda en una variable.» |
 
 En C, casi todos son un comportamiento indefinido: el programa puede parecer que funciona.
@@ -398,7 +398,7 @@ dice nada: lo que falte por liberar es consecuencia de él, y distraería.
   o `Crear().clave`, se libera al terminar la instrucción.
 - **Al pasar un bloque a una función** hay que elegir, igual que con `b = a`:
 
-  ```clrs-es
+  ```clrs
   Mostrar(Prestar(a))
   Ordenar(PrestarMutable(a))
   Guardar(Transferir(a))
@@ -464,7 +464,7 @@ en Rust. Lo que ya tenía quien la llamó se conserva. Un bloque de la memoria m
 - **`retornar a`** entrega el bloque aunque la función todavía lo tenga prestado: sus préstamos terminan ahí también.
 - `Prestar(NULO)` es `NULO`, y así se recorre una lista:
 
-  ```clrs-es
+  ```clrs
   actual = Prestar(cabeza)
   mientras actual != NULO
       escribir actual.clave
@@ -505,7 +505,7 @@ en Rust. Lo que ya tenía quien la llamó se conserva. Un bloque de la memoria m
 
 El ejemplo es un padre y su hijo, que se señalan:
 
-```clrs-es
+```clrs
 padre.hijo = Compartir(hijo)
 hijo.padre = ReferenciaDebil(padre)
 ```
@@ -613,7 +613,7 @@ que el valor quepa en su tipo. Si algo falla, el programa se detiene y dice por 
   páginas de memoria física. Aquí no hay páginas ni permisos.
 - **No es un recolector de basura.** Nada busca lo que dejó de usarse: un bloque termina con `Liberar` o con su dueño.
 
-Dónde está cada parte son archivos de [`memory/`](../clrs-vm/src/memory/), en CLRS VM: [cómo está hecha](development.md#la-memoria). Las reglas que siguen:
+Dónde está cada parte son archivos de [`memory/`](../../clrs-vm/src/memory/), en CLRS VM: [cómo está hecha](../internals/architecture.md#la-memoria). Las reglas que siguen:
 
 - **Las direcciones** empiezan en `0x1000`; la 0 es `NULO`. Cada bloque empieza y mide un múltiplo de 16, como en un equipo de 64
   bits. `MemoriaEnUso` cuenta lo pedido, sin ese redondeo.

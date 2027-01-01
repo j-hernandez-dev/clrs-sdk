@@ -9,7 +9,7 @@
 //! - `pane` es lo que hay dentro de una ventana, y `keys`, sus teclas.
 //! - `system` abre las ventanas en la pantalla, y `offscreen` las dibuja en una imagen, para las pruebas.
 //!
-//! Cómo encaja todo se explica en `docs/windowing.md`.
+//! Cómo encaja todo se explica en `docs/internals/windowing.md`.
 
 mod app_icon;
 mod icons;
