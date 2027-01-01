@@ -57,11 +57,7 @@ pub(super) fn character_of(context: &mut Context<'_, '_>, arguments: &[Packed]) 
 /// `ACadenaEnBase(numero, base)`
 pub(super) fn to_base(context: &mut Context<'_, '_>, arguments: &[Packed]) -> Answer {
     let Some(number) = arguments[0].as_number().filter(|_| is_whole(arguments[0])) else {
-        return Err(context.explain(
-            0,
-            "un número entero",
-            &format!("es {}", describe(arguments[0])),
-        ));
+        return Err(context.explain_kind(0, "un número entero", arguments[0]));
     };
     let base = context.integer(arguments, 1, 2, 36)?;
     let mut written: Vec<_> = Whole::new(number.abs())
@@ -282,8 +278,27 @@ impl Context<'_, '_> {
         })
     }
 
+    /// Un argumento que es una cantidad o un ancho: un entero desde cero.
+    pub(super) fn amount(&self, arguments: &[Packed], index: usize) -> Result<usize, String> {
+        #[allow(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "no es negativo, y uno enorme se queda en el mayor"
+        )]
+        arguments[index]
+            .as_number()
+            .filter(|number| number.fract() == 0.0 && *number >= 0.0)
+            .map(|number| number as usize)
+            .ok_or_else(|| self.explain_kind(index, "un entero desde cero", arguments[index]))
+    }
+
+    /// Por qué no sirve el valor de un argumento.
+    pub(super) fn explain_kind(&self, index: usize, expected: &str, value: Packed) -> String {
+        self.explain(index, expected, &format!("es {}", describe(value)))
+    }
+
     /// Por qué un argumento no sirve.
-    fn explain(&self, index: usize, expected: &str, found: &str) -> String {
+    pub(super) fn explain(&self, index: usize, expected: &str, found: &str) -> String {
         let parameter = find_function(self.function)
             .and_then(|function| function.parameters.get(index))
             .map_or("", |parameter| parameter.name);

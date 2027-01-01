@@ -3,6 +3,7 @@
 use catalog::{is_space, read_number};
 
 use super::{Answer, Context, TOO_LONG, position, text};
+use crate::collation::Key;
 use crate::heap::Heap;
 use crate::text::{MAXIMUM_LENGTH, TextBuilder, Units};
 use crate::value::{Packed, TextRef, Value};
@@ -129,16 +130,40 @@ pub(super) fn trim(context: &mut Context<'_, '_>, arguments: &[Packed]) -> Answe
     context.new_text(text)
 }
 
+pub(super) fn trim_start(context: &mut Context<'_, '_>, arguments: &[Packed]) -> Answer {
+    let units = context.heap.units(text(arguments));
+    let text = units.slice(written(units).0..units.len());
+
+    count_whole(context, arguments);
+    context.new_text(text)
+}
+
+pub(super) fn trim_end(context: &mut Context<'_, '_>, arguments: &[Packed]) -> Answer {
+    let units = context.heap.units(text(arguments));
+    let text = units.slice(0..written(units).1);
+
+    count_whole(context, arguments);
+    context.new_text(text)
+}
+
 /// Un texto sin los espacios de sus extremos.
 pub(crate) fn trimmed(units: &Units) -> Units {
+    let (start, end) = written(units);
+
+    units.slice(start.min(end)..end)
+}
+
+/// Dónde empieza y dónde termina lo que no son espacios. Si sólo hay espacios, empieza al final y termina al principio: así, al quitar
+/// los de un solo lado se van todos.
+fn written(units: &Units) -> (usize, usize) {
     let is_blank = |unit: u16| char::from_u32(u32::from(unit)).is_some_and(is_space);
     let start = units.iter().take_while(|&unit| is_blank(unit)).count();
     let end = (start..units.len())
         .rev()
         .find(|&index| units.at(index).is_some_and(|unit| !is_blank(unit)))
-        .map_or(start, |last| last + 1);
+        .map_or(0, |last| last + 1);
 
-    units.slice(start..end)
+    (start, end)
 }
 
 pub(super) fn replace(context: &mut Context<'_, '_>, arguments: &[Packed]) -> Answer {
@@ -165,6 +190,27 @@ pub(super) fn replace(context: &mut Context<'_, '_>, arguments: &[Packed]) -> An
         last = place + old_length;
     }
     result.push_units(whole, last..length);
+    context.new_text(result.finish())
+}
+
+/// `ReemplazarPrimero(cadena, viejo, nuevo)`
+pub(super) fn replace_first(context: &mut Context<'_, '_>, arguments: &[Packed]) -> Answer {
+    let (old, new) = (context.text_of(arguments[1]), context.text_of(arguments[2]));
+    let whole = text(arguments);
+    let old_length = context.heap.text_length(old);
+
+    count_whole(context, arguments);
+
+    let (units, old) = context.heap.both_units(whole, old);
+    let Some(place) = units.find(old, 0) else {
+        return Ok(arguments[0].value());
+    };
+    let (whole, new) = context.heap.both_units(whole, new);
+    let mut result = TextBuilder::default();
+
+    result.push_units(whole, 0..place);
+    result.push_units(new, 0..new.len());
+    result.push_units(whole, place + old_length..whole.len());
     context.new_text(result.finish())
 }
 
@@ -218,6 +264,133 @@ pub(super) fn split(context: &mut Context<'_, '_>, arguments: &[Packed]) -> Answ
     Ok(Value::Array(context.heap.add_array(parts)))
 }
 
+/// `Lineas(cadena)`. El salto de Windows son dos unidades, y el que termina el texto no empieza otra línea.
+pub(super) fn lines(context: &mut Context<'_, '_>, arguments: &[Packed]) -> Answer {
+    const RETURN: u16 = 13;
+    const NEW_LINE: u16 = 10;
+
+    count_whole(context, arguments);
+
+    let whole = context.heap.units(text(arguments));
+    let mut lines = Vec::new();
+    let mut start = 0;
+
+    for (place, unit) in whole.iter().enumerate() {
+        if unit == NEW_LINE {
+            let has_return = place > start && whole.at(place - 1) == Some(RETURN);
+
+            lines.push(whole.slice(start..place - usize::from(has_return)));
+            start = place + 1;
+        }
+    }
+    if start < whole.len() {
+        lines.push(whole.slice(start..whole.len()));
+    }
+
+    let lines = lines
+        .into_iter()
+        .map(|line| Value::Text(context.heap.add_text(line)).into())
+        .collect();
+
+    Ok(Value::Array(context.heap.add_array(lines)))
+}
+
+/// `Comparar(a, b)`, con el orden de `Ordenar`.
+pub(super) fn compare(context: &mut Context<'_, '_>, arguments: &[Packed]) -> Answer {
+    let Value::Text(other) = arguments[1].value() else {
+        return Err(context.explain_kind(1, "una cadena", arguments[1]));
+    };
+    let own = text(arguments);
+
+    count_whole(context, arguments);
+    context.count_work(context.heap.text_length(other));
+
+    let (own, other) = context.heap.both_units(own, other);
+
+    Ok(Value::Number(f64::from(
+        Key::new(own).cmp(&Key::new(other)) as i8,
+    )))
+}
+
+/// `Repetir(cadena, veces)`
+pub(super) fn repeat(context: &mut Context<'_, '_>, arguments: &[Packed]) -> Answer {
+    let times = context.amount(arguments, 1)?;
+    let whole = text(arguments);
+    let length = context.heap.text_length(whole);
+
+    if length == 0 {
+        return Ok(arguments[0].value());
+    }
+
+    let length = fitting(length.checked_mul(times))?;
+
+    context.count_work(length);
+
+    let result = repeated(context.heap.units(whole), length);
+
+    context.new_text(result)
+}
+
+pub(super) fn pad_start(context: &mut Context<'_, '_>, arguments: &[Packed]) -> Answer {
+    pad(context, arguments, true)
+}
+
+pub(super) fn pad_end(context: &mut Context<'_, '_>, arguments: &[Packed]) -> Answer {
+    pad(context, arguments, false)
+}
+
+/// Añade el relleno a un lado hasta llegar al ancho.
+fn pad(context: &mut Context<'_, '_>, arguments: &[Packed], is_before: bool) -> Answer {
+    let width = context.amount(arguments, 1)?;
+    let filling = context.text_of(arguments[2]);
+    let whole = text(arguments);
+    let length = context.heap.text_length(whole);
+
+    if context.heap.text_length(filling) == 0 {
+        return Err(context.explain(2, "una cadena con algún carácter", "es una cadena vacía"));
+    }
+    if width <= length {
+        context.count_work(length);
+        return Ok(arguments[0].value());
+    }
+
+    let missing = fitting(Some(width))? - length;
+
+    context.count_work(width);
+
+    let filling = repeated(context.heap.units(filling), missing);
+    let whole = context.heap.units(whole);
+    let mut result = TextBuilder::default();
+
+    if is_before {
+        result.push_units(&filling, 0..missing);
+    }
+    result.push_units(whole, 0..length);
+    if !is_before {
+        result.push_units(&filling, 0..missing);
+    }
+    context.new_text(result.finish())
+}
+
+/// Un texto varias veces seguidas, cortado en esa longitud.
+fn repeated(units: &Units, length: usize) -> Units {
+    let mut result = TextBuilder::default();
+
+    while result.len() < length {
+        let missing = length - result.len();
+
+        result.push_units(units, 0..units.len().min(missing));
+    }
+    result.finish()
+}
+
+/// La longitud de un texto, si puede haber uno tan largo.
+fn fitting(length: Option<usize>) -> Result<usize, String> {
+    length
+        .filter(|&length| length <= MAXIMUM_LENGTH)
+        .ok_or_else(|| TOO_LONG.to_owned())
+}
+
 pub(super) fn is_numeric(context: &mut Context<'_, '_>, arguments: &[Packed]) -> Answer {
     Ok(Value::Boolean(match arguments[0].value() {
         Value::Number(number) => !number.is_nan(),
@@ -255,4 +428,22 @@ pub(super) fn ends_with(context: &mut Context<'_, '_>, arguments: &[Packed]) -> 
             .checked_sub(part.len())
             .is_some_and(|start| whole.has_at(part, start)),
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::written;
+    use crate::text::Units;
+
+    #[test]
+    fn a_text_with_only_spaces_has_nothing_written() {
+        for (text, expected) in [
+            ("  a b ", (2, 5)),
+            ("ab", (0, 2)),
+            (" \n\t", (3, 0)),
+            ("", (0, 0)),
+        ] {
+            assert_eq!(written(&Units::from(text)), expected, "{text:?}");
+        }
+    }
 }

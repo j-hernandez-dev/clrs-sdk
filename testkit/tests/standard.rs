@@ -269,6 +269,166 @@ fn a_text_becomes_bytes_and_comes_back() {
 }
 
 #[test]
+fn a_text_loses_the_spaces_of_one_side() {
+    assert_values(&[
+        (
+            "\"[\" + RecortarInicio(\"  a b  \") + \"]\", \"[\" + RecortarFin(\"  a b  \") + \"]\"",
+            "[a b  ] [  a b]",
+        ),
+        (
+            "RecortarInicio(\" \\n\\t\") == \"\", RecortarFin(\" \\n\\t\") == \"\", RecortarFin(\"\") == \"\"",
+            "VERDAD VERDAD VERDAD",
+        ),
+    ]);
+}
+
+#[test]
+fn only_the_first_appearance_is_replaced() {
+    assert_values(&[
+        ("ReemplazarPrimero(\"banana\", \"an\", \"AN\")", "bANana"),
+        ("ReemplazarPrimero(\"banana\", \"x\", \"y\")", "banana"),
+        (
+            "ReemplazarPrimero(\"banana\", \"banana\", \"\") == \"\"",
+            "VERDAD",
+        ),
+        ("ReemplazarPrimero(\"ñ€ñ\", \"€\", 5)", "ñ5ñ"),
+        // Como en «Reemplazar», un texto vacío está antes del primero.
+        ("ReemplazarPrimero(\"ab\", \"\", \"-\")", "-ab"),
+    ]);
+}
+
+#[test]
+fn lines_end_as_in_any_system() {
+    assert_values(&[
+        ("Lineas(\"a\\nb\\r\\nc\")", "[\"a\", \"b\", \"c\"]"),
+        // El último salto no empieza otra línea, pero dos seguidos dejan una vacía.
+        ("Lineas(\"a\\n\\nb\\r\\n\")", "[\"a\", \"\", \"b\"]"),
+        (
+            "Lineas(\"\"), Lineas(\"\\n\"), Lineas(\"a\")",
+            "[] [\"\"] [\"a\"]",
+        ),
+        // Un retorno suelto no es un salto.
+        ("Longitud(Lineas(\"a\\rb\"))", "1"),
+    ]);
+}
+
+#[test]
+fn texts_are_compared_in_alphabetical_order() {
+    assert_values(&[
+        (
+            "Comparar(\"árbol\", \"zorro\"), Comparar(\"zorro\", \"árbol\"), Comparar(\"a\", \"a\")",
+            "-1 1 0",
+        ),
+        (
+            "Comparar(\"n\", \"ñ\"), Comparar(\"ñ\", \"o\"), Comparar(\"10\", \"9\")",
+            "-1 -1 -1",
+        ),
+        (
+            "Comparar(\"casa\", \"Casa\"), Comparar(\"Casa\", \"cása\"), Comparar(\"\", \"a\")",
+            "-1 -1 -1",
+        ),
+    ]);
+    // El mismo que usa «Ordenar».
+    assert_eq!(
+        run(
+            "A = Ordenar([\"ñu\", \"Casa\", \"zorro\", \"árbol\", \"cása\", \"nube\", \"casa\", \"Árbol\", \"_\", \"2\"])\n\
+             para i = 1 hasta Longitud(A) - 1\n    \
+             si Comparar(A[i - 1], A[i]) != -1\n        \
+             escribir A[i]"
+        ),
+        Ok(String::new())
+    );
+    assert_errors(&[(
+        "Comparar(\"a\", 1)",
+        "El argumento «b» de «Comparar» debe ser una cadena, y es 1.",
+    )]);
+}
+
+#[test]
+fn a_text_is_repeated_and_filled() {
+    assert_values(&[
+        (
+            "Repetir(\"ab\", 3), Repetir(\"ab\", 0) == \"\", Repetir(\"\", 5) == \"\"",
+            "ababab VERDAD VERDAD",
+        ),
+        (
+            "RellenarInicio(\"7\", 3, \"0\"), RellenarFin(\"Pan\", 8, \".\")",
+            "007 Pan.....",
+        ),
+        // Nunca se corta la cadena, y el relleno, sólo lo justo.
+        (
+            "RellenarInicio(\"abcd\", 2, \"0\"), RellenarInicio(\"x\", 6, \"abc\"), RellenarFin(\"x\", 6, \"abc\")",
+            "abcd abcabx xabcab",
+        ),
+        (
+            "RellenarInicio(\"5\", 3, 0), RellenarFin(\"ñ\", 3, \"€\")",
+            "005 ñ€€",
+        ),
+    ]);
+    assert_errors(&[
+        (
+            "Repetir(\"a\", -1)",
+            "El argumento «veces» de «Repetir» debe ser un entero desde cero, y es -1.",
+        ),
+        (
+            "Repetir(\"a\", 1.5)",
+            "El argumento «veces» de «Repetir» debe ser un entero desde cero, y es 1.5.",
+        ),
+        (
+            "RellenarFin(\"a\", \"3\", \" \")",
+            "El argumento «ancho» de «RellenarFin» debe ser un entero desde cero, y es una cadena.",
+        ),
+        (
+            "RellenarInicio(\"abcd\", 2, \"\")",
+            "El argumento «relleno» de «RellenarInicio» debe ser una cadena con algún carácter, y es una cadena vacía.",
+        ),
+        (
+            "RellenarInicio(5, 3, \"0\")",
+            "«RellenarInicio» necesita una cadena, y recibió un número.",
+        ),
+        (
+            "Repetir(\"abc\", 1e9)",
+            "El programa utilizó un valor fuera del rango permitido.",
+        ),
+        (
+            "RellenarInicio(\"abc\", 1e300, \"x\")",
+            "El programa utilizó un valor fuera del rango permitido.",
+        ),
+    ]);
+}
+
+#[test]
+fn a_number_is_written_with_its_decimals() {
+    assert_values(&[
+        (
+            "Formatear(2.5, 2), Formatear(3, 2), Formatear(3.14159, 2)",
+            "2.50 3.00 3.14",
+        ),
+        // Como «Redondear»: justo en medio, sube.
+        (
+            "Formatear(2.5, 0), Formatear(-2.5, 0), Formatear(0.125, 2)",
+            "3 -2 0.13",
+        ),
+        (
+            "Formatear(1.005, 2), Formatear(-0.001, 2), Formatear(1e21, 1)",
+            "1.00 0.00 1000000000000000000000.0",
+        ),
+        ("Formatear(1 / 0, 2), Formatear(0 / 0, 2)", "Infinity NaN"),
+        ("EsCadena(Formatear(1, 0))", "VERDAD"),
+    ]);
+    assert_errors(&[
+        (
+            "Formatear(\"2.5\", 2)",
+            "El argumento «numero» de «Formatear» debe ser un número, y es una cadena.",
+        ),
+        (
+            "Formatear(2.5, 101)",
+            "El argumento «decimales» de «Formatear» debe ser un entero de 0 a 100, y es 101.",
+        ),
+    ]);
+}
+
+#[test]
 fn a_program_can_have_its_own_function_with_one_of_these_names() {
     assert_eq!(
         run("Techo(x)\n    retornar x + 100\nTruncar = 5\nescribir Techo(1), Truncar"),

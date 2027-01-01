@@ -106,7 +106,7 @@ pub(crate) const fn native(
 }
 
 /// Las funciones de `clrs.lib.std`, en el orden del catálogo.
-static STANDARD: [Native; 75] = [
+static STANDARD: [Native; 84] = [
     native("LeerArchivo", TEXT, files::read),
     native("ExisteArchivo", TEXT, files::exists),
     native("PesoArchivo", TEXT, files::size),
@@ -166,8 +166,17 @@ static STANDARD: [Native; 75] = [
     native("AMayusculas", TEXT, texts::to_uppercase),
     native("AMinusculas", TEXT, texts::to_lowercase),
     native("Recortar", TEXT, texts::trim),
+    native("RecortarInicio", TEXT, texts::trim_start),
+    native("RecortarFin", TEXT, texts::trim_end),
     native("Reemplazar", TEXT, texts::replace),
+    native("ReemplazarPrimero", TEXT, texts::replace_first),
     native("Dividir", TEXT, texts::split),
+    native("Lineas", TEXT, texts::lines),
+    native("Comparar", TEXT, texts::compare),
+    native("Repetir", TEXT, texts::repeat),
+    native("RellenarInicio", TEXT, texts::pad_start),
+    native("RellenarFin", TEXT, texts::pad_end),
+    native("Formatear", &[], numbers::format),
     native("EsCadenaNumerica", &[], texts::is_numeric),
     native("EsVacia", SEQUENCE, |context, arguments| {
         let length = length(context.heap, arguments[0].value());

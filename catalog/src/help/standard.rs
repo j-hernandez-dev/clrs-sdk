@@ -64,8 +64,35 @@ pub(super) const ENTRIES: &[Entry] = &[
     entry("AMayusculas", "Convierte una cadena a mayúsculas."),
     entry("AMinusculas", "Convierte una cadena a minúsculas."),
     entry("Recortar", "Elimina los espacios al inicio y al final."),
+    entry("RecortarInicio", "Elimina los espacios al inicio."),
+    entry("RecortarFin", "Elimina los espacios al final."),
     entry("Reemplazar", "Reemplaza todas las apariciones de un texto."),
+    entry(
+        "ReemplazarPrimero",
+        "Reemplaza sólo la primera aparición de un texto.",
+    ),
     entry("Dividir", "Divide una cadena utilizando un separador."),
+    entry(
+        "Lineas",
+        "Obtiene las líneas de una cadena. También separa las de un archivo de Windows.",
+    ),
+    entry(
+        "Comparar",
+        "Compara dos cadenas por orden alfabético, como `Ordenar`: -1 si `a` va antes, 1 si va después y 0 si van juntas.",
+    ),
+    entry("Repetir", "Repite una cadena varias veces seguidas."),
+    entry(
+        "RellenarInicio",
+        "Añade el relleno al inicio hasta llegar al ancho: `RellenarInicio(\"7\", 3, \"0\")` es `\"007\"`.",
+    ),
+    entry(
+        "RellenarFin",
+        "Añade el relleno al final hasta llegar al ancho. Si ya lo tiene, la cadena no cambia.",
+    ),
+    entry(
+        "Formatear",
+        "Escribe un número con esa cantidad de decimales: `Formatear(2.5, 2)` es `\"2.50\"`.",
+    ),
     entry(
         "EsCadenaNumerica",
         "Determina si una cadena representa un número.",

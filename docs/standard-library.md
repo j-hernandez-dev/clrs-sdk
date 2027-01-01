@@ -12,7 +12,7 @@ numeros = [5, 2, 8, 3]
 escribir Ordenar(Filtrar(numeros, EsPar))  // [2, 8]
 ```
 
-> **En desarrollo.** Las funciones marcadas con † todavía no se pueden usar: llegan en los [bloques 27 a 32 del
+> **En desarrollo.** Las funciones marcadas con † todavía no se pueden usar: llegan en los [bloques 28 a 32 del
 > plan](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/plan-4.0.md#los-bloques-24-a-34-la-biblioteca-estándar), y cada uno
 > quita aquí las marcas de las suyas.
 
@@ -183,17 +183,17 @@ programa. El texto se guarda en UTF-8.
 | `Subcadena(cadena, inicio, fin)` | Desde `inicio` y sin llegar a `fin`. También da una parte de un arreglo | Lo que devuelve |
 | `AMayusculas(cadena)`, `AMinusculas(cadena)` | Cambia las letras | n |
 | `Recortar(cadena)` | Sin los espacios ni los saltos de línea de los dos lados | n |
-| `RecortarInicio(cadena)` †, `RecortarFin(cadena)` † | Lo mismo, de un solo lado | n |
+| `RecortarInicio(cadena)`, `RecortarFin(cadena)` | Lo mismo, de un solo lado | n |
 | `Reemplazar(cadena, viejo, nuevo)` | Cambia todas las apariciones | n |
-| `ReemplazarPrimero(cadena, viejo, nuevo)` † | Cambia sólo la primera. Si no está, da la misma cadena | n |
+| `ReemplazarPrimero(cadena, viejo, nuevo)` | Cambia sólo la primera. Si no está, da la misma cadena | n |
 | `Dividir(cadena, separador)` | Un arreglo con las partes. Con `""`, los caracteres | n |
-| `Lineas(cadena)` † | Un arreglo con sus líneas | n |
+| `Lineas(cadena)` | Un arreglo con sus líneas | n |
 | `EsVacia(cadena)` | Si no tiene nada. También admite un arreglo | 1 |
 | `EmpiezaCon(cadena, texto)`, `TerminaCon(cadena, texto)` | Si empieza o termina así | Longitud del texto |
-| `Comparar(a, b)` † | `-1` si `a` va antes, `1` si va después y `0` si van juntas | Longitud de las dos |
-| `Repetir(cadena, veces)` † | La cadena, varias veces seguidas. Con `0`, `""` | Lo que devuelve |
-| `RellenarInicio(cadena, ancho, relleno)` †, `RellenarFin(cadena, ancho, relleno)` † | Añade el relleno hasta llegar al ancho | Lo que devuelve |
-| `Formatear(numero, decimales)` † | El número con esa cantidad de decimales | 1 |
+| `Comparar(a, b)` | `-1` si `a` va antes, `1` si va después y `0` si van juntas | Longitud de las dos |
+| `Repetir(cadena, veces)` | La cadena, varias veces seguidas. Con `0`, `""` | Lo que devuelve |
+| `RellenarInicio(cadena, ancho, relleno)`, `RellenarFin(cadena, ancho, relleno)` | Añade el relleno hasta llegar al ancho | Lo que devuelve |
+| `Formatear(numero, decimales)` | El número con esa cantidad de decimales | 1 |
 
 **`Comparar`** usa el orden alfabético, el mismo que `Ordenar`. Los operadores `<` y `>` comparan el código de cada letra, así que
 `"árbol" < "zorro"` es `FALSO`, y `Comparar("árbol", "zorro")` da `-1`.
