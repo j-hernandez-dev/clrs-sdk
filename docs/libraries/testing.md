@@ -188,7 +188,7 @@ De las que no pasan se muestra además lo que escribieron. Si todas fallan por l
 error al cargar el archivo, la causa se explica una sola vez. Las rutas relativas parten de la
 carpeta de la terminal, igual que en un programa.
 
-Un editor las pide a [`clrs dap`](../tools/debugger.md), con sus resultados, sus pasos y su cobertura. CLRS Kit las lleva al
+Un editor las pide a [`clrs dap`](../tools/debugger.md), con sus resultados, sus pasos y su cobertura. CLRS Kit Español las lleva al
 [panel de pruebas de VS Code](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/tools/tests.md) y al diagrama de flujo.
 
 ### Resultados

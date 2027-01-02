@@ -64,7 +64,7 @@ escribir Ordenar(Filtrar(numeros, EsPar))  // [2, 8]
 
 ### Cómo se lee el costo
 
-Es el trabajo de la función al ejecutarse, y es lo que usa el analizador de complejidad de CLRS Kit. `n` es la longitud del primer argumento, y
+Es el trabajo de la función al ejecutarse, y es lo que usa el analizador de complejidad de CLRS Kit Español. `n` es la longitud del primer argumento, y
 `f`, lo que cuesta la función recibida cada vez. «De 1 a n» quiere decir que puede terminar antes.
 
 - **Las de cadenas** cuentan los caracteres que leen y los que escriben.

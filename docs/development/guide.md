@@ -56,7 +56,7 @@ Un cambio del SDK no debe alterar lo que hacen los programas. Lo comprueban los 
 
 ## Un cambio que también necesita la extensión
 
-[CLRS Kit](https://github.com/j-hernandez-dev/clrs-kit-esp) prueba con una versión concreta del SDK, que está en su
+[CLRS Kit Español](https://github.com/j-hernandez-dev/clrs-kit-esp) prueba con una versión concreta del SDK, que está en su
 [`integral-corpus.yml`](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/.github/workflows/integral-corpus.yml). Así un cambio
 de aquí no la rompe sin avisar:
 

@@ -1,6 +1,6 @@
 **CLRS SDK** es el compilador y la máquina virtual de CLRS: ejecuta, prueba, compila y exporta programas desde la terminal, sin instalar nada más.
 
-En Visual Studio Code la usa [CLRS Kit](https://github.com/j-hernandez-dev/clrs-kit-esp/releases), que añade diagramas de flujo, análisis de complejidad, depurador, pruebas y requisitos.
+En Visual Studio Code la usa [CLRS Kit Español](https://github.com/j-hernandez-dev/clrs-kit-esp/releases), que añade diagramas de flujo, análisis de complejidad, depurador, pruebas y requisitos.
 
 El lenguaje se explica en [clrs-lang.org](https://clrs-lang.org/aprendizaje/). Si encuentras un error, [cuéntalo aquí](https://github.com/j-hernandez-dev/clrs-sdk/issues).
 

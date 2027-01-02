@@ -112,7 +112,7 @@ variable, abren bloques.
 - **Una función dentro de otra** usa también las variables de la que la contiene.
 - **Una función sin instrucciones** se escribe con el comentario `// Subproceso sin instrucciones` debajo de su encabezado, más adentro. Es
   la marca que pone el [diagrama](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/tools/diagrams.md#cómo-cambia-el-código) de
-  CLRS Kit.
+  CLRS Kit Español.
 
 ## Estructuras y campos
 

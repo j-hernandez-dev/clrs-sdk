@@ -1,12 +1,3 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/wordmark-dark.png">
-    <img src="docs/images/wordmark-light.png" alt="CLRS" width="400">
-  </picture>
-</p>
-
----
-
 # CLRS SDK
 
 El compilador y la máquina virtual de **CLRS**, un lenguaje en español para aprender algoritmos, inspirado en el pseudocódigo de
@@ -80,7 +71,7 @@ Está hecho en Rust, en piezas separadas:
 La [documentación](docs/README.md) tiene las reglas del lenguaje, cada biblioteca, las órdenes, cómo está hecho el SDK y cómo se desarrolla.
 Los cambios de cada versión están en el [historial](CHANGELOG.md).
 
-Para trabajar con CLRS en Visual Studio Code está la extensión [CLRS Kit](https://github.com/j-hernandez-dev/clrs-kit-esp), que usa este SDK.
+Para trabajar con CLRS en Visual Studio Code está la extensión [CLRS Kit Español](https://github.com/j-hernandez-dev/clrs-kit-esp), que usa este SDK.
 
 ## Licencia
 

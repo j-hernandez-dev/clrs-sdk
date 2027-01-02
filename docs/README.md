@@ -40,5 +40,5 @@ Lo que hace el SDK, cómo se usa y cómo está hecho. Para empezar a usarlo bast
 | [Programas de referencia](development/reference-programs.md) | Cómo se comprueba que un cambio no altera lo que hacen los programas |
 | [Publicar el SDK](development/releases.md) | Los instaladores, los números de versión y las publicaciones |
 
-Los diagramas de flujo, el análisis de complejidad y los requisitos son de la extensión, [CLRS Kit](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/README.md).
+Los diagramas de flujo, el análisis de complejidad y los requisitos son de la extensión, [CLRS Kit Español](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/README.md).
 El [plan de la 4.0.0](https://github.com/j-hernandez-dev/clrs-kit-esp/blob/main/docs/plan-4.0.md), que es de los dos, también está allí.
