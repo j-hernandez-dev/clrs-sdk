@@ -1,7 +1,7 @@
 // Prepara lo que acompaña a los paquetes de una versión de CLRS SDK: sus sumas, el texto de la publicación y, si se pide, la página de descarga.
 //
 // Uso:
-//   node scripts/prepare-release.mjs <carpeta con los paquetes> [--output dist/release] [--tag v4.0.0-beta.1] [--page template.html]
+//   node scripts/prepare-release.mjs <carpeta con los paquetes> [--output dist/release] [--tag v4.0.0] [--page template.html]
 //
 // En la carpeta tienen que estar los dos paquetes que crea `package-sdk.mjs`, con sus `.sha256`. Ahí deja `SHA256SUMS`, y en la de salida,
 // `notes.md`. Con `--page` rellena además esa plantilla, que no está en el repositorio. Con `--tag` comprueba además que la etiqueta sea la de esta versión.

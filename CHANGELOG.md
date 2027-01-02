@@ -5,7 +5,7 @@ All notable changes to CLRS SDK will be documented in this file. The changes of 
 
 ## [Unreleased]
 
-## [4.0.0-beta.1] - 2027-01-01
+## [4.0.0] - 2027-01-02
 
 First version.
 

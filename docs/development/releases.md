@@ -47,10 +47,10 @@ usa sólo puede ir en la 5.0.0.
 ## Publicar una versión
 
 1. Pon la versión en [`Cargo.toml`](../../Cargo.toml) y haz el commit.
-2. Crea y sube la etiqueta `v<versión>`, como `v4.0.0-beta.1`.
+2. Crea y sube la etiqueta `v<versión>`, como `v4.0.0`. El número va sin sufijos, igual que el
+   de la extensión.
 3. GitHub crea los paquetes, los prueba en los dos sistemas y prepara un **borrador** de la publicación con los
    paquetes, `SHA256SUMS` y el texto de [`notes.md`](../../release/notes.md).
-   Si la versión lleva guion, como las beta, la marca como previa.
 4. Revisa el borrador y publícalo.
 5. En [clrs-website](https://github.com/j-hernandez-dev/clrs-website), pon la versión, la fecha, los tamaños y las sumas en
    `src/data/releases.json`, y sube el sitio. Hasta entonces, la página de descarga dice que no hay ninguna publicada.

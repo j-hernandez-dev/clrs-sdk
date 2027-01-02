@@ -31,7 +31,7 @@ Principal()
 
 Se instala sólo para tu usuario, sin permisos de administrador, y se puede quitar entero: [cómo](docs/tools/installation.md).
 
-La primera versión es la 4.0.0-beta.1. Se descarga de [clrs-lang.org](https://clrs-lang.org/descargar/) o de las
+Se descarga de [clrs-lang.org](https://clrs-lang.org/descargar/) o de las
 [publicaciones](https://github.com/j-hernandez-dev/clrs-sdk/releases) de este repositorio. También se puede
 [compilar](docs/development/guide.md#compilar-y-probar).
 
