@@ -1,7 +1,7 @@
 # Apariencia de `clrs.lib.gui`
 
 El diseño es uno solo para los 48 [componentes](gui.md), igual en Windows y en Linux. Cómo se dibuja está en
-[las ventanas del SDK](../internals/windowing.md).
+[las ventanas del SDK](../internals/windowing.md), y cómo queda, en su [maqueta](#9-la-maqueta).
 
 ## 1. Qué es del sistema y qué es nuestro
 
@@ -137,3 +137,15 @@ movimiento, no se hacen. `IndicadorCarga` sigue girando, más despacio, porque e
 - Los colores, con una prueba que calcula el contraste de cada pareja en los dos temas.
 - Cada componente, con una imagen de referencia en claro y en oscuro.
 - El teclado y el lector de pantalla, con programas completos.
+
+## 9. La maqueta
+
+[`docs/maquetas/apariencia-gui.html`](../maquetas/apariencia-gui.html) enseña este documento ya dibujado. Se abre con doble clic, en
+cualquier navegador y sin conexión.
+
+- **Qué enseña:** una ventana de trabajo, un formulario, los estados de un control, los 48 componentes en el orden de su
+  [referencia](gui-reference.md), los colores y los iconos.
+- **Se puede usar:** los menús se abren, las listas se eligen y el formulario tiene su diálogo de alerta. Arriba se eligen el tema y la
+  barra de título: la de Windows, la de Linux o la que dibuja CLRS.
+- **Es una referencia, no el programa.** Está hecha con HTML, y las ventanas las dibuja CLRS VM. Si cambia un color, una medida o un icono,
+  cambia también en la maqueta; si no coinciden, vale lo que dice este documento.

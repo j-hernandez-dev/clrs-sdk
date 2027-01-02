@@ -11,7 +11,7 @@ Lo que hace el SDK, cómo se usa y cómo está hecho. Para empezar a usarlo bast
 | [Biblioteca estándar](libraries/standard.md) | `clrs.lib.std`: arreglos, matemáticas, archivos, cadenas, tipos y errores, con el costo de cada función |
 | [Biblioteca de ventanas](libraries/gui.md) | `clrs.lib.gui`: cómo se hace un programa con ventanas, temas y errores |
 | ↳ [Componentes](libraries/gui-reference.md) | Las propiedades, los eventos y las acciones de los 48 |
-| ↳ [Apariencia](libraries/gui-appearance.md) | Temas, medidas, estados e iconos |
+| ↳ [Apariencia](libraries/gui-appearance.md) | Temas, medidas, estados e iconos, con una [maqueta](maquetas/apariencia-gui.html) de todos |
 | [Biblioteca de pruebas](libraries/testing.md) | `clrs.lib.tst`: afirmaciones, casos y etiquetas |
 | [Biblioteca de memoria](libraries/memory.md) | `clrs.lib.mem`: punteros, estructuras, propiedad y préstamos |
 

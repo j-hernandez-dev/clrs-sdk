@@ -1,8 +1,8 @@
 # La biblioteca de ventanas `clrs.lib.gui`
 
 Ventanas con botones, campos, tablas y lo demás, en Windows y en Linux. Lo que admite cada uno de sus 48 componentes está en su
-[referencia](gui-reference.md); cómo se ven, en la [apariencia](gui-appearance.md), y cómo las abre y las dibuja el SDK, en
-[las ventanas](../internals/windowing.md).
+[referencia](gui-reference.md); cómo se ven, en la [apariencia](gui-appearance.md) y en su [maqueta](../maquetas/apariencia-gui.html), y cómo
+las abre y las dibuja el SDK, en [las ventanas](../internals/windowing.md).
 
 ```clrs
 incluir "clrs.lib.gui"
