@@ -5,7 +5,9 @@ All notable changes to CLRS SDK will be documented in this file. The changes of 
 
 ## [Unreleased]
 
-First version, 4.0.0-beta.1.
+## [4.0.0-beta.1] - 2027-01-01
+
+First version.
 
 - Added thousands of reference programs with their exact results. The SDK is tested against them.
 - The SDK reads CLRS programs: tokens, indentation, grammar and syntax tree. Its error messages, in Spanish, say what was expected and recognize the most common mistakes.
